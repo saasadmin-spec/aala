@@ -58,7 +58,9 @@ for (const [name, theme] of [
     const ok = r >= min;
     const advisory = !ok && ADVISORY(desc);
     if (!ok && !advisory) failed++;
-    console.log(`${ok ? 'OK  ' : advisory ? 'WARN' : 'FAIL'} [${name}] ${desc}: ${r.toFixed(2)} (en az ${min})  ${theme[fg]} / ${theme[bg]}`);
+    console.log(
+      `${ok ? 'OK  ' : advisory ? 'WARN' : 'FAIL'} [${name}] ${desc}: ${r.toFixed(2)} (en az ${min})  ${theme[fg]} / ${theme[bg]}`,
+    );
   }
 }
 if (failed) {
