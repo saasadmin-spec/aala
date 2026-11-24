@@ -1,13 +1,113 @@
+@import './fonts.css';
+@import './tokens.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Token'lar Faz 05a'da tanımlanacak (docs/09). */
 html,
 body,
 #root {
   height: 100%;
   margin: 0;
-  font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: 'Archivo', 'Segoe UI', Roboto, system-ui, sans-serif;
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-line);
+  font-weight: 450;
   font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+
+@layer components {
+  .t-tag {
+    font-size: var(--t-tag-size);
+    line-height: var(--t-tag-line);
+    font-weight: 800;
+    font-stretch: 78%;
+  }
+  .t-display {
+    font-size: var(--t-display-size);
+    line-height: var(--t-display-line);
+    font-weight: 750;
+  }
+  .t-title {
+    font-size: var(--t-title-size);
+    line-height: var(--t-title-line);
+    font-weight: 700;
+  }
+  .t-body {
+    font-size: var(--t-body-size);
+    line-height: var(--t-body-line);
+    font-weight: 450;
+  }
+  .t-meta {
+    font-size: var(--t-meta-size);
+    line-height: var(--t-meta-line);
+    font-weight: 500;
+  }
+  .t-num-lg {
+    font-size: var(--t-num-lg-size);
+    line-height: var(--t-num-lg-line);
+    font-weight: 750;
+    font-stretch: 85%;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Hareket: azaltılmış hareket tercihinde animasyon ve geçişler kapanır */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Yakın kuru: ayrı renk değil, kuru dönem şeridine eklenen çapraz tarama */
+.hatch-close-up {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--ground) 55%, transparent) 5px 8px
+  );
+}
+
+/* Mikrofon: tek koreografili an (dinleme) */
+@keyframes mic-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.mic-ring-processing {
+  animation: mic-spin 2.4s linear infinite;
+}
+.mic-listening {
+  background-image: radial-gradient(
+    circle at 50% 35%,
+    var(--tag),
+    color-mix(in srgb, var(--tag) 78%, var(--ink))
+  );
+}
+@keyframes bar-wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.mic-bar {
+  animation: bar-wave 900ms ease-in-out infinite;
+  transform-origin: center;
 }

@@ -50,3 +50,14 @@ Araç çıktısına `transcript` alanı zorunlu eklenir. Model adı Remote Confi
 Tarih: 2026-11-24 / Durum: kabul (dev), staging/prod bekliyor
 Karar: `aala-1a8bb` projesi **dev** ortamıdır (Blaze, Firestore `europe-west1`, production-mode kurallar). Staging ve prod ayrı Firebase projeleri olarak,
 pilotlardan önce açılır. Testler emulator'da `demo-suru` kimliğiyle çalışır.
+
+## K013 — Tasarım sistemi (Faz 05a) kararları
+Tarih: 2026-11-24 / Durum: kabul
+- **Font:** Archivo değişken font (`wght` 100–900, `wdth` 62–125), yerel paket (`latin` + `latin-ext` woff2, OFL). Türkçe karakterler iki alt kümeye bölünmüş
+  (`latin`: ı ç Ç ö Ö ü Ü; `latin-ext`: ğ Ğ ş Ş İ); ikisi birlikte 12 harfin hepsini kapsar (fontTools ile doğrulandı). `tnum` özelliği `latin` dosyasında (rakamlar orada). Alternatif aileye gerek yok.
+- **`--steel-text`:** `docs/09`'daki `--steel` (#6F7A75) ikincil metin için AA'yı geçemiyor (açık temada 3,91–4,45:1). `--steel` yalnızca çizgi/simge içindir;
+  ikincil metin `--steel-text` kullanır (açık: #5C6661, 5,2:1; koyu: `--steel` ile aynı).
+- **`--alarm-on-tag`:** Küpe sarısı temadan bağımsız olduğundan arınma noktası sabit #C2362B (3,25:1); koyu temadaki açık kızıl sarı üstünde okunmuyordu (1,84:1).
+- **Aşama renkleri koyu tema:** açılmış karşılıklar tanımlandı (`tokens.css`). Açık temada `--stage-suckling` beyaz üstünde 2,24:1; metin dışı şerit ve her zaman ad/kısaltma ile birlikte kullanıldığı için yalnızca uyarı.
+- **Aşama rozeti ve küpe şeridi:** renk şerit olarak taşınır, metin her zaman `--ink` (aşama renkleri üzerinde metin kontrastı tutmaz).
+- **Doğrulama:** `pnpm check:tokens` (ham renk + kontrast), `pnpm check:design` (Playwright; font, tnum, ≥56 px dokunma hedefi, taşma, ekran görüntüleri `docs/screenshots/05a/`). `pnpm lint` token denetimini içerir.

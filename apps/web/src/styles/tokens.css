@@ -1,0 +1,114 @@
+/*
+ * Tasarım token'ları (docs/09-tasarim-dili.md). Ham renk değerleri YALNIZCA bu dosyada bulunur;
+ * başka hiçbir yerde hex renk veya Tailwind varsayılan renk sınıfı kullanılmaz (scripts/check-tokens.mjs).
+ */
+:root {
+  /* Temel palet — açık tema */
+  --tag: #f2c230;
+  --ink: #1e211d;
+  --ground: #eef1ef;
+  --surface: #ffffff;
+  --steel: #6f7a75;
+  --pasture: #2f6b3f;
+  --alarm: #c2362b;
+  --on-tag: #1e211d; /* sarı üzerinde her zaman koyu mürekkep */
+  /* --steel çizgi/simge içindir; ikincil METİN için AA'yı geçen --steel-text kullanılır (K013) */
+  --steel-text: #5c6661;
+  /* Küpe sarısı temadan bağımsız olduğundan üzerindeki kızıl nokta sabit değerdir */
+  --alarm-on-tag: #c2362b;
+
+  /* Biyolojik aşamalar — bilgi taşır; yanında her zaman ad/kısaltma bulunur */
+  --stage-suckling: #7db4d6;
+  --stage-weaned: #3d9a92;
+  --stage-heifer: #9a7bcb;
+  --stage-preg-heifer: #5e3f98;
+  --stage-bull: #9b6a3e;
+  --stage-lactating: #2d5ea6;
+  --stage-dry: #c7762c;
+
+  /* Tipografi ölçeği (mobil) */
+  --t-tag-size: 64px;
+  --t-tag-line: 64px;
+  --t-display-size: 34px;
+  --t-display-line: 38px;
+  --t-title-size: 24px;
+  --t-title-line: 30px;
+  --t-body-size: 18px;
+  --t-body-line: 26px;
+  --t-meta-size: 15px;
+  --t-meta-line: 20px;
+  --t-num-lg-size: 40px;
+  --t-num-lg-line: 44px;
+
+  /* Köşe hiyerarşisi */
+  --r-tag-top: 28px;
+  --r-tag-bottom: 10px;
+  --r-row: 8px;
+  --r-sheet: 24px;
+  --r-button: 14px;
+
+  /* Boyutlar */
+  --touch-min: 56px;
+  --touch-primary: 72px;
+  --mic-size: 168px;
+  --gutter: 16px;
+
+  /* Hareket */
+  --motion-fast: 180ms;
+  --motion-base: 240ms;
+
+  --line: color-mix(in srgb, var(--steel) 25%, transparent);
+  --shadow-sheet: 0 -8px 24px color-mix(in srgb, var(--ink) 18%, transparent);
+  --shadow-mic: 0 8px 24px color-mix(in srgb, var(--ink) 28%, transparent);
+  color-scheme: light;
+}
+
+/* Koyu tema (sabah sağımı). Sistem tercihi, kullanıcı açıkça açık seçmediyse uygulanır. */
+:root[data-theme='dark'] {
+  --ink: #ecefe9;
+  --ground: #161916;
+  --surface: #22261f;
+  --steel: #9aa49f;
+  --steel-text: #9aa49f;
+  --pasture: #6fb07f;
+  --alarm: #f0675b;
+  --stage-suckling: #8cc0e0;
+  --stage-weaned: #55b5ac;
+  --stage-heifer: #b499dc;
+  --stage-preg-heifer: #9b7fd6;
+  --stage-bull: #c28b5c;
+  --stage-lactating: #6c9be0;
+  --stage-dry: #e0954a;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    --ink: #ecefe9;
+    --ground: #161916;
+    --surface: #22261f;
+    --steel: #9aa49f;
+    --steel-text: #9aa49f;
+    --pasture: #6fb07f;
+    --alarm: #f0675b;
+    --stage-suckling: #8cc0e0;
+    --stage-weaned: #55b5ac;
+    --stage-heifer: #b499dc;
+    --stage-preg-heifer: #9b7fd6;
+    --stage-bull: #c28b5c;
+    --stage-lactating: #6c9be0;
+    --stage-dry: #e0954a;
+    color-scheme: dark;
+  }
+}
+
+/* Masaüstü: gövde 16, meta 14; başlık ölçeği aynı kalır */
+@media (min-width: 1024px) {
+  :root {
+    --t-body-size: 16px;
+    --t-body-line: 24px;
+    --t-meta-size: 14px;
+    --t-meta-line: 20px;
+    --gutter: 32px;
+  }
+}

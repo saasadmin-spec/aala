@@ -7,7 +7,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | Faz | Durum | Not |
 |---|---|---|
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
-| 05a Tasarım sistemi | ⬜ | 00'dan sonra (K010) |
+| 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ⬜ | |
 | 01 Auth, tenant, onboarding | ⬜ | 01a/01b/01c olarak bölünecek |
 | Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
@@ -25,6 +25,16 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-11-24 — Faz 05a
+- Yapılan: `tokens.css` (açık/koyu, 7 aşama, tipografi, köşe), Tailwind yalnızca token'lara bağlı, tema değiştirici (Zustand), `prefers-reduced-motion`,
+  Archivo yerel font, bileşenler (`EarTag`, `StageBadge`, `BigButton`, `KpiValue`, `TaskCard`, `MicButton`, `ConfirmationSheet`) ve `/dev/components` vitrini (yalnızca dev).
+  Betikler: `check:tokens`, `check:design`. Kararlar: K013.
+- Testler: web 8 birim testi, token ve kontrast denetimi temiz, Playwright design-check temiz (mobil+masaüstü, açık+koyu).
+- Öz-eleştiri (ekran görüntüleri): görev kartı dar ekranda sıkışıyordu → Ertele metin sütununa alındı; `A · B` meta ayırıcıları kaldırıldı;
+  kızıl tek öğeye indirildi; vitrin etiketleri `tr.ts`'e taşındı; onay kartı ayracı opaklık hatası düzeltildi.
+- Açık: telefonda güneş altında + eldivenle vitrin testi ve ürün sahibi onayı (kabul ölçütü); Faz 05'te kaydırarak "Ertele"; yer tutucu PWA ikonları.
+- Sonraki adım: `/faz 02`
 
 ### 2026-11-24 — Faz 00
 - Yapılan: pnpm monorepo (web, domain, ai, reports, functions, tests/rules), strict TS, ESLint+Prettier, `domain/date.ts`,
