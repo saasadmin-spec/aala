@@ -10,7 +10,8 @@ Durum: kabul. `AiProvider` arayüzü; ilk uygulama Firebase AI Logic (Gemini). M
 Ses girişini doğrudan anlayan ve fonksiyon çağrısı destekleyen bir model şart.
 
 ## K003 — Firestore konumu
-Durum: **karar bekliyor** (öneri `europe-west1`). Sonradan değiştirilemez; Faz 00'da kesinleştir.
+Tarih: 2026-11-24 / Durum: kabul
+Karar: `europe-west1` (Belçika). Sonradan değiştirilemez. Functions ve AI Logic bölgeleri de buna göre seçilir.
 
 ## K004 — Hava durumu sağlayıcısı
 Durum: karar bekliyor (ticari kullanım lisansı kontrol edilecek).

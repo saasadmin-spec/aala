@@ -6,7 +6,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 | Faz | Durum | Not |
 |---|---|---|
-| 00 İskelet | ⬜ | |
+| 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | ⬜ | 00'dan sonra (K010) |
 | 02 Domain çekirdeği | ⬜ | |
 | 01 Auth, tenant, onboarding | ⬜ | 01a/01b/01c olarak bölünecek |
@@ -25,6 +25,15 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-11-24 — Faz 00
+- Yapılan: pnpm monorepo (web, domain, ai, reports, functions, tests/rules), strict TS, ESLint+Prettier, `domain/date.ts`,
+  PWA kabuğu (MobileShell/DesktopShell, manifest TR), `i18n/tr.ts` + `t()`, Firebase emulator yapılandırması, kapalı kurallar,
+  `persistentLocalCache` istemcisi, `readCounter`, CI (lint, typecheck, test, rules). K003 = europe-west1 kaydedildi.
+- Testler: domain 16, web 5, kural testi 3 (emulator ile gerçekten çalıştırıldı). Lint, typecheck, build yeşil.
+- Açık: gerçek Firebase projeleri (dev/staging/prod) + Blaze + bütçe alarmı ve `.firebaserc` proje kimlikleri; yer tutucu PNG ikonlar (05a/tasarım);
+  telefonda yerel ağ üzerinden "ana ekrana ekle" kabul testi (ürün sahibi); `pnpm approve-builds` uyarısı (esbuild vb. — gerekirse onaylanacak).
+- Sonraki adım: `/faz 05a`
 
 ### 2026-11-24 — Doküman incelemesi
 - Yapılan: doküman paketi incelendi; `docs/ONERILER.md`, K005–K011, `.claude/commands/`, faz sırası eklendi.
