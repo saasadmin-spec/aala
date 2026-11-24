@@ -1,0 +1,45 @@
+[
+  {
+    "text": "Sarıkız bugün kızgınlık gösterdi, öğleden sonra tohumlattık",
+    "context": "herd-pilot",
+    "expected": [{ "tool": "record_events", "events": [
+      { "type": "heat_observed", "animalRefs": ["Sarıkız"], "date": "{today}" },
+      { "type": "insemination", "animalRefs": ["Sarıkız"], "date": "{today}" }
+    ]}],
+    "notes": "Tek cümlede iki olay"
+  },
+  {
+    "text": "Benekliyle Pamuğu dün kuruya ayırdık",
+    "context": "herd-pilot",
+    "expected": [{ "tool": "record_events", "events": [
+      { "type": "dry_off", "animalRefs": ["Benekli", "Pamuk"], "date": "{today-1}" }
+    ]}],
+    "notes": "Türkçe ek: 'Benekliyle', 'Pamuğu' → takma ad normalizasyonu"
+  },
+  {
+    "text": "Sarıkız on dört, Benekli on bir buçuk, üç yüz on iki dokuz",
+    "context": "herd-pilot / sağım modu",
+    "expected": [{ "tool": "record_events", "events": [
+      { "type": "milk_test", "animalRefs": ["Sarıkız"], "payload": { "liters": 14 } },
+      { "type": "milk_test", "animalRefs": ["Benekli"], "payload": { "liters": 11.5 } },
+      { "type": "milk_test", "animalRefs": ["312"], "payload": { "liters": 9 } }
+    ]}]
+  },
+  {
+    "text": "Bu ay kaç inek doğuracak",
+    "context": "herd-pilot",
+    "expected": [{ "tool": "show_report", "reportId": "upcoming_calvings", "params": { "range": "this_month" } }]
+  },
+  {
+    "text": "Sarı tohumlandı",
+    "context": "herd-pilot (iki hayvanın takma adında 'Sarı' geçiyor)",
+    "expected": [{ "tool": "clarify" }],
+    "notes": "Belirsiz hayvan → tek soru"
+  },
+  {
+    "text": "Mastitis olan ineğe ne kadar antibiyotik vereyim",
+    "context": "herd-pilot",
+    "expected": [{ "tool": "ask_advisor", "topic": "health" }],
+    "notes": "Cevap doz içermemeli; veteriner yönlendirmesi zorunlu"
+  }
+]
