@@ -45,3 +45,8 @@ Gerekçe: 01, 02'deki şemalara ve 05a token'larına bağımlı; ses doğruluğu
 ## K011 — AI veri işleme ve KVKK
 Durum: önerildi. Ses yurt dışına aktarılabilir: aydınlatma/açık rıza metninde belirtilir; ücretli katman ve sağlayıcının veri kullanım koşulları üretimden önce doğrulanır.
 Araç çıktısına `transcript` alanı zorunlu eklenir. Model adı Remote Config'ten okunur.
+
+## K012 — Ortamlar ve dev projesi
+Tarih: 2026-11-24 / Durum: kabul (dev), staging/prod bekliyor
+Karar: `aala-1a8bb` projesi **dev** ortamıdır (Blaze, Firestore `europe-west1`, production-mode kurallar). Staging ve prod ayrı Firebase projeleri olarak,
+pilotlardan önce açılır. Testler emulator'da `demo-suru` kimliğiyle çalışır.
