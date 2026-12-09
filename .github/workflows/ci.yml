@@ -32,3 +32,4 @@ jobs:
           java-version: 21
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:rules
+      - run: pnpm test:functions-emu

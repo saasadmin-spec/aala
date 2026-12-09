@@ -9,6 +9,7 @@ türetilir ve okuma maliyetini düşürmek için denormalize olarak saklanır.
 users/{uid}                                 profil, tercih edilen tenant, bildirim tokenları
 tenants/{tenantId}                          ad, profile, modules, features, settings, onboarding, plan, createdAt (bkz. docs/10)
 tenants/{t}/members/{uid}                   role, displayName, invitedBy, joinedAt
+tenants/{t}/invites/{sha256(kod)}           role, createdBy, createdAt, expiresAt (yalnızca sunucu yazar; bkz. K020)
 tenants/{t}/summary/current                 ANA EKRAN DOKÜMANI (tek canlı dinleyici)
 tenants/{t}/animals/{animalId}              kimlik + türetilmiş güncel durum
 tenants/{t}/events/{eventId}                tüm kayıtlar (hayvan, ekipman, tarla, yem)

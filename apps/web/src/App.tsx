@@ -1,5 +1,14 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { authStore } from './auth';
+import { AuthGate } from './auth/AuthGate';
+import { LoginScreen } from './auth/LoginScreen';
 import { ComponentShowcase } from './dev/ComponentShowcase';
+import { InviteAccept } from './team/InviteAccept';
+import { TeamScreen } from './team/TeamScreen';
+import { BusinessProfile } from './settings/BusinessProfile';
+import { SettingsHome } from './settings/SettingsHome';
+import { OnboardingFlow } from './onboarding/OnboardingFlow';
 import { DesktopShell } from './shells/DesktopShell';
 import { Home } from './shells/Home';
 import { MobileShell } from './shells/MobileShell';
@@ -8,12 +17,21 @@ import { useIsDesktop } from './shells/useIsDesktop';
 export function App() {
   const isDesktop = useIsDesktop();
   const Shell = isDesktop ? DesktopShell : MobileShell;
+  useEffect(() => authStore.getState().init(), []);
   return (
     <BrowserRouter>
       <Routes>
         {import.meta.env.DEV && <Route path="/dev/components" element={<ComponentShowcase />} />}
-        <Route element={<Shell />}>
-          <Route index element={<Home />} />
+        <Route path="/giris" element={<LoginScreen />} />
+        <Route path="/davet/:tenantId/:code" element={<InviteAccept />} />
+        <Route path="/kurulum" element={<OnboardingFlow />} />
+        <Route element={<AuthGate />}>
+          <Route path="/ayarlar" element={<SettingsHome />} />
+          <Route path="/ayarlar/ekip" element={<TeamScreen />} />
+          <Route path="/ayarlar/isletme" element={<BusinessProfile />} />
+          <Route element={<Shell />}>
+            <Route index element={<Home />} />
+          </Route>
         </Route>
       </Routes>
     </BrowserRouter>

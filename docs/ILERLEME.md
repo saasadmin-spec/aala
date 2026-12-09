@@ -8,8 +8,8 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 |---|---|---|
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
-| 02 Domain çekirdeği | ⬜ | |
-| 01 Auth, tenant, onboarding | ⬜ | 01a/01b/01c olarak bölünecek |
+| 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
+| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 ✅ (profil, davet, ekip, işletme değiştirici, logo; E2E 72/72) |
 | Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
@@ -25,6 +25,120 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-09 — Faz 01c-2 Adım 4 (işletme değiştirici ve logo)
+- **İşletme değiştirici** (`tenants/TenantSwitcher`, mobil başlık + masaüstü kenar): yalnızca ≥ 2 üyelikte görünür; "Ad · Rol" listeler. Ad için oturum başına işletme başına 1 `getDoc` (tekilleştirilmiş, hata sessiz). Seçim `users/{uid}.preferredTenantId`'e en iyi çabayla yazılır (kural zaten var); yenilemede son seçilen açılır. Ekip/profil ekranları işletme değişince yeniden yüklenir, rol uygun değilse Ayarlar'a döner.
+- **Logo** (Ayarlar > İşletme profili): istemci ortadan kare kırpar, 256 px'e küçültür, WebP (yoksa JPEG) üretir (~1–40 KB). Seçim Kaydet'e kadar yüklenmez; kayıtta önce dosya yüklenir, sonra profil yolu yazılır; kaldırmada dosya kayıttan sonra silinir (başarısız kayıtta işaret ve dosya birlikte kalır). Görsel olmayan dosya reddedilir. Gösterim adresi sayfayı bekletmez.
+- **`storage.rules`**: yalnızca `tenants/{t}/logo`; üye okur, owner yazar/siler, `image/webp|jpeg`, ≤ 200 KB; rol claim'den okunur (Firestore çağrısı yok); diğer her yol kapalı. 16 yeni Storage kural testi (rol × işlem, MIME, boyut sınırı, başka işletme, geçersiz rol, logo dışı yollar).
+- Profil ekranında: adı onboarding'de atlanmış işletme ad yazana kadar kaydedemez; artık nedeni ekranda yazıyor (E2E'nin bulduğu eksik).
+- Maliyet: Firestore — değiştiricide üyelik başına 1 okuma/oturum (yalnızca çok işletmeli kullanıcıda), geçişte 1 yazma; logo Firestore'a dokunmaz (Storage işlemleri). Dinleyici yok.
+- Testler: web 102, kurallar 125 (109 Firestore + 16 Storage), emulator 5; E2E **72/72** (Storage emulator eklendi: logo yükleme/WebP boyutu/256×256/kaldırma, iki işletmeli veteriner, tercih kaydı, yenileme).
+- Dikkat: logo henüz yalnızca profil ekranında gösteriliyor (ana ekran Faz 05). Storage için kova ve `VITE_FIREBASE_STORAGE_BUCKET` gerekir (aşağıdaki dağıtım listesi). Native `<select>` bileşenleri tasarım yazı tipini devralır (`font-[inherit]`); açılan liste görünümü tarayıcıya aittir.
+
+**Faz 01c-2 tamam.** Dağıtım öncesi kullanıcı tarafı listesi (hepsi bir arada):
+1. Firebase konsolu > Firestore > Kurallar: `firestore.rules` yapıştır > Yayınla.
+2. Firebase konsolu > Storage: etkinleştir (Blaze; konum europe-west1) > Kurallar: `storage.rules` yapıştır > Yayınla. Kova adını `VITE_FIREBASE_STORAGE_BUCKET` olarak `.env.local` ve Vercel'e ekle.
+3. Functions: Cloud Shell'de `git clone` + `firebase login --no-localhost` + `pnpm install` + `firebase deploy --only functions` (`createTenant`, `createInvite`, `acceptInvite`, `onMemberWrite`); ilk dağıtımda Eventarc yetkisi için bir kez yeniden dene.
+4. Authentication > Ayarlar > Yetkili alan adları: `localhost` ve Vercel alan adı (`aala-weld.vercel.app`); Google ve e-posta bağlantısı sağlayıcılarını aç.
+5. Vercel ortam değişkenleri: `VITE_FIREBASE_*` değerleri.
+
+### 2026-12-09 — Faz 01c-2 Adım 3 (davet arayüzü)
+- `/ayarlar/ekip` (yalnızca owner, `invites.manage`): üyeler (rol seçimi, onaylı çıkarma, kendine dokunulamaz), davet oluşturma (rol kartları + yetki özeti), bağlantı bir kez gösterilir (Paylaş/Kopyala; kod bir daha okunamaz), açık davetler ve iptal.
+- `/davet/:tenantId/:kod` (AuthGate dışında): oturum yoksa girişe yönlendirir ve dönüş yolunu `localStorage`'da (yalnızca giriş akışı için, e-posta anahtarı gibi) hatırlar; girişten sonra `LoginScreen` davet sayfasına döner. Kabul **yalnızca kullanıcı düğmeye basınca** yapılır. Hata mesajları: geçersiz/kullanılmış, süresi dolmuş, sınır, ağ.
+- `authStore.acceptInvite` (claim yenileme döngüsü `createTenant` ile ortak `awaitRole`); üye adı Google adı, yoksa e-posta (≤100 karakter) — liste ve çıkarma onayı kimi gösterdiğini söylesin diye.
+- Okuma bütçesi: Ekip ekranı açılışında ≤ 20 üye + ≤ 40 davet dokümanı (`limit`), işlemlerde yeniden okuma yok (yerel güncelleme). Dinleyici yok.
+- Testler: web 89 (teamStore 7, link 3, acceptInvite 9); E2E 60/60: sahip bağlantı üretir (Firestore'da kod saklanmadan), davetli girişten sonra döner, kabul etmeden üyelik yok, veteriner rolü (Ayarlar'da profil/ekip yok, `/ayarlar/ekip` yönlendirir), kullanılmış bağlantı reddedilir, rol değişimi, davet iptali, üye çıkarma. Ekran görüntüleri `docs/screenshots/01c/13–18`.
+- Dikkat: Çıkarılan üyenin token'ı yenilenene kadar (≤ ~1 saat) erişimi sürebilir (K020). Davet sayfasında hata sonrası kabul düğmesi açık kalır (yeniden deneme için).
+- Sonraki: Adım 4 (işletme değiştirici, logo yükleme + `storage.rules`).
+
+### 2026-12-09 — Faz 01c-2 Adım 2 (davet: sunucu tarafı)
+- Domain: `tenant/invites.ts` (`InviteDocSchema`, `INVITE_ROLES` — owner yok, `MAX_MEMBERS=20`, `MAX_OPEN_INVITES=20`, 7 gün, `InviteCodeSchema`, `isInviteExpired`); `PERMISSIONS`'a `invites.manage` (owner).
+- Functions: `createInvite` / `acceptInvite` (`core/invites.ts`, `adminInviteStore`); karar gerekçeleri K020. Kod yalnızca oluşturma yanıtında döner, saklanan özettir.
+- Kurallar: `members` istemciden oluşturulamaz (owner yalnızca rolü değiştirir/çıkarır); `invites` owner okur/siler, istemci yazamaz. **Dağıtımda kuralların yeniden yapıştırılması gerekir.**
+- Maliyet: davet oluştururken ~4 okuma + 2 `count()` (her biri 1 okuma) + 1 yazma; kabulde ~4 okuma + 2 `count()` + 3 yazma (üye, davet silme, kullanıcı). Yalnızca owner davet üretince/biri katılınca çalışır; dinleyici yok.
+- Testler: domain +4 (217), functions +15 birim (33) + 2 emulator entegrasyonu (gerçek transaction/`count()`, eşzamanlı kabulde tek üyelik), kurallar 109 (üyelik oluşturma kapatıldı, davet erişimi, başka tenant); E2E 41/41 değişmedi.
+- Sonraki: Adım 3 (Ayarlar > Ekip, paylaşım, `/davet/:tenantId/:kod` kabul akışı).
+
+### 2026-12-09 — Faz 01c-2 Adım 1 (Ayarlar ve işletme profili)
+- `/ayarlar` (liste; satırlar role göre, `can(role,'tenant.update')`) ve `/ayarlar/isletme` (owner). Home'daki geçici "Çıkış yap" Ayarlar'a taşındı; Home'da "Ayarlar" bağlantısı.
+- Onboarding alanları ortak bileşene çıkarıldı (`onboarding/fields.tsx`, `answerOps.ts`); onboarding ve ayarlar aynı kuralları kullanır. Ayarlar tek sayfa, cevaba göre koşullu bölümler.
+- `profileEditStore`: tek `getDoc` ile yükler; kayıtta `applyOnboarding(cevaplar, bugün, mevcut)` çalışır. Değişiklik varsa onay ekranı ("Sağım modu kapatıldı; eski ölçümler duruyor."), yoksa doğrudan kayıt. Yazılan: `profile`, `modules`, `features`, `settings` (mevcut ayarlar korunur, kapanan özelliğin ayarı silinmez). `plan`, `consent`, `onboarding` dokunulmaz.
+- Maliyet: açılışta 1 okuma, kayıtta 1 yazma; dinleyici yok. Yeni kural gerekmedi (owner + bu 4 alan zaten kuralda).
+- Testler: 9 yeni birim testi (toplam web 70); E2E 41/41 (profil değişikliği Firestore'da doğrulanıyor, sağım modu kapanıyor, test günü ayarı korunuyor).
+- Dikkat: çevrimdışı kayıt 10 sn sonra hata gösterir; Firestore yazmayı kuyruğa aldığı için bağlantı gelince aynı içerik yine uygulanır (zararsız). Yeni kurulum kartı üretilmez, mevcutlar silinmez (K020'ye yazılacak).
+- Sonraki: Adım 2 (davet sunucu tarafı).
+
+### 2026-12-09 — Faz 01c-1 Adım 4 (uçtan uca doğrulama)
+- `pnpm test:e2e` (`scripts/e2e-onboarding.mjs`): Auth+Firestore+Functions emulator ile gerçek tarayıcıda 37/37 kontrol. Senaryolar: ürün sahibi tam akış + Firestore doğrulaması, oturumsuz yönlendirme, hepsi atlanmış (8 kart, ≤1/gün), karma (parseller, ses saklama), çevrimdışı yeniden deneme (tek işletme oluşur), mobil/masaüstü × açık/koyu görsel kontrol. Ekran görüntüleri: `docs/screenshots/01c/`.
+- E2E'nin bulduğu gerçek hatalar: (1) özet gösterilmeden "/"e yönlendirme (üyelik `tenantId`'den önce geliyordu) → `!o.submitting`; (2) yasal adımda eski "bağlantı geçersiz" hatası (StrictMode'da kullanılmış oobCode'un ikinci işlenmesi) → authStore'da bağlantı tekilleştirme + açılışta `clearError`.
+- Görsel düzeltmeler: kırpılan odak halkası, "ayda 2" satır kırılması (NBSP), gizli kalan test günü alt sorusu (görünüme kaydırma).
+- Dikkat: saat girişi AM/PM tarayıcı yerel ayarına bağlı; E2E süreleri otomasyon süresidir, gerçek kullanıcı süresi değil; Home'daki "Çıkış yap" geçici.
+- Sonraki: 01c-2 (plan önce, onay sonra). Dağıtım 01c-2 sonrasına bırakıldı.
+
+### 2026-12-09 — Faz 01c-1 Adım 3 (ekranlar ve yönlendirme)
+- `/giris` (Google + e-posta bağlantısı; bağlantıyla dönünce otomatik tamamlama, adres saklı değilse onay alanı), `/kurulum` (8 ekran, `OnboardingFlow`), `AuthGate` (yükleniyor → oturum yok `/giris` → işletme yok `/kurulum` → ana ekran), geçici "Çıkış yap" düğmesi Home'da.
+- Metinler `tr.ts`'te (≈90 yeni anahtar), domain özet satırları `tLine` ile Türkçeleşir; test: domain'in üretebildiği her satır `tr.ts`'te karşılıklı. iOS tarayıcısında ana ekrana ekleme rehberi (`needsIosInstallGuide`).
+- Yasal adım: aydınlatma metni TASLAK yer tutucu (`TODO(uzman)`); KVKK kutusu zorunlu, ses saklama ayrı ve kapalı; bildirim izni bu fazda istenmez (Faz 09).
+- Düzeltme (kendi incelememde): `LoginScreen` efekti tüm store'a bağlıydı, her durum değişiminde `completeEmailLink` tekrar tetiklenebilirdi; yalnızca açılışta çalışacak şekilde düzeltildi.
+- Duman testi (gerçek Chromium): oturumsuz kullanıcı `/giris`'e yönleniyor, konsolda hata yok. Tam akış ve görsel doğrulama Adım 4'te (emulator E2E + ekran görüntüleri + öz-eleştiri).
+- 60 web testi, lint/typecheck/build temiz.
+
+### 2026-12-09 — Faz 01c-1 Adım 2 (onboarding bileşenleri ve store)
+- `packages/domain`: `isStepComplete`, `clearStepAnswers`, `isSkippable`, `STEP_ANSWER_KEYS`; `DEFAULT_MILKING_TIMES` dışa açıldı. 213 domain testi.
+- `apps/web`: `onboardingStore` (zustand/vanilla; cevaplar yalnızca bellekte, ileri/geri/atla, sağım ve ölçer seçiminde varsayılan doldurma, yasal adımda KVKK şartı, gönderimde `authStore.createTenant`, hatada cevaplar korunur, gönderim sırasında çift gönderim ve geri dönüş engelli, oluştuktan sonra geri yok) — 18 test. Bileşenler: `ChoiceCard` (≥72 px, seçili = küpe sarısı yüzey), `StepProgress`, `StepScreen`, `TextField`, `TimeField`; hepsi token'larla, metinler `tr.ts`'ten. Yasal metin sürümü `taslak-0` (`TODO(uzman)`).
+- Bileşenlerin görsel doğrulaması Adım 3 ekranlarıyla birlikte (ekran görüntüsü + öz-eleştiri) yapılacak.
+- Sonraki: Adım 3 (giriş ve onboarding ekranları, yönlendirme koruması, özet ekranı).
+
+### 2026-12-09 — Faz 01c-1 Adım 1 (akış adımları ve rıza kaydı)
+- `packages/domain`: `getOnboardingSteps`, `stepProgress`, `nextStep/previousStep` (koşullu adımlar `docs/10`'a göre; "3/6" sayacı özet hariç) ve `deriveScope` (varsayılan kapsam kuralı `applyOnboarding` ile ortak). 210 domain testi, yeni dosyalarda satır kapsamı %100.
+- KVKK rızası: `createTenant` girdisine `consent {kvkkAccepted, textVersion, audioStorage}` eklendi; `kvkkAccepted: true` olmadan işletme oluşmaz; `tenants/{t}.consent {acceptedAt, textVersion, audioStorage}` olarak saklanır (ses saklama varsayılan kapalı). Hukuki metin `TODO(uzman)` — ekranda yer tutucu olacak.
+- Sonraki: Adım 2 (web temel bileşenleri + `onboardingStore`).
+
+### 2026-12-09 — Faz 01b Adım 4 (web auth modülü) — 01b tamam
+- `apps/web/src/auth`: `authStore` (zustand/vanilla, enjekte edilen `AuthService` ile test edilebilir), `session` (claim → üyelikler, aktif işletme seçimi), `errors` (Firebase kodu → `tr.ts` anahtarı), `firebaseAuthService` (Google popup, e-posta bağlantısı, `createTenant` callable europe-west1, emulator bağlantısı), `useAuth` kancası. Ekran yok (01c).
+- `createTenant` akışı: `requestId` ağ hatasında korunur (aynı istek tekrarlanır, çift işletme yok), kalıcı hatada (kota/geçersiz) temizlenir; sonra token yenilenir ve claim görünene kadar ≤4 deneme.
+- 38 web testi (22 yeni). Okuma: oturum başına 1 (`users/{uid}`, tercih edilen işletme); yazma 0.
+- E-posta bağlantısı için adres yalnızca giriş akışında `localStorage`'da (iş verisi değil; CLAUDE.md "iş verisi" yasağı kapsamı dışında).
+- Firebase Auth "Authorized domains" listesinde Vercel alan adı ve `localhost` olmalı; e-posta bağlantısı dönüş adresi `/giris` (01c'de ekran).
+- **Dağıtım henüz yapılmadı.** Kurallar ve Functions birlikte çalışır; 01c ekranları olmadan denenecek bir arayüz yok, bu yüzden dağıtımı 01c sonrasına bırakmayı öneriyorum (istenirse önce de yapılabilir).
+- Sonraki: 01c (onboarding ekranları, özet ekranı, ayarlar/işletme profili, davet, işletme değiştirici).
+
+### 2026-12-09 — Faz 01b Adım 3 (güvenlik kuralları)
+- `firestore.rules`: kiracı + rol + modül kuralları (users, tenants, members, summary, animals, events, tasks, equipment, transactions, feedItems, protocols, stats, usage, rawInputs, parcels, seasons, leases). Tanımsız her şey kapalı. Alan şekli doğrulaması Faz 04'te.
+- `tests/rules`: 98 test. Rol matrisi `PERMISSIONS`'tan üretilir (her rol × her işlem), her rol × her olay türü `canWriteEventType` ile karşılaştırılır; vet ve crop tür listelerinin kural dosyası ile domain'de aynı olduğu sınanır. Ayrıca kiracı izolasyonu (A→B tüm koleksiyonlar), kimliksiz erişim, `crop:false` iken crop yazımı (olay/parsel/sezon/kira), events append-only (silme yok, yalnızca iptal alanları), özet sürüm kuralı (K005), finans (worker/vet okuyamaz, advisor okur ama yazamaz), son owner koruması, kullanıcı profili.
+- Doğrulama: 4 kasıtlı kural hatası (olay silme, crop kontrolü kaldırma, sürüm kuralı kaldırma, users create açma) enjekte edildi; ilgili 4 test yakaladı, kural geri yüklendi.
+- Güvenlik kararları: `users/{uid}` istemciden oluşturulamaz/silinemez (aksi halde `ownedTenantCount` kotası sıfırlanırdı); `preferredTenantId` yalnızca üyesi olunan işletme; owner kendi üyeliğini değiştiremez/silemez.
+- Maliyet: claim tabanlı rol kontrolü 0 okuma; crop olay/parsel/sezon/kira yazımında +1 `get()` (tenant dokümanı).
+- Domain'e `parcel.write` eylemi eklendi. CI'a `test:functions-emu` adımı eklendi.
+- Açık: Alan şekli doğrulaması (Faz 04), `stats/usage` okuma rolleri (Faz 10), davet ile üye ekleme sunucu yolu (01c), `storage.rules` (Faz 07).
+- Sonraki: Adım 4 (web auth modülü), ardından kuralların sizin tarafınızda yapıştırılması ve Functions dağıtımı (Cloud Shell).
+
+### 2026-12-09 — Faz 01b Adım 2 (Cloud Functions)
+- `functions/`: `createTenant` (callable, europe-west1) ve `onMemberWrite` (Firestore trigger). Mantık `core/` altında saf ve enjekte edilen arayüzlerle (`TenantStore`, `ClaimsStore`); Admin SDK bağdaştırıcıları `adapters.ts`.
+- `createTenant`: oturum zorunlu, zod doğrulama, tek Firestore **transaction** (tenant + owner üye + özet + görevler + ekipman + `users`), `requestId` ile idempotent (kimlik = sha256(uid:requestId)), kullanıcı başına ≤ 5 işletme, claim doğrudan yazılır (token hemen yenilensin). Yazma ≤ 19, okuma 2 (users + tenant var mı).
+- Testler: 16 birim (sahte depolar: atomiklik, idempotency, kota, claims taşması) + 3 emulator entegrasyon (`pnpm test:functions-emu`: gerçek Firestore+Auth, eşzamanlı aynı istek tek işletme üretir).
+- Dağıtım: `pnpm build:functions` esbuild ile `@suru/domain`+zod'u `dist-functions/index.js` içine gömer (Cloud Build workspace bağımlılığını çözemez); `firebase.json` `source: dist-functions`, predeploy otomatik build. Dağıtım henüz yapılmadı (Cloud Shell adımları Adım 3 sonunda).
+- Bilinen sınır: üyesi kaldırılan kullanıcının mevcut ID token'ı süresi (≤ 1 saat) dolana kadar geçerli; `App Check` zorunluluğu Faz 04 öncesi.
+- Sonraki: Adım 3 (güvenlik kuralları + kural testleri), Adım 4 (web auth modülü).
+
+### 2026-12-09 — Faz 01b Adım 1 (tenant domain)
+- `packages/domain`: `TenantDoc/MemberDoc/UserDoc` şemaları, `PERMISSIONS`/`can`/`canWriteEventType` (rol tablosunun tek kaynağı), `applyMembership` (claims güncelleme + 1000 bayt sınırı), `buildTenant` (onboarding → tenant, owner üyesi, ilk özet, görevler, ekipman; deterministik kimlikler). 195 domain testi, yeni dosyalarda satır kapsamı %100. Firestore maliyeti: 0.
+- Varsayımlar: `plan: 'pilot'`; vet yalnızca treatment/vaccination/hoof_trim/pregnancy_check/body_condition/note yazar (`TODO(uzman)`); stats/usage okuma owner+manager.
+- Sonraki: Adım 2 (Cloud Functions: `createTenant`, `onMemberWrite`), 3 (kurallar+testler), 4 (web auth modülü).
+
+### 2026-12-09 — Faz 01a (onboarding domain)
+- `packages/domain`: `OnboardingAnswersSchema`, `TenantConfigSchema`, `applyOnboarding(answers, today, current?)`; `docs/10`'daki 6 senaryo + ek kurallar (21 test, satır kapsamı %100). Firestore okuma/yazma: 0.
+- Tüm cevaplar isteğe bağlı (atlanan = cevapsız). Modül dışı eski cevaplar yok sayılır, silinmez. Kartlar günde 1 olacak şekilde ertelenir; 1. gün = ertesi gün.
+- Açık: `TODO(uzman)` ırk → `gestationDays`/`matureWeightKg`, ekipman bakım şablon aralıkları (şimdilik boş plan), koyu tema aralığı (sağım + 60 dk geçici). 3 sağım için varsayılan saatler ['05:00','13:00','21:00'] kullanıcı değiştirebilir başlangıç değeri.
+- `setup.history` kartı "hayvanlar eklendikten sonra" koşulu Faz 07/kural motorunda; şimdilik 8. gün.
+- Sonraki adım: 01b (Auth, tenant oluşturma callable, claims, güvenlik kuralları).
+
+### 2026-12-09 — Faz 02 (domain çekirdeği)
+- `packages/domain`: tarih yardımcıları (epoch-day), zod şemaları (olay birleşimi, ayarlar, görev, hayvan, işletme kayıtları, özet), `buildSummary`, takma ad/küpe çözümü (`resolveAnimalRef`), doküman boyut tahmincisi. `EventOf<T>`/`isEventOfType` ile tür daraltma.
+- `tests/fixtures`: `herd-pilot` (20 baş, uydurma), `herd-edge` (11 uç durum), `herd-mixed` (parsel/kira/sezon/işlem); `fixtures.test.ts` bütünlük + özet boyutu (300 hayvan ≈ 59 KB) denetler.
+- Karar notları: milk_test yalnızca AI girdisi, `milk_session` olarak saklanır; Firestore iç içe dizi desteklemez → `CompactAnimal` nesne.
+- Açık: `TODO(uzman)` doğum `ease` değerleri, BCS ölçeği. `docs/03-veri-modeli.md` hâlâ tuple/milk_test diyor (Faz 04 öncesi düzeltilecek).
+- Sonraki adım: Faz 01a veya `/faz 03` (onayınızla).
 
 ### 2026-12-09 — Barındırma (Vercel)
 - Yapılan: `vercel.json` (monorepo derleme, SPA yönlendirme, PWA önbellek ve güvenlik başlıkları), K014. Yönlendirme/önbellek kuralları örnek yollarla doğrulandı, `apps/web` build'i temiz.

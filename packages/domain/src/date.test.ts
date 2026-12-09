@@ -6,6 +6,7 @@ import {
   diffMonths,
   fromEpochDay,
   isValidISODate,
+  timestampIstanbul,
   monthKey,
   parseISODate,
   todayIstanbul,
@@ -99,5 +100,14 @@ describe('todayIstanbul', () => {
   });
   it('yıl sonu', () => {
     expect(todayIstanbul(new Date('2026-12-31T21:30:00Z'))).toBe('2027-01-01');
+  });
+});
+
+describe('timestampIstanbul', () => {
+  it('UTC anını +03:00 ofsetli yazar; gün sınırını geçer', () => {
+    expect(timestampIstanbul(new Date('2026-12-09T05:00:00Z'))).toBe('2026-12-09T08:00:00+03:00');
+    expect(timestampIstanbul(new Date('2026-12-09T21:30:15.900Z'))).toBe(
+      '2026-12-10T00:30:15+03:00',
+    );
   });
 });

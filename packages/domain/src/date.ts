@@ -110,6 +110,12 @@ export function isBefore(a: ISODate, b: ISODate): boolean {
   return a < b;
 }
 
+/** Anlık zamandan ofsetli zaman damgası (`YYYY-MM-DDTHH:mm:ss+03:00`, Europe/Istanbul). `now` dışarıdan verilir. */
+export function timestampIstanbul(now: Date): string {
+  const shifted = new Date(now.getTime() + ISTANBUL_OFFSET_MS);
+  return `${shifted.toISOString().slice(0, 19)}+03:00`;
+}
+
 /** Anlık zamandan Europe/Istanbul bugünü. `now` dışarıdan verilir (saf). */
 export function todayIstanbul(now: Date): ISODate {
   return fromEpochDay(Math.floor((now.getTime() + ISTANBUL_OFFSET_MS) / 86_400_000));

@@ -5,3 +5,4 @@ tests/fixtures
 pnpm-lock.yaml
 dist
 coverage
+dist-functions

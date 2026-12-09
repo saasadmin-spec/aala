@@ -73,3 +73,50 @@ Sonuçlar:
 - Sıkı CSP Faz 06'da (Firebase/AI Logic bağlantı adresleri netleşince) eklenecek.
 - Üretim dalı `main`; diğer dallar Preview. Preview ve Production şimdilik aynı Firebase dev projesine (`aala-1a8bb`) bağlı; staging/prod projeleri açılınca ortam değişkenleri ayrılır.
 - Bildirimler (FCM) için Vercel alan adında `firebase-messaging-sw.js` kök yolunda servis edilmelidir (Faz 09'da `vercel.json` başlıkları gözden geçirilecek).
+
+## K015 — Domain şema kararları (Faz 02)
+Tarih: 2026-12-09 / Durum: kabul
+- zod 4 kullanılır; olaylar ayrık birleşim + `superRefine`. Para yalnızca `transaction`'da.
+- Firestore iç içe dizi desteklemediği için özet hayvanları `{id, tag, stage, repro, flags?, next?}` nesnesidir (tuple değil).
+- `milk_test` yalnızca AI girdisidir; kayıt `milk_session` olarak yazılır (Faz 04/06'da birleştirilecek).
+- Süt ve et arınma tarihleri ayrıdır; ikisi de kullanıcı girdisidir (veteriner sınırı).
+- Fikstür verisi uydurmadır; gerçek sürü kompozisyonu ürün sahibince sonra sağlanır.
+
+## K016 — applyOnboarding tasarımı (Faz 01a)
+Tarih: 2026-12-09 / Durum: kabul
+- Cevap yoksa güvenli varsayılan: hayvancılık açık, tarım kapalı, süt yönü, 2 sağım (05:30/17:30); sağım modu yalnızca ölçer varsa açılır.
+- Fonksiyon `today` alır (kart vade tarihleri için); çıktı i18n anahtarı + parametre döndürür, metin üretmez.
+- `changes` çıktısı yeniden çalıştırmada değişen modül/özellikleri bildirir; çıktıda silme yoktur (veri korunur).
+
+## K017 — Rol yetkileri tek kaynak, plan alanı
+Tarih: 2026-12-09 / Durum: kabul
+- `packages/domain/tenant/permissions.ts` rol matrisinin tek kaynağıdır; `firestore.rules` ile eşleşmesi kural testleriyle sınanır.
+- Tenant `plan` şimdilik sabit `'pilot'`; ücretli plan modeli ürün sahibiyle netleşince değişir.
+- Claims 1000 bayt sınırı: 100 bayt pay bırakılır (~20 işletme); aşılırsa claim yazılmaz, `users/{uid}.claimsOverflow` işaretlenir.
+- Tenant ve owner üyeliği yalnızca callable Function ile oluşturulur; rol sunucuda atanır (K009).
+
+## K018 — Functions dağıtım paketi ve idempotent tenant oluşturma
+Tarih: 2026-12-09 / Durum: kabul
+- Functions kaynağı `functions/`, dağıtılan paket `dist-functions/` (esbuild ile domain gömülü); böylece monorepo workspace bağımlılığı Cloud Build'de sorun çıkarmaz.
+- `createTenant` istemci üretimli `requestId` ister; işletme kimliği deterministik olduğundan ağ yeniden denemeleri çift işletme ve çift kota harcaması üretmez.
+- Custom claims hem callable içinde (hemen) hem `onMemberWrite`'ta (genel yol, idempotent) yazılır. Eşzamanlı iki üyelik yazımında son yazan kazanabilir; trigger yeniden çalışınca düzelir.
+
+## K019 — Güvenlik kuralları ilkeleri
+Tarih: 2026-12-09 / Durum: kabul
+- Rol claim'inden (`request.auth.token.t[tenantId]`) okunur; claim yoksa/geçersizse erişim yok. Kural dosyası `permissions.ts` ile test üzerinden senkron tutulur.
+- Kota ve yetki alanlarını taşıyan dokümanlar (`users`, `tenants.plan`) istemciden oluşturulamaz; sunucu (Admin SDK) kuralları atlar.
+- Olaylar append-only: silme yok, yalnızca `voidedAt/voidedBy`. Olay `createdBy` oturum açan kullanıcı olmak zorunda.
+- Modül bayrağı kuralda `get(tenant)` ile okunur (yalnızca crop yazımlarında, +1 okuma); modül kapanınca eski veri okunur kalır.
+
+## K020 — Davet ile üye ekleme (01c-2)
+Tarih: 2026-12-09 / Durum: kabul (Adım 2: sunucu tarafı; arayüz Adım 3)
+- Davet bağlantısı `/davet/{tenantId}/{kod}`; kod 128 bit rastgele (base64url, 22 karakter). Firestore'da kodun kendisi değil SHA-256 özeti doküman kimliğidir (`tenants/{t}/invites/{özet}`); veri tabanı sızsa bile bağlantı üretilemez.
+- Bağlantı sahibi gizli anahtardır; davet e-postaya veya hesaba bağlanmaz (WhatsApp ile paylaşım kolaylığı için). Karşılığında: 7 gün süre, tek kullanım, owner iptal edebilir. Bağlantıyı ele geçiren ilk kişi katılır; owner üye listesinden çıkarabilir.
+- Owner davet edilemez (sahiplik devri ayrı karar). Sınırlar: işletme başına ≤ 20 üye ve ≤ 20 açık davet; claims boyutu aşılacaksa kabul edilmez (yarım üyelik oluşmaz).
+- `createInvite` ve `acceptInvite` callable'dır; yetki claim'e değil `members/{uid}` dokümanına bakar. Kabul tek transaction: üyelik oluşur, davet silinir, `users/{uid}` birleştirilir (kota sayacı ve mevcut tercih korunur). Claim hemen yazılır, `onMemberWrite` tekrarlar.
+- Zaten üye olan kullanıcı daveti kabul ederse hiçbir şey değişmez (rol düşürülmez, davet tüketilmez). Var olmayan davet/işletme/yanlış kod aynı "Davet geçerli değil" yanıtını verir.
+- Kurallar: `members` istemciden **oluşturulamaz** (yalnızca sunucu); owner yalnızca `role` değiştirir veya üyeyi çıkarır, kendine dokunamaz. `invites`: owner okur/siler, kimse istemciden yazamaz.
+- Bilinen sınır: rol değişikliği veya üye çıkarma, kullanıcının ID token'ı yenilenene kadar (en fazla ~1 saat) claim'de eski kalır; kurallar claim'e baktığı için bu sürede yetki sunucuda da eski kalır. Hemen etkili iptal gerekirse refresh token iptali Faz 10'da değerlendirilir.
+- Profil değişikliği (Adım 1): yeni kurulum kartı üretilmez, mevcut kartlar silinmez; kapanan özelliğin ayarları ve verisi korunur.
+- Logo (Adım 4): tek dosya `tenants/{t}/logo`, istemci tarafında 256 px kare; Storage kuralı rolü claim'den okur (ek okuma maliyeti yok) ve biçim/boyutu zorlar. Değişiklik Kaydet'e bağlıdır; böylece profil ve dosya tutarsız kalmaz. İndirme adresi belirteçlidir (logo gizli veri değildir).
+- İşletme değiştirici: ad okuması yalnızca birden fazla üyeliği olan kullanıcılar için; tercih kaydı en iyi çabayla yapılır, başarısızlık geçişi engellemez.
