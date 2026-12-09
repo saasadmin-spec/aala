@@ -15,3 +15,5 @@ export * from './schemas/tenant';
 export * from './tenant/permissions';
 export * from './tenant/claims';
 export * from './tenant/buildTenant';
+export * from './onboarding/scope';
+export * from './onboarding/steps';

@@ -12,6 +12,24 @@ export const ROLES = ['owner', 'manager', 'worker', 'vet', 'advisor'] as const;
 export const RoleSchema = z.enum(ROLES);
 export type Role = z.infer<typeof RoleSchema>;
 
+/** KVKK aydınlatma/açık rıza kaydı. Ses saklama ayrı ve varsayılan kapalıdır. */
+export const ConsentInputSchema = z
+  .object({
+    kvkkAccepted: z.literal(true, { error: 'KVKK aydınlatmasını onaylamanız gerekiyor' }),
+    textVersion: NonEmptyString,
+    audioStorage: z.boolean(),
+  })
+  .strict();
+export type ConsentInput = z.infer<typeof ConsentInputSchema>;
+
+export const ConsentRecordSchema = z
+  .object({
+    acceptedAt: TimestampSchema,
+    textVersion: NonEmptyString,
+    audioStorage: z.boolean(),
+  })
+  .strict();
+
 /** `tenants/{t}` dokümanı. İstemci yalnızca owner olarak ve `plan`/`createdAt` hariç günceller. */
 export const TenantDocSchema = z
   .object({
@@ -20,6 +38,7 @@ export const TenantDocSchema = z
     features: FeaturesSchema,
     settings: SettingsSchema,
     onboarding: OnboardingStateSchema,
+    consent: ConsentRecordSchema,
     /** Ücretli plan modeli netleşene kadar sabit (K017). */
     plan: z.literal('pilot'),
     createdAt: TimestampSchema,

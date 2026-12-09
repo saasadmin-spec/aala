@@ -4,13 +4,14 @@ import { SummarySchema } from '../schemas/summary';
 import { TenantDocSchema } from '../schemas/tenant';
 import { buildTenant, setupTaskId } from './buildTenant';
 
+const consent = { kvkkAccepted: true, textVersion: 'v0', audioStorage: false } as const;
 const base = {
   uid: 'u1',
   displayName: 'Ayşe',
   today: '2026-12-09',
   now: '2026-12-09T08:00:00+03:00',
 } as const;
-const build = (answers: OnboardingAnswers) => buildTenant({ ...base, answers });
+const build = (answers: OnboardingAnswers) => buildTenant({ ...base, answers, consent });
 
 const SCENARIOS: [string, OnboardingAnswers][] = [
   [
@@ -83,8 +84,18 @@ describe('buildTenant', () => {
 
   it('geçersiz cevap reddedilir; displayName yoksa üye alanı yazılmaz', () => {
     expect(() => build({ milkingsPerDay: 3, milkingTimes: ['05:30', '17:30'] })).toThrow();
-    const r = buildTenant({ uid: 'u', answers: {}, today: base.today, now: base.now });
+    const r = buildTenant({ uid: 'u', answers: {}, consent, today: base.today, now: base.now });
     expect('displayName' in r.member).toBe(false);
+  });
+
+  it('rıza kaydı tenant dokümanına zaman damgasıyla yazılır; ses saklama seçimi korunur', () => {
+    const r = buildTenant({ ...base, answers: {}, consent: { ...consent, audioStorage: true } });
+    expect(r.tenant.consent).toEqual({
+      acceptedAt: base.now,
+      textVersion: 'v0',
+      audioStorage: true,
+    });
+    expect(build({}).tenant.consent.audioStorage).toBe(false);
   });
 
   it('setupTaskId özel karakterleri temizler', () => {

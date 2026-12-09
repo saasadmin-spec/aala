@@ -11,6 +11,7 @@ import { FakeDb } from './testing';
 import { TenantError } from './types';
 
 const NOW = new Date('2026-12-09T05:00:00Z');
+const consent = { kvkkAccepted: true, textVersion: 'v0', audioStorage: false };
 const answers = {
   farmName: 'Aile',
   activity: 'livestock',
@@ -25,6 +26,7 @@ const setup = () => {
 const input = (requestId = 'req-00000001', extra: Record<string, unknown> = {}) => ({
   requestId,
   answers,
+  consent,
   ...extra,
 });
 
@@ -59,6 +61,7 @@ describe('createTenantCore', () => {
     const { db, deps } = setup();
     await createTenantCore(deps, 'u1', {
       requestId: 'req-00000001',
+      consent,
       answers: { equipment: ['milk_tank', 'tractor', 'generator', 'mixer_wagon', 'milking_unit'] },
     });
     expect(db.docs.size).toBeLessThanOrEqual(19);
@@ -109,7 +112,7 @@ describe('createTenantCore', () => {
     for (const bad of [
       null,
       {},
-      { requestId: 'kısa', answers },
+      { requestId: 'kısa', answers, consent },
       input('req-00000001', { role: 'owner' }),
       {
         requestId: 'req-00000001',
@@ -120,6 +123,33 @@ describe('createTenantCore', () => {
     }
     expect(db.docs.size).toBe(0);
     expect(db.claims.size).toBe(0);
+  });
+
+  it('KVKK onayı olmadan veya eksik rızayla işletme oluşmaz', async () => {
+    const { db, deps } = setup();
+    for (const bad of [
+      { requestId: 'req-00000001', answers },
+      { requestId: 'req-00000001', answers, consent: { ...consent, kvkkAccepted: false } },
+      { requestId: 'req-00000001', answers, consent: { kvkkAccepted: true, textVersion: 'v0' } },
+    ]) {
+      await expect(createTenantCore(deps, 'u1', bad)).rejects.toMatchObject({
+        code: 'invalid-argument',
+      });
+    }
+    expect(db.docs.size).toBe(0);
+  });
+
+  it('rıza kaydı tenant dokümanına yazılır (ses saklama kapalı varsayılanı korunur)', async () => {
+    const { db, deps } = setup();
+    const r = await createTenantCore(
+      deps,
+      'u1',
+      input('req-00000001', { consent: { ...consent, audioStorage: true } }),
+    );
+    expect(TenantDocSchema.parse(db.docs.get(`tenants/${r.tenantId}`)).consent).toMatchObject({
+      textVersion: 'v0',
+      audioStorage: true,
+    });
   });
 
   it('yazma yarıda hata verirse hiçbir doküman kalmaz ve claim yazılmaz (atomik)', async () => {

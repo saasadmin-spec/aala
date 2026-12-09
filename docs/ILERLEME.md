@@ -26,6 +26,11 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-09 — Faz 01c-1 Adım 1 (akış adımları ve rıza kaydı)
+- `packages/domain`: `getOnboardingSteps`, `stepProgress`, `nextStep/previousStep` (koşullu adımlar `docs/10`'a göre; "3/6" sayacı özet hariç) ve `deriveScope` (varsayılan kapsam kuralı `applyOnboarding` ile ortak). 210 domain testi, yeni dosyalarda satır kapsamı %100.
+- KVKK rızası: `createTenant` girdisine `consent {kvkkAccepted, textVersion, audioStorage}` eklendi; `kvkkAccepted: true` olmadan işletme oluşmaz; `tenants/{t}.consent {acceptedAt, textVersion, audioStorage}` olarak saklanır (ses saklama varsayılan kapalı). Hukuki metin `TODO(uzman)` — ekranda yer tutucu olacak.
+- Sonraki: Adım 2 (web temel bileşenleri + `onboardingStore`).
+
 ### 2026-12-09 — Faz 01b Adım 4 (web auth modülü) — 01b tamam
 - `apps/web/src/auth`: `authStore` (zustand/vanilla, enjekte edilen `AuthService` ile test edilebilir), `session` (claim → üyelikler, aktif işletme seçimi), `errors` (Firebase kodu → `tr.ts` anahtarı), `firebaseAuthService` (Google popup, e-posta bağlantısı, `createTenant` callable europe-west1, emulator bağlantısı), `useAuth` kancası. Ekran yok (01c).
 - `createTenant` akışı: `requestId` ağ hatasında korunur (aynı istek tekrarlanır, çift işletme yok), kalıcı hatada (kota/geçersiz) temizlenir; sonra token yenilenir ve claim görünene kadar ≤4 deneme.

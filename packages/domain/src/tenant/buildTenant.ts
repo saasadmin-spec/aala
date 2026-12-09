@@ -11,6 +11,7 @@ import { TaskSchema, type Task } from '../schemas/task';
 import {
   MemberDocSchema,
   TenantDocSchema,
+  type ConsentInput,
   type MemberDoc,
   type TenantDoc,
 } from '../schemas/tenant';
@@ -19,6 +20,7 @@ export interface BuildTenantInput {
   uid: string;
   displayName?: string;
   answers: OnboardingAnswers;
+  consent: ConsentInput;
   today: ISODate;
   /** ISO zaman damgası (ofsetli). */
   now: string;
@@ -71,6 +73,11 @@ export function buildTenant(input: BuildTenantInput): BuiltTenant {
         .sort(),
       skipped: tasks.map((t) => t.titleKey.replace(/\.title$/, '')),
       completedAt: input.now,
+    },
+    consent: {
+      acceptedAt: input.now,
+      textVersion: input.consent.textVersion,
+      audioStorage: input.consent.audioStorage,
     },
     plan: 'pilot',
     createdAt: input.now,

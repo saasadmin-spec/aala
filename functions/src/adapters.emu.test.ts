@@ -10,6 +10,7 @@ import { syncMemberClaims } from './core/syncMemberClaims';
 const app = initializeApp({ projectId: 'demo-suru' });
 const db = getFirestore(app);
 const auth = getAuth(app);
+const consent = { kvkkAccepted: true, textVersion: 'v0', audioStorage: false };
 const deps = () => ({
   store: adminTenantStore(db),
   claims: adminClaimsStore(auth),
@@ -22,7 +23,11 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
     it('createTenant gerçek Firestore + Auth üzerinde çalışır, claim yazar, tekrarı çift kayıt üretmez', async () => {
       const user = await auth.createUser({ uid: 'emu-u1' });
       const answers = { activity: 'both', equipment: ['milk_tank'] };
-      const a = await createTenantCore(deps(), user.uid, { requestId: 'emu-req-0001', answers });
+      const a = await createTenantCore(deps(), user.uid, {
+        requestId: 'emu-req-0001',
+        answers,
+        consent,
+      });
       expect(a.existing).toBe(false);
       const base = `tenants/${a.tenantId}`;
       expect((await db.doc(base).get()).exists).toBe(true);
@@ -32,7 +37,11 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
       expect((await db.doc('users/emu-u1').get()).data()?.ownedTenantCount).toBe(1);
       expect((await auth.getUser('emu-u1')).customClaims).toEqual({ t: { [a.tenantId]: 'owner' } });
 
-      const b = await createTenantCore(deps(), user.uid, { requestId: 'emu-req-0001', answers });
+      const b = await createTenantCore(deps(), user.uid, {
+        requestId: 'emu-req-0001',
+        answers,
+        consent,
+      });
       expect(b).toEqual({ tenantId: a.tenantId, existing: true });
       expect((await db.doc('users/emu-u1').get()).data()?.ownedTenantCount).toBe(1);
     });
@@ -40,9 +49,11 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
     it('eşzamanlı aynı istekler tek işletme üretir (transaction)', async () => {
       await auth.createUser({ uid: 'emu-u2' });
       const calls = Array.from({ length: 4 }, () =>
-        createTenantCore(deps(), 'emu-u2', { requestId: 'emu-req-0002', answers: {} }).catch(
-          (e: unknown) => e,
-        ),
+        createTenantCore(deps(), 'emu-u2', {
+          requestId: 'emu-req-0002',
+          answers: {},
+          consent,
+        }).catch((e: unknown) => e),
       );
       const results = await Promise.all(calls);
       const ids = new Set(

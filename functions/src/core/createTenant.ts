@@ -1,4 +1,5 @@
 import {
+  ConsentInputSchema,
   OnboardingAnswersSchema,
   UserDocSchema,
   applyMembership,
@@ -18,6 +19,8 @@ export const CreateTenantInputSchema = z
     /** İstemci üretir (UUID); aynı istek tekrarlanırsa aynı işletme döner, çift kayıt oluşmaz. */
     requestId: z.string().trim().min(8).max(64),
     answers: OnboardingAnswersSchema,
+    /** KVKK onayı zorunlu; ses saklama ayrı ve isteğe bağlıdır. */
+    consent: ConsentInputSchema,
     displayName: z.string().trim().min(1).max(100).optional(),
     email: z.string().trim().max(200).optional(),
   })
@@ -73,6 +76,7 @@ export async function createTenantCore(
         uid,
         ...(input.displayName !== undefined && { displayName: input.displayName }),
         answers: input.answers,
+        consent: input.consent,
         today,
         now,
       });

@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { OnboardingAnswers } from '@suru/domain';
+import type { ConsentInput, OnboardingAnswers } from '@suru/domain';
 import { roleFromClaims } from '@suru/domain';
 import { errorCode, isPermanentTenantError, mapAuthError, type AuthErrorKey } from './errors';
 import { chooseActiveTenant, deriveMemberships, type Membership } from './session';
@@ -13,6 +13,7 @@ export interface AuthUser {
 export interface CreateTenantRequest {
   requestId: string;
   answers: OnboardingAnswers;
+  consent: ConsentInput;
   displayName?: string;
   email?: string;
 }
@@ -62,7 +63,7 @@ export interface AuthActions {
   signOut(): Promise<void>;
   switchTenant(tenantId: string): void;
   /** Başarılıysa yeni işletme kimliği, değilse `null` (hata `error`'da). */
-  createTenant(answers: OnboardingAnswers): Promise<string | null>;
+  createTenant(answers: OnboardingAnswers, consent: ConsentInput): Promise<string | null>;
   refreshMemberships(): Promise<void>;
   clearError(): void;
 }
@@ -187,7 +188,7 @@ export function createAuthStore(service: AuthService, deps: AuthDeps): AuthStore
         }));
       },
 
-      async createTenant(answers) {
+      async createTenant(answers, consent) {
         const { user } = get();
         if (!user) return null;
         const requestId = get().pendingRequestId ?? deps.newId();
@@ -197,6 +198,7 @@ export function createAuthStore(service: AuthService, deps: AuthDeps): AuthStore
           const res = await service.createTenant({
             requestId,
             answers,
+            consent,
             ...(user.displayName !== undefined && { displayName: user.displayName }),
             ...(user.email !== undefined && { email: user.email }),
           });

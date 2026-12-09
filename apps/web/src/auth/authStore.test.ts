@@ -69,6 +69,7 @@ class FakeService implements AuthService {
   }
 }
 
+const consent = { kvkkAccepted: true, textVersion: 'v0', audioStorage: false } as const;
 const user: AuthUser = { uid: 'u1', displayName: 'Ayşe', email: 'a@b.c' };
 const setup = () => {
   const svc = new FakeService();
@@ -219,7 +220,7 @@ describe('createTenant', () => {
 
   it('başarıda token yenilenir, yeni işletme aktif olur, istek kimliği temizlenir', async () => {
     const { svc, store } = await signedIn();
-    const id = await store.getState().createTenant({ activity: 'livestock' });
+    const id = await store.getState().createTenant({ activity: 'livestock' }, consent);
     expect(id).toBe('new-tenant');
     expect(svc.createCalls[0]).toMatchObject({
       requestId: 'req-1',
@@ -239,20 +240,20 @@ describe('createTenant', () => {
   it('claim görünmesi gecikirse birkaç kez dener ve başarılı olur', async () => {
     const { svc, store } = await signedIn();
     svc.staleRefreshes = 2;
-    expect(await store.getState().createTenant({})).toBe('new-tenant');
+    expect(await store.getState().createTenant({}, consent)).toBe('new-tenant');
   });
 
   it('claim hiç görünmezse claimsPending; yeniden çağrı aynı isteği kullanır (çift işletme yok)', async () => {
     const { svc, store } = await signedIn();
     svc.staleRefreshes = 99;
-    expect(await store.getState().createTenant({})).toBeNull();
+    expect(await store.getState().createTenant({}, consent)).toBeNull();
     expect(store.getState().error).toBe('tenant.error.claimsPending');
     svc.staleRefreshes = 0;
     svc.createImpl = async (req) => ({
       tenantId: 'new-tenant',
       existing: req.requestId === 'req-1',
     });
-    expect(await store.getState().createTenant({})).toBe('new-tenant');
+    expect(await store.getState().createTenant({}, consent)).toBe('new-tenant');
     expect(svc.createCalls.map((c) => c.requestId)).toEqual(['req-1', 'req-1']);
   });
 
@@ -261,13 +262,13 @@ describe('createTenant', () => {
     svc.createImpl = async () => {
       throw { code: 'functions/unavailable' };
     };
-    expect(await store.getState().createTenant({})).toBeNull();
+    expect(await store.getState().createTenant({}, consent)).toBeNull();
     expect(store.getState()).toMatchObject({
       error: 'auth.error.network',
       pendingRequestId: 'req-1',
     });
     svc.createImpl = async () => ({ tenantId: 'new-tenant', existing: false });
-    await store.getState().createTenant({});
+    await store.getState().createTenant({}, consent);
     expect(svc.createCalls.map((c) => c.requestId)).toEqual(['req-1', 'req-1']);
   });
 
@@ -276,7 +277,7 @@ describe('createTenant', () => {
     svc.createImpl = async () => {
       throw { code: 'functions/resource-exhausted' };
     };
-    expect(await store.getState().createTenant({})).toBeNull();
+    expect(await store.getState().createTenant({}, consent)).toBeNull();
     expect(store.getState()).toMatchObject({ error: 'tenant.error.limit', pendingRequestId: null });
   });
 
@@ -285,13 +286,13 @@ describe('createTenant', () => {
     svc.createImpl = async () => {
       throw new Error('?');
     };
-    await store.getState().createTenant({});
+    await store.getState().createTenant({}, consent);
     expect(store.getState().error).toBe('tenant.error.failed');
   });
 
   it('oturum yokken çağrılırsa hiçbir şey yapmaz', async () => {
     const { svc, store } = setup();
-    expect(await store.getState().createTenant({})).toBeNull();
+    expect(await store.getState().createTenant({}, consent)).toBeNull();
     expect(svc.createCalls).toHaveLength(0);
   });
 
@@ -301,7 +302,7 @@ describe('createTenant', () => {
     svc.emit(user);
     await flush();
     svc.afterCreateClaims = { t: { old: 'owner', 'new-tenant': 'owner' } };
-    await store.getState().createTenant({});
+    await store.getState().createTenant({}, consent);
     expect(store.getState().memberships.map((m) => m.tenantId)).toEqual(['new-tenant', 'old']);
     expect(store.getState().activeTenantId).toBe('new-tenant');
   });

@@ -4,6 +4,7 @@ import type { EquipmentType } from '../schemas/business';
 import type { Features, Modules, OnboardingAnswers, TenantConfig } from '../schemas/onboarding';
 import type { Settings } from '../schemas/settings';
 import type { TaskDraft } from '../schemas/task';
+import { deriveScope } from './scope';
 
 /** i18n anahtarı + parametreleri; metin `apps/web/src/i18n/tr.ts` içindedir. */
 export interface MessageLine {
@@ -84,12 +85,6 @@ function addMinutes(time: string, minutes: number): string {
   return `${hh}:${mm}`;
 }
 
-function deriveModules(a: OnboardingAnswers): Modules {
-  // Güvenli varsayılan: cevap yoksa hayvancılık açık, tarım kapalı.
-  const activity = a.activity ?? 'livestock';
-  return { livestock: activity !== 'crop', crop: activity !== 'livestock' };
-}
-
 /**
  * Cevaplardan yapılandırmayı üretir. Saf ve deterministiktir: aynı girdi → aynı çıktı.
  * Veri silmez; yalnızca özellikleri açar/kapatır (kapanan özelliğin eski kayıtları arşivde kalır).
@@ -100,11 +95,8 @@ export function applyOnboarding(
   today: ISODate,
   current?: TenantConfig,
 ): OnboardingResult {
-  const modules = deriveModules(answers);
-  const livestock = modules.livestock;
-  const production = livestock ? (answers.production ?? 'dairy') : undefined;
-  const dairy = production === 'dairy' || production === 'both';
-  const beef = production === 'beef' || production === 'both';
+  const { livestock, crop, production, dairy, beef } = deriveScope(answers);
+  const modules: Modules = { livestock, crop };
   const measured =
     answers.milkMeasurement === 'mechanical_meter' ||
     answers.milkMeasurement === 'electronic_meter';
