@@ -4,7 +4,7 @@ import { ISODateSchema, NonEmptyString, TimestampSchema } from './primitives';
 /** 'R-REPRO-04' gibi; `docs/05` ile eşleşir. */
 export const RuleIdSchema = z.string().regex(/^R-[A-Z]+-\d{2}$/, "'R-XXXX-NN' biçiminde olmalı");
 
-const TaskFields = {
+export const TaskFields = {
   ruleId: RuleIdSchema,
   /** `ruleId:targetId:cycleKey`; aynı görev iki kez üretilmez. */
   dedupeKey: NonEmptyString,

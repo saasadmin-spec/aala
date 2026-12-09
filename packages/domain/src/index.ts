@@ -4,5 +4,8 @@ export * from './schemas/settings';
 export * from './schemas/task';
 export * from './schemas/animal';
 export * from './schemas/business';
+export * from './schemas/summary';
+export * from './summary';
+export * from './size';
 export * from './date';
 export * from './identity';
