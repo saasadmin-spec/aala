@@ -214,19 +214,56 @@ try {
     );
 
     // Ana ekran: claim'ler çalıştı mı (AuthGate geçti mi)?
+    const settingsLink = page.getByRole('link', { name: 'Ayarlar' });
     await page.getByRole('button', { name: 'Ana ekrana geç' }).click();
-    await page.getByRole('button', { name: 'Çıkış yap' }).waitFor({ timeout: 10000 });
+    await settingsLink.waitFor({ timeout: 10000 });
     check('ana ekrana geçildi (claim ile yetkilendi)', page.url() === ORIGIN + '/');
     await shot(page, 'mobil-light', '9-home');
     // Yenileyince oturum ve işletme korunur, onboarding'e geri düşmez
     await page.reload();
-    await page.getByRole('button', { name: 'Çıkış yap' }).waitFor({ timeout: 10000 });
+    await settingsLink.waitFor({ timeout: 10000 });
     check('yenilemede işletme korunur', page.url() === ORIGIN + '/');
     // /kurulum'a gidilirse işletmesi olan kullanıcı ana ekrana döner
     await page.goto(ORIGIN + '/kurulum');
-    await page.getByRole('button', { name: 'Çıkış yap' }).waitFor({ timeout: 10000 });
+    await settingsLink.waitFor({ timeout: 10000 });
     check("işletmesi olan kullanıcı /kurulum'dan ana ekrana yönlenir", page.url() === ORIGIN + '/');
-    // Çıkış
+
+    // Ayarlar > İşletme profili (01c-2): ölçer değişikliği, onay cümlesi, kayıt
+    await settingsLink.click();
+    await page.getByRole('heading', { name: 'Ayarlar' }).waitFor();
+    await shot(page, 'mobil-light', '10-settings');
+    await page.getByRole('link', { name: /İşletme profili/ }).click();
+    await page.getByLabel('Çiftlik adı').waitFor({ timeout: 10000 });
+    check(
+      'profil mevcut cevaplarla dolu',
+      (await page.getByLabel('Çiftlik adı').inputValue()) === 'Dikyol Süt Çiftliği',
+    );
+    await shot(page, 'mobil-light', '11-profile');
+    await radio(page, /^Sadece tank toplamı/);
+    await next(page, 'Kaydet');
+    await page.getByRole('heading', { name: 'Şunlar değişecek' }).waitFor();
+    const changeText = await page.locator('main').innerText();
+    check(
+      'değişiklik cümlesi: sağım modu kapatıldı',
+      /Sağım modu kapatıldı; eski ölçümler duruyor/.test(changeText),
+    );
+    await shot(page, 'mobil-light', '12-profile-confirm');
+    await next(page, 'Onayla ve kaydet');
+    await page.getByRole('heading', { name: 'Kaydedildi.' }).waitFor({ timeout: 10000 });
+    const after = doc(await fsGet(`tenants/${id}`));
+    check(
+      'profil güncellendi: sağım modu kapalı, süt takibi açık',
+      after?.features?.milkingMode === false && after?.features?.milking === true,
+    );
+    check(
+      'eski test günü ayarı silinmedi; kapsam dışı alanlar korundu',
+      after?.settings?.testDayFrequency === 'twice_monthly' &&
+        after?.plan === 'pilot' &&
+        after?.consent?.textVersion === 'taslak-0',
+    );
+    await next(page, 'Tamam');
+    await page.getByRole('heading', { name: 'Ayarlar' }).waitFor();
+    // Çıkış (ayarlar listesinden)
     await page.getByRole('button', { name: 'Çıkış yap' }).click();
     await page.waitForURL('**/giris');
     check('çıkışta /giris', true);

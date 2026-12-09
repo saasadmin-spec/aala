@@ -1,6 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import {
-  DEFAULT_MILKING_TIMES,
   applyOnboarding,
   clearStepAnswers,
   isSkippable,
@@ -15,6 +14,7 @@ import {
   type OnboardingStepId,
   type StepProgress,
 } from '@suru/domain';
+import { patchAnswers, withMeasurement, withMilkings } from './answerOps';
 import { CONSENT_TEXT_VERSION } from './consent';
 
 export interface OnboardingDeps {
@@ -69,35 +69,9 @@ export function createOnboardingStore(deps: OnboardingDeps): OnboardingStore {
       tenantId: null,
       summaryLines: [],
 
-      setAnswers(patch) {
-        const answers: OnboardingAnswers = { ...get().answers };
-        for (const [k, v] of Object.entries(patch)) {
-          if (v === undefined) delete answers[k as keyof OnboardingAnswers];
-          else (answers as Record<string, unknown>)[k] = v;
-        }
-        set({ answers });
-      },
-
-      chooseMilkings(count) {
-        const { answers } = get();
-        const keep = answers.milkingTimes?.length === count ? answers.milkingTimes : undefined;
-        set({
-          answers: {
-            ...answers,
-            milkingsPerDay: count,
-            milkingTimes: keep ?? [...DEFAULT_MILKING_TIMES[count]],
-          },
-        });
-      },
-
-      chooseMeasurement(kind) {
-        const { answers } = get();
-        const meter = kind === 'mechanical_meter' || kind === 'electronic_meter';
-        const next: OnboardingAnswers = { ...answers, milkMeasurement: kind };
-        if (meter) next.testDayFrequency = answers.testDayFrequency ?? 'twice_monthly';
-        else delete next.testDayFrequency;
-        set({ answers: next });
-      },
+      setAnswers: (patch) => set({ answers: patchAnswers(get().answers, patch) }),
+      chooseMilkings: (count) => set({ answers: withMilkings(get().answers, count) }),
+      chooseMeasurement: (kind) => set({ answers: withMeasurement(get().answers, kind) }),
 
       setKvkkAccepted: (v) => set({ kvkkAccepted: v }),
       setAudioStorage: (v) => set({ audioStorage: v }),

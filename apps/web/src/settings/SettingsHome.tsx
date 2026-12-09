@@ -1,0 +1,32 @@
+import { Link } from 'react-router-dom';
+import { can } from '@suru/domain';
+import { useAuth } from '../auth';
+import { BigButton } from '../components/BigButton';
+import { t } from '../i18n/t';
+
+/** Ayarlar listesi. Satırlar rolüne göre görünür (docs/02 yetki tablosu). */
+export function SettingsHome() {
+  const signOut = useAuth((s) => s.signOut);
+  const role = useAuth((s) => s.memberships.find((m) => m.tenantId === s.activeTenantId)?.role);
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-gutter py-4">
+      <Link to="/" className="t-title min-h-touch underline">
+        {t('onboarding.back')}
+      </Link>
+      <h1 className="t-display">{t('settings.title')}</h1>
+      <ul className="flex flex-col gap-3">
+        {role && can(role, 'tenant.update') && (
+          <li>
+            <Link to="/ayarlar/isletme" className="block min-h-primary rounded-row bg-surface p-4">
+              <span className="t-title block">{t('settings.profile')}</span>
+              <span className="t-meta block text-steel-text">{t('settings.profile.desc')}</span>
+            </Link>
+          </li>
+        )}
+      </ul>
+      <BigButton variant="secondary" onClick={() => void signOut()}>
+        {t('auth.signOut')}
+      </BigButton>
+    </div>
+  );
+}

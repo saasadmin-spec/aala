@@ -4,6 +4,8 @@ import { authStore } from './auth';
 import { AuthGate } from './auth/AuthGate';
 import { LoginScreen } from './auth/LoginScreen';
 import { ComponentShowcase } from './dev/ComponentShowcase';
+import { BusinessProfile } from './settings/BusinessProfile';
+import { SettingsHome } from './settings/SettingsHome';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
 import { DesktopShell } from './shells/DesktopShell';
 import { Home } from './shells/Home';
@@ -21,6 +23,8 @@ export function App() {
         <Route path="/giris" element={<LoginScreen />} />
         <Route path="/kurulum" element={<OnboardingFlow />} />
         <Route element={<AuthGate />}>
+          <Route path="/ayarlar" element={<SettingsHome />} />
+          <Route path="/ayarlar/isletme" element={<BusinessProfile />} />
           <Route element={<Shell />}>
             <Route index element={<Home />} />
           </Route>

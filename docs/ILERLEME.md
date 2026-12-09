@@ -9,7 +9,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
-| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 (işletme profili ayarları, davet, işletme değiştirici, logo) ⬜ |
+| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 🟨 (Adım 1 ✅ işletme profili; davet, işletme değiştirici, logo ⬜) |
 | Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
@@ -25,6 +25,15 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-09 — Faz 01c-2 Adım 1 (Ayarlar ve işletme profili)
+- `/ayarlar` (liste; satırlar role göre, `can(role,'tenant.update')`) ve `/ayarlar/isletme` (owner). Home'daki geçici "Çıkış yap" Ayarlar'a taşındı; Home'da "Ayarlar" bağlantısı.
+- Onboarding alanları ortak bileşene çıkarıldı (`onboarding/fields.tsx`, `answerOps.ts`); onboarding ve ayarlar aynı kuralları kullanır. Ayarlar tek sayfa, cevaba göre koşullu bölümler.
+- `profileEditStore`: tek `getDoc` ile yükler; kayıtta `applyOnboarding(cevaplar, bugün, mevcut)` çalışır. Değişiklik varsa onay ekranı ("Sağım modu kapatıldı; eski ölçümler duruyor."), yoksa doğrudan kayıt. Yazılan: `profile`, `modules`, `features`, `settings` (mevcut ayarlar korunur, kapanan özelliğin ayarı silinmez). `plan`, `consent`, `onboarding` dokunulmaz.
+- Maliyet: açılışta 1 okuma, kayıtta 1 yazma; dinleyici yok. Yeni kural gerekmedi (owner + bu 4 alan zaten kuralda).
+- Testler: 9 yeni birim testi (toplam web 70); E2E 41/41 (profil değişikliği Firestore'da doğrulanıyor, sağım modu kapanıyor, test günü ayarı korunuyor).
+- Dikkat: çevrimdışı kayıt 10 sn sonra hata gösterir; Firestore yazmayı kuyruğa aldığı için bağlantı gelince aynı içerik yine uygulanır (zararsız). Yeni kurulum kartı üretilmez, mevcutlar silinmez (K020'ye yazılacak).
+- Sonraki: Adım 2 (davet sunucu tarafı).
 
 ### 2026-12-09 — Faz 01c-1 Adım 4 (uçtan uca doğrulama)
 - `pnpm test:e2e` (`scripts/e2e-onboarding.mjs`): Auth+Firestore+Functions emulator ile gerçek tarayıcıda 37/37 kontrol. Senaryolar: ürün sahibi tam akış + Firestore doğrulaması, oturumsuz yönlendirme, hepsi atlanmış (8 kart, ≤1/gün), karma (parseller, ses saklama), çevrimdışı yeniden deneme (tek işletme oluşur), mobil/masaüstü × açık/koyu görsel kontrol. Ekran görüntüleri: `docs/screenshots/01c/`.
