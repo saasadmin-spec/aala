@@ -45,3 +45,6 @@ export const NonEmptyString = z.string().trim().min(1);
 
 export const PositiveNumber = z.number().finite().positive();
 export const NonNegativeNumber = z.number().finite().nonnegative();
+
+/** TÜRKVET kulak küpesi: 'TR' + 12 hane. Kullanıcı girdisini biçimlendirme `identity.ts`'dedir. */
+export const EarTagSchema = z.string().regex(/^TR\d{12}$/, 'TR + 12 hane olmalı');

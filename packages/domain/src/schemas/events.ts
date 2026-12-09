@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  EarTagSchema,
   ISODateSchema,
   NonEmptyString,
   NonNegativeNumber,
@@ -62,7 +63,7 @@ const Notes = z.object({ notes: z.string().optional() }).strict();
 const Calf = z
   .object({
     sex: SexSchema,
-    earTag: NonEmptyString.optional(),
+    earTag: EarTagSchema.optional(),
     /** Küpe henüz takılmadıysa geçici kimlik (docs/ONERILER C). */
     tempId: NonEmptyString.optional(),
     name: NonEmptyString.optional(),
