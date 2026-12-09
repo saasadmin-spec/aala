@@ -5,3 +5,4 @@ export * from './schemas/task';
 export * from './schemas/animal';
 export * from './schemas/business';
 export * from './date';
+export * from './identity';
