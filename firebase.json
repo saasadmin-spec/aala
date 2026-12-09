@@ -11,7 +11,10 @@
     {
       "source": "dist-functions",
       "codebase": "default",
-      "predeploy": ["pnpm --filter @suru/functions build"]
+      "predeploy": [
+        "pnpm --filter @suru/functions build",
+        "npm install --omit=dev --no-audit --no-fund --prefix dist-functions"
+      ]
     }
   ],
   "emulators": {
