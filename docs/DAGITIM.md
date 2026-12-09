@@ -78,5 +78,5 @@ Vercel `main` dalını yayınlar. Dev dalındaki kod `main`'e birleşince canlı
 - Functions: önceki commit'i dağıtmak ya da `firebase functions:delete <ad> --region europe-west1`.
 
 ## Sorun giderme
-- **"Couldn't find firebase-functions package in your source code"**: `dist-functions` içinde `node_modules` yok. `firebase.json` `predeploy` artık derlemeden sonra `npm install --omit=dev --prefix dist-functions` da çalıştırır. Eski bir kopyada: `firebase.json` içindeki `functions[0].predeploy` dizisini bu iki komutla değiştirin.
+- **"Couldn't find firebase-functions package in your source code"**: `dist-functions` içinde `node_modules` yok. `firebase.json` `predeploy` artık `pnpm --filter @suru/functions build:deploy` çalıştırır (derler ve `dist-functions` içinde `npm install` yapar). Eski bir kopyada elle: `pnpm --filter @suru/functions build`, ardından `cd dist-functions && npm install --no-audit --no-fund && cd ..`, `firebase.json`'dan `predeploy` satırını kaldırıp `firebase deploy --only functions --project aala-1a8bb`.
 - **`corepack: command not found`** (Cloud Shell): `npm install -g pnpm@10.28.0` (gerekirse `sudo` ile).

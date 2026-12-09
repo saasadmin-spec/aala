@@ -8,6 +8,7 @@
     "test": "vitest run --passWithNoTests --exclude src/adapters.emu.test.ts",
     "typecheck": "tsc -p tsconfig.json",
     "build": "node build.mjs",
+    "build:deploy": "node build.mjs --install",
     "test:emu": "EMU=1 vitest run src/adapters.emu.test.ts"
   },
   "dependencies": {
