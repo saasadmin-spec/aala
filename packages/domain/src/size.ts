@@ -3,13 +3,21 @@
  * alan adı: UTF-8 uzunluğu + 1; metin: UTF-8 uzunluğu + 1; sayı: 8; mantıksal/null: 1; harita: alanların toplamı; dizi: değerlerin toplamı.
  * Özet dokümanı 1 MiB sınırının altında ve hayvan başına ≤ 400 bayt tutulur (CLAUDE.md).
  */
-const encoder = new TextEncoder();
+/** UTF-8 bayt uzunluğu (ortam bağımsız; `TextEncoder`'a bağlı değil). */
+function utf8Length(str: string): number {
+  let bytes = 0;
+  for (const ch of str) {
+    const cp = ch.codePointAt(0) ?? 0;
+    bytes += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
 
 function valueSize(value: unknown): number {
   if (value === null || value === undefined) return 1;
   switch (typeof value) {
     case 'string':
-      return encoder.encode(value).length + 1;
+      return utf8Length(value) + 1;
     case 'number':
       return 8;
     case 'boolean':
@@ -19,7 +27,7 @@ function valueSize(value: unknown): number {
       let sum = 0;
       for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
         if (v === undefined) continue;
-        sum += encoder.encode(k).length + 1 + valueSize(v);
+        sum += utf8Length(k) + 1 + valueSize(v);
       }
       return sum;
     }
@@ -33,9 +41,7 @@ export function estimateDocSize(
   data: Record<string, unknown>,
   docPath = 'tenants/t/summary/current',
 ): number {
-  const pathSize = docPath
-    .split('/')
-    .reduce((sum, part) => sum + encoder.encode(part).length + 1, 0);
+  const pathSize = docPath.split('/').reduce((sum, part) => sum + utf8Length(part) + 1, 0);
   return pathSize + 16 + 32 + valueSize(data);
 }
 

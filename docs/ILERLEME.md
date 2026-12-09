@@ -8,7 +8,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 |---|---|---|
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
-| 02 Domain çekirdeği | ⬜ | |
+| 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
 | 01 Auth, tenant, onboarding | ⬜ | 01a/01b/01c olarak bölünecek |
 | Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
 | 03 Kural motoru | ⬜ | |
@@ -25,6 +25,13 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-09 — Faz 02 (domain çekirdeği)
+- `packages/domain`: tarih yardımcıları (epoch-day), zod şemaları (olay birleşimi, ayarlar, görev, hayvan, işletme kayıtları, özet), `buildSummary`, takma ad/küpe çözümü (`resolveAnimalRef`), doküman boyut tahmincisi. `EventOf<T>`/`isEventOfType` ile tür daraltma.
+- `tests/fixtures`: `herd-pilot` (20 baş, uydurma), `herd-edge` (11 uç durum), `herd-mixed` (parsel/kira/sezon/işlem); `fixtures.test.ts` bütünlük + özet boyutu (300 hayvan ≈ 59 KB) denetler.
+- Karar notları: milk_test yalnızca AI girdisi, `milk_session` olarak saklanır; Firestore iç içe dizi desteklemez → `CompactAnimal` nesne.
+- Açık: `TODO(uzman)` doğum `ease` değerleri, BCS ölçeği. `docs/03-veri-modeli.md` hâlâ tuple/milk_test diyor (Faz 04 öncesi düzeltilecek).
+- Sonraki adım: Faz 01a veya `/faz 03` (onayınızla).
 
 ### 2026-12-09 — Barındırma (Vercel)
 - Yapılan: `vercel.json` (monorepo derleme, SPA yönlendirme, PWA önbellek ve güvenlik başlıkları), K014. Yönlendirme/önbellek kuralları örnek yollarla doğrulandı, `apps/web` build'i temiz.

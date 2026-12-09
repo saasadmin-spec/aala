@@ -3,3 +3,4 @@ packages:
   - packages/*
   - functions
   - tests/rules
+  - tests/fixtures

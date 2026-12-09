@@ -292,3 +292,13 @@ export const DomainEventSchema = z.discriminatedUnion('type', variants).superRef
 
 export type DomainEvent = z.infer<typeof DomainEventSchema>;
 export type EventPayload<T extends EventType> = z.infer<(typeof PAYLOADS)[T]>;
+/** Belirli türdeki olay (tür daraltması için; `DomainEvent` genel birleşimdir). */
+export type EventOf<T extends EventType> = Omit<DomainEvent, 'type' | 'payload'> & {
+  type: T;
+  payload: EventPayload<T>;
+};
+/** Tür koruyucu: `events.filter(isEventOfType('treatment'))`. */
+export const isEventOfType =
+  <T extends EventType>(type: T) =>
+  (e: DomainEvent): e is EventOf<T> =>
+    e.type === type;

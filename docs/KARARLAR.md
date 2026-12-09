@@ -73,3 +73,11 @@ Sonuçlar:
 - Sıkı CSP Faz 06'da (Firebase/AI Logic bağlantı adresleri netleşince) eklenecek.
 - Üretim dalı `main`; diğer dallar Preview. Preview ve Production şimdilik aynı Firebase dev projesine (`aala-1a8bb`) bağlı; staging/prod projeleri açılınca ortam değişkenleri ayrılır.
 - Bildirimler (FCM) için Vercel alan adında `firebase-messaging-sw.js` kök yolunda servis edilmelidir (Faz 09'da `vercel.json` başlıkları gözden geçirilecek).
+
+## K015 — Domain şema kararları (Faz 02)
+Tarih: 2026-12-09 / Durum: kabul
+- zod 4 kullanılır; olaylar ayrık birleşim + `superRefine`. Para yalnızca `transaction`'da.
+- Firestore iç içe dizi desteklemediği için özet hayvanları `{id, tag, stage, repro, flags?, next?}` nesnesidir (tuple değil).
+- `milk_test` yalnızca AI girdisidir; kayıt `milk_session` olarak yazılır (Faz 04/06'da birleştirilecek).
+- Süt ve et arınma tarihleri ayrıdır; ikisi de kullanıcı girdisidir (veteriner sınırı).
+- Fikstür verisi uydurmadır; gerçek sürü kompozisyonu ürün sahibince sonra sağlanır.
