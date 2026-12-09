@@ -65,13 +65,14 @@ docs/  prompts/      tasarım dokümanları ve faz promptları
 
 ```
 pnpm install
-pnpm dev                 # web + emulator
+pnpm dev                 # web (Vite, yerel ağda --host)
+pnpm dev:emulators       # Firebase Emulator Suite (ayrı terminal; Java gerekir)
 pnpm test                # tüm Vitest testleri
 pnpm test:rules          # güvenlik kuralı testleri (emulator)
 pnpm eval:voice          # sesli ifade veri setine karşı niyet çözümleme değerlendirmesi
 pnpm lint && pnpm typecheck
 ```
-(Faz 00'da bu betikler oluşturulur; değişirse burayı güncelle.)
+(Faz 00'da oluşturuldu ve doğrulandı; değişirse burayı güncelle. `pnpm format` yalnızca kodu biçimlendirir; `.md` dosyaları `.prettierignore`'dadır.)
 
 ## Firestore kuralları
 

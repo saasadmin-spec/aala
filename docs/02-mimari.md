@@ -76,6 +76,8 @@ doğrular, gece mutabakatı tutarsızlıkları düzeltir ve loglar.
 
 ## Ortamlar
 
+Web uygulaması Vercel'de barındırılır (bkz. `KARARLAR.md` K014); backend Firebase'dedir.
+
 `dev` (emulator), `staging`, `prod` — üç ayrı Firebase projesi. Bölge önerisi: `europe-west1`
 (kesin karar `KARARLAR.md`'de kaydedilir; Firestore konumu sonradan değiştirilemez).
 

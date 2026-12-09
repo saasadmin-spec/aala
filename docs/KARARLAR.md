@@ -10,7 +10,66 @@ Durum: kabul. `AiProvider` arayüzü; ilk uygulama Firebase AI Logic (Gemini). M
 Ses girişini doğrudan anlayan ve fonksiyon çağrısı destekleyen bir model şart.
 
 ## K003 — Firestore konumu
-Durum: **karar bekliyor** (öneri `europe-west1`). Sonradan değiştirilemez; Faz 00'da kesinleştir.
+Tarih: 2026-11-24 / Durum: kabul
+Karar: `europe-west1` (Belçika). Sonradan değiştirilemez. Functions ve AI Logic bölgeleri de buna göre seçilir.
 
 ## K004 — Hava durumu sağlayıcısı
 Durum: karar bekliyor (ticari kullanım lisansı kontrol edilecek).
+
+## K005 — Olay her zaman kabul edilir, özet toleranslı yazılır
+Tarih: 2026-11-24 / Durum: kabul
+Bağlam: `summary.version` +1 kuralı çevrimdışı iki cihazda batch'in reddedilmesine ve onaylı olayın kaybına yol açar.
+Karar: `events` append-only ve her zaman kabul edilir. Özet yazımında sıkı +1 kuralı yerine çakışmaya dayanıklı
+kural (`version` ≥ mevcut) kullanılır; bozulan özet mutabakatla onarılır. Reddedilen yazma sessizce kaybolmaz: istemci hatayı yakalayıp kullanıcıya gösterir.
+Sonuç: `docs/03` yazma deseni ve Faz 04 buna göre güncellenecek.
+
+## K006 — Mutabakat örneklemeli, yaşa bağlı geçişler istemcide
+Durum: kabul. Gece mutabakatı yalnızca o gün değişen (dirty) hayvanları ve rastgele örneklemi doğrular; tüm olayları taramaz (okuma bütçesi).
+Yaş kaynaklı aşama geçişleri (R-HEIFER-01, R-CALF-02) yazılmaz, okuma anında `today` ile hesaplanır.
+
+## K007 — Hayvan dokümanında kompakt yaşam çizgisi
+Durum: kabul. Hayvan dokümanı son N anahtar üreme/sağlık olayını taşır; `deriveAnimal` ek okuma yapmadan ve çevrimdışı çalışır.
+Geriye dönük düzeltmede yalnızca gerektiğinde olay geçmişi okunur.
+
+## K008 — Sağım oturumu tek olay
+Durum: kabul. `milk_session` tek olay dokümanı (ölçüm dizisi) yazılır; `milk_test`'te hayvan dokümanı güncellenmez.
+Analitik (onay/düzeltme oranı) Firestore'a olay olarak değil `rawInputs` sonucuna veya Firebase Analytics'e yazılır.
+
+## K009 — Tenant oluşturma callable Function ile
+Durum: kabul. Custom claims gecikmesi nedeniyle tenant, owner üyeliği ve ilk özet callable Function ile oluşturulur; istemci token'ı yeniler.
+
+## K010 — Faz sırası
+Durum: kabul. Sıra: 00 → 05a → 02 → 01 (01a/01b/01c) → ses eval spike → 03 → 04 → 05 → 06 → …
+Gerekçe: 01, 02'deki şemalara ve 05a token'larına bağımlı; ses doğruluğu en riskli varsayım olduğu için erken ölçülür.
+
+## K011 — AI veri işleme ve KVKK
+Durum: önerildi. Ses yurt dışına aktarılabilir: aydınlatma/açık rıza metninde belirtilir; ücretli katman ve sağlayıcının veri kullanım koşulları üretimden önce doğrulanır.
+Araç çıktısına `transcript` alanı zorunlu eklenir. Model adı Remote Config'ten okunur.
+
+## K012 — Ortamlar ve dev projesi
+Tarih: 2026-11-24 / Durum: kabul (dev), staging/prod bekliyor
+Karar: `aala-1a8bb` projesi **dev** ortamıdır (Blaze, Firestore `europe-west1`, production-mode kurallar). Staging ve prod ayrı Firebase projeleri olarak,
+pilotlardan önce açılır. Testler emulator'da `demo-suru` kimliğiyle çalışır.
+
+## K013 — Tasarım sistemi (Faz 05a) kararları
+Tarih: 2026-11-24 / Durum: kabul
+- **Font:** Archivo değişken font (`wght` 100–900, `wdth` 62–125), yerel paket (`latin` + `latin-ext` woff2, OFL). Türkçe karakterler iki alt kümeye bölünmüş
+  (`latin`: ı ç Ç ö Ö ü Ü; `latin-ext`: ğ Ğ ş Ş İ); ikisi birlikte 12 harfin hepsini kapsar (fontTools ile doğrulandı). `tnum` özelliği `latin` dosyasında (rakamlar orada). Alternatif aileye gerek yok.
+- **`--steel-text`:** `docs/09`'daki `--steel` (#6F7A75) ikincil metin için AA'yı geçemiyor (açık temada 3,91–4,45:1). `--steel` yalnızca çizgi/simge içindir;
+  ikincil metin `--steel-text` kullanır (açık: #5C6661, 5,2:1; koyu: `--steel` ile aynı).
+- **`--alarm-on-tag`:** Küpe sarısı temadan bağımsız olduğundan arınma noktası sabit #C2362B (3,25:1); koyu temadaki açık kızıl sarı üstünde okunmuyordu (1,84:1).
+- **Aşama renkleri koyu tema:** açılmış karşılıklar tanımlandı (`tokens.css`). Açık temada `--stage-suckling` beyaz üstünde 2,24:1; metin dışı şerit ve her zaman ad/kısaltma ile birlikte kullanıldığı için yalnızca uyarı.
+- **Aşama rozeti ve küpe şeridi:** renk şerit olarak taşınır, metin her zaman `--ink` (aşama renkleri üzerinde metin kontrastı tutmaz).
+- **Doğrulama:** `pnpm check:tokens` (ham renk + kontrast), `pnpm check:design` (Playwright; font, tnum, ≥56 px dokunma hedefi, taşma, ekran görüntüleri `docs/screenshots/05a/`). `pnpm lint` token denetimini içerir.
+
+## K014 — Web uygulaması Vercel'de barındırılır
+Tarih: 2026-12-09 / Durum: kabul (Hobby ile başlangıç)
+Bağlam: PWA statik bir SPA; backend (Auth, Firestore, Storage, Functions, FCM, AI Logic) Firebase'de kalıyor.
+Karar: `apps/web` Vercel'e dağıtılır; kökteki `vercel.json` monorepo derlemesini (`pnpm --filter @suru/web build` → `apps/web/dist`), SPA yönlendirmesini,
+servis çalışanı/manifest için `no-cache` ve `assets/` için `immutable` başlıklarını, `Permissions-Policy` (mikrofon/kamera `self`) tanımlar.
+`VITE_FIREBASE_*` değerleri Vercel ortam değişkenleridir (Production/Preview); repoya girmez. Firebase Auth "Authorized domains" listesine Vercel alan adları eklenir.
+Sonuçlar:
+- **Vercel Hobby ticari kullanıma izin vermez:** pilot işletmelere gerçek ürün olarak açmadan önce Pro plana geçilir (ücretli servis, ürün sahibi onayı).
+- Sıkı CSP Faz 06'da (Firebase/AI Logic bağlantı adresleri netleşince) eklenecek.
+- Üretim dalı `main`; diğer dallar Preview. Preview ve Production şimdilik aynı Firebase dev projesine (`aala-1a8bb`) bağlı; staging/prod projeleri açılınca ortam değişkenleri ayrılır.
+- Bildirimler (FCM) için Vercel alan adında `firebase-messaging-sw.js` kök yolunda servis edilmelidir (Faz 09'da `vercel.json` başlıkları gözden geçirilecek).

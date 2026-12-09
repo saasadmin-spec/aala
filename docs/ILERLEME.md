@@ -6,12 +6,13 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 | Faz | Durum | Not |
 |---|---|---|
-| 00 İskelet | ⬜ | |
-| 01 Auth, tenant, onboarding | ⬜ | |
+| 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
+| 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ⬜ | |
+| 01 Auth, tenant, onboarding | ⬜ | 01a/01b/01c olarak bölünecek |
+| Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
 | 03 Kural motoru | ⬜ | |
-| 04 Veri katmanı | ⬜ | |
-| 05a Tasarım sistemi | ⬜ | |
+| 04 Veri katmanı | ⬜ | K005–K008'e göre |
 | 05 Ana ekran | ⬜ | |
 | 06 Ses girişi | ⬜ | |
 | 07 Fotoğraf girişi | ⬜ | |
@@ -24,6 +25,36 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-09 — Barındırma (Vercel)
+- Yapılan: `vercel.json` (monorepo derleme, SPA yönlendirme, PWA önbellek ve güvenlik başlıkları), K014. Yönlendirme/önbellek kuralları örnek yollarla doğrulandı, `apps/web` build'i temiz.
+- Açık (ürün sahibi): Vercel'e GitHub deposunu bağla; Environment Variables (`VITE_FIREBASE_*`, `VITE_USE_EMULATORS=false`); Firebase Auth "Authorized domains"e Vercel alan adı;
+  pilotlardan önce Hobby → Pro.
+- Sonraki adım: `/faz 02`
+
+### 2026-11-24 — Faz 05a
+- Yapılan: `tokens.css` (açık/koyu, 7 aşama, tipografi, köşe), Tailwind yalnızca token'lara bağlı, tema değiştirici (Zustand), `prefers-reduced-motion`,
+  Archivo yerel font, bileşenler (`EarTag`, `StageBadge`, `BigButton`, `KpiValue`, `TaskCard`, `MicButton`, `ConfirmationSheet`) ve `/dev/components` vitrini (yalnızca dev).
+  Betikler: `check:tokens`, `check:design`. Kararlar: K013.
+- Testler: web 8 birim testi, token ve kontrast denetimi temiz, Playwright design-check temiz (mobil+masaüstü, açık+koyu).
+- Öz-eleştiri (ekran görüntüleri): görev kartı dar ekranda sıkışıyordu → Ertele metin sütununa alındı; `A · B` meta ayırıcıları kaldırıldı;
+  kızıl tek öğeye indirildi; vitrin etiketleri `tr.ts`'e taşındı; onay kartı ayracı opaklık hatası düzeltildi.
+- Açık: telefonda güneş altında + eldivenle vitrin testi ve ürün sahibi onayı (kabul ölçütü); Faz 05'te kaydırarak "Ertele"; yer tutucu PWA ikonları.
+- Sonraki adım: `/faz 02`
+
+### 2026-11-24 — Faz 00
+- Yapılan: pnpm monorepo (web, domain, ai, reports, functions, tests/rules), strict TS, ESLint+Prettier, `domain/date.ts`,
+  PWA kabuğu (MobileShell/DesktopShell, manifest TR), `i18n/tr.ts` + `t()`, Firebase emulator yapılandırması, kapalı kurallar,
+  `persistentLocalCache` istemcisi, `readCounter`, CI (lint, typecheck, test, rules). K003 = europe-west1 kaydedildi.
+- Testler: domain 16, web 5, kural testi 3 (emulator ile gerçekten çalıştırıldı). Lint, typecheck, build yeşil.
+- Açık: gerçek Firebase projeleri (dev/staging/prod) + Blaze + bütçe alarmı ve `.firebaserc` proje kimlikleri; yer tutucu PNG ikonlar (05a/tasarım);
+  telefonda yerel ağ üzerinden "ana ekrana ekle" kabul testi (ürün sahibi); `pnpm approve-builds` uyarısı (esbuild vb. — gerekirse onaylanacak).
+- Sonraki adım: `/faz 05a`
+
+### 2026-11-24 — Doküman incelemesi
+- Yapılan: doküman paketi incelendi; `docs/ONERILER.md`, K005–K011, `.claude/commands/`, faz sırası eklendi.
+- Açık: `docs/ONERILER.md` C/D bölümleri (alan modeli boşlukları) ilgili fazlarda ele alınacak.
+- Sonraki adım: `/faz 00`
 
 <!-- En yeni üstte. Biçim:
 ### YYYY-MM-DD — Faz NN

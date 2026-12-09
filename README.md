@@ -23,7 +23,7 @@ tests/fixtures/utterances/    Sesli ifade değerlendirme seti (biçim örneği)
    depo klasöründe başlatın.
 3. İlk komut: `/faz 00`. Claude Code önce plan sunar; onaylayınca ilerler.
 4. Her oturumu `/oturum-sonu` ile kapatın. Sonraki oturumda kaldığı yeri `docs/ILERLEME.md`'den bulur.
-5. Fazları sırayla ilerletin: 00 → 01 → 02 → 03 → 04 → 05a → 05 → 06 … (MVP = Faz 00–09).
+5. Fazları sırayla ilerletin: 00 → 05a → 02 → 01 (01a/01b/01c) → ses eval spike → 03 → 04 → 05 → 06 … (MVP = Faz 00–09). Bkz. `docs/KARARLAR.md` K010.
 
 ## Kod yazmadan önce yapılacaklar (ürün sahibi)
 

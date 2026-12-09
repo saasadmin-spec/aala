@@ -1,0 +1,7 @@
+*.md
+docs
+prompts
+tests/fixtures
+pnpm-lock.yaml
+dist
+coverage
