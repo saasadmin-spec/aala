@@ -1,0 +1,19 @@
+import { Navigate, Outlet } from 'react-router-dom';
+import { t } from '../i18n/t';
+import { useAuth } from './index';
+
+/** Oturum ve işletme durumuna göre yönlendirir: oturum yok → /giris, işletme yok → /kurulum. */
+export function AuthGate() {
+  const status = useAuth((s) => s.status);
+  const hasTenant = useAuth((s) => s.memberships.length > 0);
+  if (status === 'loading') {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <p className="t-title text-steel-text">{t('login.loading')}</p>
+      </div>
+    );
+  }
+  if (status === 'signedOut') return <Navigate to="/giris" replace />;
+  if (!hasTenant) return <Navigate to="/kurulum" replace />;
+  return <Outlet />;
+}

@@ -26,6 +26,14 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-09 — Faz 01c-1 Adım 3 (ekranlar ve yönlendirme)
+- `/giris` (Google + e-posta bağlantısı; bağlantıyla dönünce otomatik tamamlama, adres saklı değilse onay alanı), `/kurulum` (8 ekran, `OnboardingFlow`), `AuthGate` (yükleniyor → oturum yok `/giris` → işletme yok `/kurulum` → ana ekran), geçici "Çıkış yap" düğmesi Home'da.
+- Metinler `tr.ts`'te (≈90 yeni anahtar), domain özet satırları `tLine` ile Türkçeleşir; test: domain'in üretebildiği her satır `tr.ts`'te karşılıklı. iOS tarayıcısında ana ekrana ekleme rehberi (`needsIosInstallGuide`).
+- Yasal adım: aydınlatma metni TASLAK yer tutucu (`TODO(uzman)`); KVKK kutusu zorunlu, ses saklama ayrı ve kapalı; bildirim izni bu fazda istenmez (Faz 09).
+- Düzeltme (kendi incelememde): `LoginScreen` efekti tüm store'a bağlıydı, her durum değişiminde `completeEmailLink` tekrar tetiklenebilirdi; yalnızca açılışta çalışacak şekilde düzeltildi.
+- Duman testi (gerçek Chromium): oturumsuz kullanıcı `/giris`'e yönleniyor, konsolda hata yok. Tam akış ve görsel doğrulama Adım 4'te (emulator E2E + ekran görüntüleri + öz-eleştiri).
+- 60 web testi, lint/typecheck/build temiz.
+
 ### 2026-12-09 — Faz 01c-1 Adım 2 (onboarding bileşenleri ve store)
 - `packages/domain`: `isStepComplete`, `clearStepAnswers`, `isSkippable`, `STEP_ANSWER_KEYS`; `DEFAULT_MILKING_TIMES` dışa açıldı. 213 domain testi.
 - `apps/web`: `onboardingStore` (zustand/vanilla; cevaplar yalnızca bellekte, ileri/geri/atla, sağım ve ölçer seçiminde varsayılan doldurma, yasal adımda KVKK şartı, gönderimde `authStore.createTenant`, hatada cevaplar korunur, gönderim sırasında çift gönderim ve geri dönüş engelli, oluştuktan sonra geri yok) — 18 test. Bileşenler: `ChoiceCard` (≥72 px, seçili = küpe sarısı yüzey), `StepProgress`, `StepScreen`, `TextField`, `TimeField`; hepsi token'larla, metinler `tr.ts`'ten. Yasal metin sürümü `taslak-0` (`TODO(uzman)`).
