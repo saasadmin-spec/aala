@@ -9,7 +9,7 @@ import {
 
 const env = import.meta.env;
 
-const app =
+export const app =
   getApps()[0] ??
   initializeApp({
     apiKey: env.VITE_FIREBASE_API_KEY,

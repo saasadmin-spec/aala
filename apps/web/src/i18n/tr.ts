@@ -5,6 +5,18 @@ export const tr = {
   'shell.mobile.placeholder': "Ana ekran Faz 05'te geliyor.",
   'shell.desktop.placeholder': "Analiz masası Faz 10'da geliyor.",
   'shell.desktop.nav.today': 'Bugün',
+  'auth.error.popupBlocked': 'Giriş penceresi engellendi. Tarayıcıda açılır pencereye izin verin.',
+  'auth.error.network': 'Bağlantı yok. İnternete bağlanınca tekrar deneyin.',
+  'auth.error.invalidEmail': 'E-posta adresi geçersiz görünüyor.',
+  'auth.error.linkInvalid':
+    'Bu giriş bağlantısı geçersiz veya süresi dolmuş. Yeni bir bağlantı isteyin.',
+  'auth.error.emailMismatch': 'Bağlantının gönderildiği e-posta adresini yazın.',
+  'auth.error.unknown': 'Giriş yapılamadı. Biraz sonra tekrar deneyin.',
+  'tenant.error.limit': 'Bu hesapla daha fazla işletme oluşturulamaz.',
+  'tenant.error.invalid': 'Cevaplarda bir sorun var. Gözden geçirip tekrar deneyin.',
+  'tenant.error.failed': 'İşletme oluşturulamadı. Tekrar deneyin; kaydınız çiftlenmez.',
+  'tenant.error.claimsPending':
+    'İşletmeniz oluşturuldu, yetkiler hazırlanıyor. Birkaç saniye sonra tekrar deneyin.',
   'dev.reads': 'Okuma',
   'dev.writes': 'Yazma',
 

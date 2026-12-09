@@ -9,7 +9,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
-| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b (Auth/tenant/kurallar), 01c (ekranlar) ⬜ |
+| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c (ekranlar, davet, işletme değiştirici) ⬜ |
 | Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
@@ -25,6 +25,15 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-09 — Faz 01b Adım 4 (web auth modülü) — 01b tamam
+- `apps/web/src/auth`: `authStore` (zustand/vanilla, enjekte edilen `AuthService` ile test edilebilir), `session` (claim → üyelikler, aktif işletme seçimi), `errors` (Firebase kodu → `tr.ts` anahtarı), `firebaseAuthService` (Google popup, e-posta bağlantısı, `createTenant` callable europe-west1, emulator bağlantısı), `useAuth` kancası. Ekran yok (01c).
+- `createTenant` akışı: `requestId` ağ hatasında korunur (aynı istek tekrarlanır, çift işletme yok), kalıcı hatada (kota/geçersiz) temizlenir; sonra token yenilenir ve claim görünene kadar ≤4 deneme.
+- 38 web testi (22 yeni). Okuma: oturum başına 1 (`users/{uid}`, tercih edilen işletme); yazma 0.
+- E-posta bağlantısı için adres yalnızca giriş akışında `localStorage`'da (iş verisi değil; CLAUDE.md "iş verisi" yasağı kapsamı dışında).
+- Firebase Auth "Authorized domains" listesinde Vercel alan adı ve `localhost` olmalı; e-posta bağlantısı dönüş adresi `/giris` (01c'de ekran).
+- **Dağıtım henüz yapılmadı.** Kurallar ve Functions birlikte çalışır; 01c ekranları olmadan denenecek bir arayüz yok, bu yüzden dağıtımı 01c sonrasına bırakmayı öneriyorum (istenirse önce de yapılabilir).
+- Sonraki: 01c (onboarding ekranları, özet ekranı, ayarlar/işletme profili, davet, işletme değiştirici).
 
 ### 2026-12-09 — Faz 01b Adım 3 (güvenlik kuralları)
 - `firestore.rules`: kiracı + rol + modül kuralları (users, tenants, members, summary, animals, events, tasks, equipment, transactions, feedItems, protocols, stats, usage, rawInputs, parcels, seasons, leases). Tanımsız her şey kapalı. Alan şekli doğrulaması Faz 04'te.
