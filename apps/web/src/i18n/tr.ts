@@ -17,6 +17,11 @@ export const tr = {
   'tenant.error.failed': 'İşletme oluşturulamadı. Tekrar deneyin; kaydınız çiftlenmez.',
   'tenant.error.claimsPending':
     'İşletmeniz oluşturuldu, yetkiler hazırlanıyor. Birkaç saniye sonra tekrar deneyin.',
+  'onboarding.next': 'Devam',
+  'onboarding.skip': 'Şimdilik geç',
+  'onboarding.back': 'Geri',
+  'onboarding.progress': '{current}/{total}',
+  'onboarding.progress.label': 'Adım {current}, toplam {total}',
   'dev.reads': 'Okuma',
   'dev.writes': 'Yazma',
 

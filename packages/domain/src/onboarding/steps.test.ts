@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { OnboardingAnswers } from '../schemas/onboarding';
 import { deriveScope } from './scope';
-import { countedSteps, getOnboardingSteps, nextStep, previousStep, stepProgress } from './steps';
+import {
+  clearStepAnswers,
+  countedSteps,
+  getOnboardingSteps,
+  isSkippable,
+  isStepComplete,
+  nextStep,
+  previousStep,
+  stepProgress,
+} from './steps';
 
 const FULL = [
   'welcome',
@@ -106,5 +115,40 @@ describe('deriveScope', () => {
       dairy: true,
       beef: true,
     });
+  });
+});
+
+describe('adım tamamlanma ve atlama', () => {
+  it('her adımın tamamlanma koşulu', () => {
+    expect(isStepComplete('welcome', {})).toBe(false);
+    expect(isStepComplete('welcome', { farmName: '   ' })).toBe(false);
+    expect(isStepComplete('welcome', { farmName: 'A' })).toBe(true);
+    expect(isStepComplete('activity', {})).toBe(false);
+    expect(isStepComplete('activity', { activity: 'crop' })).toBe(true);
+    expect(isStepComplete('production', { production: 'beef' })).toBe(true);
+    expect(isStepComplete('milking', { milkingsPerDay: 2 })).toBe(false);
+    expect(isStepComplete('milking', { milkingsPerDay: 2, milkingTimes: ['05:30', '17:30'] })).toBe(
+      true,
+    );
+    expect(isStepComplete('measurement', { milkMeasurement: 'none' })).toBe(true);
+    expect(isStepComplete('herdSize', { herdSizeBand: '21-50' })).toBe(true);
+    expect(isStepComplete('parcels', { parcelCountBand: '1-5' })).toBe(false);
+    expect(isStepComplete('parcels', { parcelCountBand: '1-5', landTenure: 'both' })).toBe(true);
+    expect(isStepComplete('legal', {})).toBe(true);
+  });
+  it('atlanınca yalnızca o adımın cevapları temizlenir', () => {
+    const a: OnboardingAnswers = {
+      farmName: 'A',
+      milkMeasurement: 'mechanical_meter',
+      testDayFrequency: 'weekly',
+      herdSizeBand: '1-20',
+    };
+    expect(clearStepAnswers(a, 'measurement')).toEqual({ farmName: 'A', herdSizeBand: '1-20' });
+    expect(a.milkMeasurement).toBe('mechanical_meter'); // girdi değişmez
+  });
+  it('yasal onay ve özet atlanamaz', () => {
+    expect(isSkippable('legal')).toBe(false);
+    expect(isSkippable('summary')).toBe(false);
+    expect(isSkippable('welcome')).toBe(true);
   });
 });

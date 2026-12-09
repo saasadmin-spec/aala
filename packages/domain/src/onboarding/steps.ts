@@ -72,3 +72,49 @@ export function previousStep(
   const order = ONBOARDING_STEPS.indexOf(from);
   return [...steps].reverse().find((s) => ONBOARDING_STEPS.indexOf(s) < order);
 }
+
+/** Bir adımın sahibi olduğu cevap alanları. Atlanınca bu alanlar temizlenir (kurulum kartına dönüşür). */
+export const STEP_ANSWER_KEYS: Record<OnboardingStepId, readonly (keyof OnboardingAnswers)[]> = {
+  welcome: ['farmName', 'province', 'district'],
+  activity: ['activity'],
+  production: ['production'],
+  milking: ['milkingsPerDay', 'milkingTimes'],
+  measurement: ['milkMeasurement', 'testDayFrequency'],
+  herdSize: ['herdSizeBand'],
+  parcels: ['parcelCountBand', 'landTenure'],
+  legal: [],
+  summary: [],
+};
+
+/** "Devam" düğmesinin aktif olma koşulu (yasal adım rıza kutusuna bağlıdır, store'da denetlenir). */
+export function isStepComplete(step: OnboardingStepId, a: OnboardingAnswers): boolean {
+  switch (step) {
+    case 'welcome':
+      return (a.farmName ?? '').trim().length > 0;
+    case 'activity':
+      return a.activity !== undefined;
+    case 'production':
+      return a.production !== undefined;
+    case 'milking':
+      return a.milkingsPerDay !== undefined && a.milkingTimes?.length === a.milkingsPerDay;
+    case 'measurement':
+      return a.milkMeasurement !== undefined;
+    case 'herdSize':
+      return a.herdSizeBand !== undefined;
+    case 'parcels':
+      return a.parcelCountBand !== undefined && a.landTenure !== undefined;
+    default:
+      return true;
+  }
+}
+
+export function clearStepAnswers(a: OnboardingAnswers, step: OnboardingStepId): OnboardingAnswers {
+  const out: OnboardingAnswers = { ...a };
+  for (const k of STEP_ANSWER_KEYS[step]) delete out[k];
+  return out;
+}
+
+/** Atlanabilir adımlar: yasal onay ve özet atlanamaz. */
+export function isSkippable(step: OnboardingStepId): boolean {
+  return step !== 'legal' && step !== 'summary';
+}

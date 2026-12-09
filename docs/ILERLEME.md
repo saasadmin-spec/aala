@@ -26,6 +26,12 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-09 — Faz 01c-1 Adım 2 (onboarding bileşenleri ve store)
+- `packages/domain`: `isStepComplete`, `clearStepAnswers`, `isSkippable`, `STEP_ANSWER_KEYS`; `DEFAULT_MILKING_TIMES` dışa açıldı. 213 domain testi.
+- `apps/web`: `onboardingStore` (zustand/vanilla; cevaplar yalnızca bellekte, ileri/geri/atla, sağım ve ölçer seçiminde varsayılan doldurma, yasal adımda KVKK şartı, gönderimde `authStore.createTenant`, hatada cevaplar korunur, gönderim sırasında çift gönderim ve geri dönüş engelli, oluştuktan sonra geri yok) — 18 test. Bileşenler: `ChoiceCard` (≥72 px, seçili = küpe sarısı yüzey), `StepProgress`, `StepScreen`, `TextField`, `TimeField`; hepsi token'larla, metinler `tr.ts`'ten. Yasal metin sürümü `taslak-0` (`TODO(uzman)`).
+- Bileşenlerin görsel doğrulaması Adım 3 ekranlarıyla birlikte (ekran görüntüsü + öz-eleştiri) yapılacak.
+- Sonraki: Adım 3 (giriş ve onboarding ekranları, yönlendirme koruması, özet ekranı).
+
 ### 2026-12-09 — Faz 01c-1 Adım 1 (akış adımları ve rıza kaydı)
 - `packages/domain`: `getOnboardingSteps`, `stepProgress`, `nextStep/previousStep` (koşullu adımlar `docs/10`'a göre; "3/6" sayacı özet hariç) ve `deriveScope` (varsayılan kapsam kuralı `applyOnboarding` ile ortak). 210 domain testi, yeni dosyalarda satır kapsamı %100.
 - KVKK rızası: `createTenant` girdisine `consent {kvkkAccepted, textVersion, audioStorage}` eklendi; `kvkkAccepted: true` olmadan işletme oluşmaz; `tenants/{t}.consent {acceptedAt, textVersion, audioStorage}` olarak saklanır (ses saklama varsayılan kapalı). Hukuki metin `TODO(uzman)` — ekranda yer tutucu olacak.

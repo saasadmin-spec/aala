@@ -37,7 +37,7 @@ export interface OnboardingResult {
   darkThemeSuggestion?: { until: string };
 }
 
-const DEFAULT_MILKING_TIMES: Record<2 | 3, string[]> = {
+export const DEFAULT_MILKING_TIMES: Record<2 | 3, string[]> = {
   2: ['05:30', '17:30'],
   // Kullanıcı değiştirebilir varsayılan; alan bilgisi değil, yalnızca başlangıç değeri.
   3: ['05:00', '13:00', '21:00'],
