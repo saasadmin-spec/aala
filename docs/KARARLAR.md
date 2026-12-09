@@ -61,3 +61,15 @@ Tarih: 2026-11-24 / Durum: kabul
 - **Aşama renkleri koyu tema:** açılmış karşılıklar tanımlandı (`tokens.css`). Açık temada `--stage-suckling` beyaz üstünde 2,24:1; metin dışı şerit ve her zaman ad/kısaltma ile birlikte kullanıldığı için yalnızca uyarı.
 - **Aşama rozeti ve küpe şeridi:** renk şerit olarak taşınır, metin her zaman `--ink` (aşama renkleri üzerinde metin kontrastı tutmaz).
 - **Doğrulama:** `pnpm check:tokens` (ham renk + kontrast), `pnpm check:design` (Playwright; font, tnum, ≥56 px dokunma hedefi, taşma, ekran görüntüleri `docs/screenshots/05a/`). `pnpm lint` token denetimini içerir.
+
+## K014 — Web uygulaması Vercel'de barındırılır
+Tarih: 2026-12-09 / Durum: kabul (Hobby ile başlangıç)
+Bağlam: PWA statik bir SPA; backend (Auth, Firestore, Storage, Functions, FCM, AI Logic) Firebase'de kalıyor.
+Karar: `apps/web` Vercel'e dağıtılır; kökteki `vercel.json` monorepo derlemesini (`pnpm --filter @suru/web build` → `apps/web/dist`), SPA yönlendirmesini,
+servis çalışanı/manifest için `no-cache` ve `assets/` için `immutable` başlıklarını, `Permissions-Policy` (mikrofon/kamera `self`) tanımlar.
+`VITE_FIREBASE_*` değerleri Vercel ortam değişkenleridir (Production/Preview); repoya girmez. Firebase Auth "Authorized domains" listesine Vercel alan adları eklenir.
+Sonuçlar:
+- **Vercel Hobby ticari kullanıma izin vermez:** pilot işletmelere gerçek ürün olarak açmadan önce Pro plana geçilir (ücretli servis, ürün sahibi onayı).
+- Sıkı CSP Faz 06'da (Firebase/AI Logic bağlantı adresleri netleşince) eklenecek.
+- Üretim dalı `main`; diğer dallar Preview. Preview ve Production şimdilik aynı Firebase dev projesine (`aala-1a8bb`) bağlı; staging/prod projeleri açılınca ortam değişkenleri ayrılır.
+- Bildirimler (FCM) için Vercel alan adında `firebase-messaging-sw.js` kök yolunda servis edilmelidir (Faz 09'da `vercel.json` başlıkları gözden geçirilecek).

@@ -26,6 +26,12 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-09 — Barındırma (Vercel)
+- Yapılan: `vercel.json` (monorepo derleme, SPA yönlendirme, PWA önbellek ve güvenlik başlıkları), K014. Yönlendirme/önbellek kuralları örnek yollarla doğrulandı, `apps/web` build'i temiz.
+- Açık (ürün sahibi): Vercel'e GitHub deposunu bağla; Environment Variables (`VITE_FIREBASE_*`, `VITE_USE_EMULATORS=false`); Firebase Auth "Authorized domains"e Vercel alan adı;
+  pilotlardan önce Hobby → Pro.
+- Sonraki adım: `/faz 02`
+
 ### 2026-11-24 — Faz 05a
 - Yapılan: `tokens.css` (açık/koyu, 7 aşama, tipografi, köşe), Tailwind yalnızca token'lara bağlı, tema değiştirici (Zustand), `prefers-reduced-motion`,
   Archivo yerel font, bileşenler (`EarTag`, `StageBadge`, `BigButton`, `KpiValue`, `TaskCard`, `MicButton`, `ConfirmationSheet`) ve `/dev/components` vitrini (yalnızca dev).
