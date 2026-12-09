@@ -87,3 +87,10 @@ Tarih: 2026-12-09 / Durum: kabul
 - Cevap yoksa güvenli varsayılan: hayvancılık açık, tarım kapalı, süt yönü, 2 sağım (05:30/17:30); sağım modu yalnızca ölçer varsa açılır.
 - Fonksiyon `today` alır (kart vade tarihleri için); çıktı i18n anahtarı + parametre döndürür, metin üretmez.
 - `changes` çıktısı yeniden çalıştırmada değişen modül/özellikleri bildirir; çıktıda silme yoktur (veri korunur).
+
+## K017 — Rol yetkileri tek kaynak, plan alanı
+Tarih: 2026-12-09 / Durum: kabul
+- `packages/domain/tenant/permissions.ts` rol matrisinin tek kaynağıdır; `firestore.rules` ile eşleşmesi kural testleriyle sınanır.
+- Tenant `plan` şimdilik sabit `'pilot'`; ücretli plan modeli ürün sahibiyle netleşince değişir.
+- Claims 1000 bayt sınırı: 100 bayt pay bırakılır (~20 işletme); aşılırsa claim yazılmaz, `users/{uid}.claimsOverflow` işaretlenir.
+- Tenant ve owner üyeliği yalnızca callable Function ile oluşturulur; rol sunucuda atanır (K009).

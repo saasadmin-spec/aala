@@ -11,3 +11,7 @@ export * from './date';
 export * from './identity';
 export * from './schemas/onboarding';
 export * from './onboarding/applyOnboarding';
+export * from './schemas/tenant';
+export * from './tenant/permissions';
+export * from './tenant/claims';
+export * from './tenant/buildTenant';

@@ -15,6 +15,8 @@ export interface EquipmentDraft {
   type: Exclude<EquipmentType, 'other'>;
   /** i18n anahtarı: `equipment.<type>` */
   nameKey: string;
+  /** Kayıt sırasında kullanılan varsayılan ad (kullanıcı sonradan değiştirir). */
+  name: string;
   /** Sesle eşleştirme için Türkçe takma adlar. */
   aliases: string[];
   /** TODO(uzman): bakım aralıkları üretici kılavuzuyla doğrulanmadan şablon planı üretilmez. */
@@ -42,6 +44,14 @@ const DEFAULT_MILKING_TIMES: Record<2 | 3, string[]> = {
 const NOTIFICATION_DELAY_MIN = 30; // docs/10: sağımdan 30 dk sonra
 const DARK_THEME_DELAY_MIN = 60; // TODO(uzman): saha geri bildirimiyle ayarlanacak
 const DEFAULT_TEST_DAY = 'twice_monthly' as const;
+
+const EQUIPMENT_NAMES: Record<Exclude<EquipmentType, 'other'>, string> = {
+  milking_unit: 'Sağım ünitesi',
+  milk_tank: 'Süt tankı',
+  mixer_wagon: 'Yem karma makinesi',
+  tractor: 'Traktör',
+  generator: 'Jeneratör',
+};
 
 const EQUIPMENT_ALIASES: Record<Exclude<EquipmentType, 'other'>, string[]> = {
   milking_unit: ['sağım ünitesi', 'sağım makinesi'],
@@ -132,6 +142,7 @@ export function applyOnboarding(
     equipmentDrafts.push({
       type,
       nameKey: `equipment.${type}`,
+      name: EQUIPMENT_NAMES[type],
       aliases: [...EQUIPMENT_ALIASES[type]],
       maintenancePlans: [],
     });

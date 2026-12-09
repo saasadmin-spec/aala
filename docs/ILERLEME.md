@@ -26,6 +26,11 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-09 — Faz 01b Adım 1 (tenant domain)
+- `packages/domain`: `TenantDoc/MemberDoc/UserDoc` şemaları, `PERMISSIONS`/`can`/`canWriteEventType` (rol tablosunun tek kaynağı), `applyMembership` (claims güncelleme + 1000 bayt sınırı), `buildTenant` (onboarding → tenant, owner üyesi, ilk özet, görevler, ekipman; deterministik kimlikler). 195 domain testi, yeni dosyalarda satır kapsamı %100. Firestore maliyeti: 0.
+- Varsayımlar: `plan: 'pilot'`; vet yalnızca treatment/vaccination/hoof_trim/pregnancy_check/body_condition/note yazar (`TODO(uzman)`); stats/usage okuma owner+manager.
+- Sonraki: Adım 2 (Cloud Functions: `createTenant`, `onMemberWrite`), 3 (kurallar+testler), 4 (web auth modülü).
+
 ### 2026-12-09 — Faz 01a (onboarding domain)
 - `packages/domain`: `OnboardingAnswersSchema`, `TenantConfigSchema`, `applyOnboarding(answers, today, current?)`; `docs/10`'daki 6 senaryo + ek kurallar (21 test, satır kapsamı %100). Firestore okuma/yazma: 0.
 - Tüm cevaplar isteğe bağlı (atlanan = cevapsız). Modül dışı eski cevaplar yok sayılır, silinmez. Kartlar günde 1 olacak şekilde ertelenir; 1. gün = ertesi gün.
