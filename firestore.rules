@@ -1,9 +1,144 @@
 rules_version = '2';
-// Varsayılan: her şey kapalı. Her yeni koleksiyon için kural + kural testi zorunlu (CLAUDE.md ilke 6).
+// Çok kiracılı güvenlik kuralları (Faz 01b). Rol matrisi `packages/domain/src/tenant/permissions.ts` ile
+// birebir eşleşir; `tests/rules` her hücreyi sınar. Alan şekli doğrulaması Faz 04'te eklenecek.
+// Rol claim'i: request.auth.token.t = { [tenantId]: role }  (Cloud Function yazar).
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    // ── Yardımcılar ──────────────────────────────────────────────────────────
+    function role(t) {
+      return request.auth != null ? request.auth.token.get('t', {}).get(t, null) : null;
+    }
+    function isMember(t) { return role(t) in ['owner', 'manager', 'worker', 'vet', 'advisor']; }
+    function isOwner(t) { return role(t) == 'owner'; }
+    function canWriteEvents(t) { return role(t) in ['owner', 'manager', 'worker', 'vet']; }
+    function canManage(t) { return role(t) in ['owner', 'manager']; }
+    function canReadFinance(t) { return role(t) in ['owner', 'manager', 'advisor']; }
+    function cropEnabled(t) {
+      return get(/databases/$(database)/documents/tenants/$(t)).data.modules.crop == true;
+    }
+    // Veterinerin yazabildiği olay türleri (TODO(uzman): ürün kararı). permissions.ts VET_EVENT_TYPES ile aynı.
+    function vetEventTypes() {
+      return ['treatment', 'vaccination', 'hoof_trim', 'pregnancy_check', 'body_condition', 'note'];
+    }
+    // permissions.ts / EVENT_TYPES.crop ile aynı.
+    function cropEventTypes() {
+      return ['tillage', 'sowing', 'fertilizing', 'spraying', 'irrigation', 'mowing', 'harvest', 'service_purchase'];
+    }
+    function validEventCreate(t) {
+      let d = request.resource.data;
+      return canWriteEvents(t)
+        && d.createdBy == request.auth.uid
+        && (role(t) != 'vet' || d.type in vetEventTypes())
+        && (!(d.type in cropEventTypes()) || cropEnabled(t));
+    }
+    // Olaylar silinmez; yalnızca iptal alanları eklenebilir.
+    function onlyVoidFields() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voidedAt', 'voidedBy']);
+    }
+
+    // ── Kullanıcı profili ────────────────────────────────────────────────────
+    // Oluşturma/silme yalnızca sunucudan (ownedTenantCount kota sayacını korur).
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['displayName', 'email', 'preferredTenantId'])
+        && (!('preferredTenantId' in request.resource.data.diff(resource.data).affectedKeys())
+            || isMember(request.resource.data.preferredTenantId));
+    }
+
+    match /tenants/{t} {
+      // Oluşturma ve silme yalnızca callable Function (K009).
+      allow read: if isMember(t);
+      allow update: if isOwner(t)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['profile', 'modules', 'features', 'settings', 'onboarding']);
+
+      match /members/{uid} {
+        allow read: if isMember(t);
+        // Owner üyeleri yönetir; kendi üyeliğini değiştiremez/silemez (son owner'ı koruma).
+        allow create, update: if isOwner(t) && request.auth.uid != uid
+          && request.resource.data.keys().hasOnly(['role', 'displayName', 'invitedBy', 'joinedAt'])
+          && request.resource.data.role in ['owner', 'manager', 'worker', 'vet', 'advisor'];
+        allow delete: if isOwner(t) && request.auth.uid != uid;
+      }
+
+      // Ana ekran dokümanı. K005: toleranslı sürüm kuralı (version ≥ mevcut).
+      match /summary/{id} {
+        allow read: if isMember(t);
+        allow create: if id == 'current' && canWriteEvents(t) && request.resource.data.version is int;
+        allow update: if id == 'current' && canWriteEvents(t)
+          && request.resource.data.version is int
+          && request.resource.data.version >= resource.data.version;
+      }
+
+      match /animals/{id} {
+        allow read: if isMember(t);
+        allow create, delete: if canManage(t);
+        allow update: if canWriteEvents(t);
+      }
+
+      match /events/{id} {
+        allow read: if isMember(t);
+        allow create: if validEventCreate(t);
+        allow update: if canWriteEvents(t) && onlyVoidFields();
+        // silme yok (append-only)
+      }
+
+      match /tasks/{id} {
+        allow read: if isMember(t);
+        allow write: if canWriteEvents(t);
+      }
+
+      match /equipment/{id} {
+        allow read: if isMember(t);
+        allow create, delete: if canManage(t);
+        allow update: if canWriteEvents(t);
+      }
+
+      match /transactions/{id} {
+        allow read: if canReadFinance(t);
+        allow write: if canManage(t);
+      }
+
+      match /feedItems/{id} {
+        allow read: if isMember(t);
+        allow write: if role(t) in ['owner', 'manager', 'worker'];
+      }
+
+      match /protocols/{id} {
+        allow read: if isMember(t);
+        allow write: if role(t) in ['owner', 'manager', 'vet'];
+      }
+
+      // Raporlar ve kullanım sayaçları finans türevi içerebilir: Faz 10'da gözden geçirilecek.
+      match /stats/{id} {
+        allow read: if canManage(t);
+        allow write: if canWriteEvents(t);
+      }
+      match /usage/{id} {
+        allow read: if canManage(t);
+        allow write: if canWriteEvents(t);
+      }
+
+      match /rawInputs/{id} {
+        allow read, write: if canWriteEvents(t);
+      }
+
+      // Bitkisel üretim: modül kapalıyken yazma reddedilir; eski veri okunabilir.
+      match /parcels/{id} {
+        allow read: if isMember(t);
+        allow write: if canManage(t) && cropEnabled(t);
+      }
+      match /seasons/{id} {
+        allow read: if isMember(t);
+        allow write: if canManage(t) && cropEnabled(t);
+      }
+      match /leases/{id} {
+        allow read: if canReadFinance(t);
+        allow write: if canManage(t) && cropEnabled(t);
+      }
     }
   }
 }

@@ -26,6 +26,16 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-09 — Faz 01b Adım 3 (güvenlik kuralları)
+- `firestore.rules`: kiracı + rol + modül kuralları (users, tenants, members, summary, animals, events, tasks, equipment, transactions, feedItems, protocols, stats, usage, rawInputs, parcels, seasons, leases). Tanımsız her şey kapalı. Alan şekli doğrulaması Faz 04'te.
+- `tests/rules`: 98 test. Rol matrisi `PERMISSIONS`'tan üretilir (her rol × her işlem), her rol × her olay türü `canWriteEventType` ile karşılaştırılır; vet ve crop tür listelerinin kural dosyası ile domain'de aynı olduğu sınanır. Ayrıca kiracı izolasyonu (A→B tüm koleksiyonlar), kimliksiz erişim, `crop:false` iken crop yazımı (olay/parsel/sezon/kira), events append-only (silme yok, yalnızca iptal alanları), özet sürüm kuralı (K005), finans (worker/vet okuyamaz, advisor okur ama yazamaz), son owner koruması, kullanıcı profili.
+- Doğrulama: 4 kasıtlı kural hatası (olay silme, crop kontrolü kaldırma, sürüm kuralı kaldırma, users create açma) enjekte edildi; ilgili 4 test yakaladı, kural geri yüklendi.
+- Güvenlik kararları: `users/{uid}` istemciden oluşturulamaz/silinemez (aksi halde `ownedTenantCount` kotası sıfırlanırdı); `preferredTenantId` yalnızca üyesi olunan işletme; owner kendi üyeliğini değiştiremez/silemez.
+- Maliyet: claim tabanlı rol kontrolü 0 okuma; crop olay/parsel/sezon/kira yazımında +1 `get()` (tenant dokümanı).
+- Domain'e `parcel.write` eylemi eklendi. CI'a `test:functions-emu` adımı eklendi.
+- Açık: Alan şekli doğrulaması (Faz 04), `stats/usage` okuma rolleri (Faz 10), davet ile üye ekleme sunucu yolu (01c), `storage.rules` (Faz 07).
+- Sonraki: Adım 4 (web auth modülü), ardından kuralların sizin tarafınızda yapıştırılması ve Functions dağıtımı (Cloud Shell).
+
 ### 2026-12-09 — Faz 01b Adım 2 (Cloud Functions)
 - `functions/`: `createTenant` (callable, europe-west1) ve `onMemberWrite` (Firestore trigger). Mantık `core/` altında saf ve enjekte edilen arayüzlerle (`TenantStore`, `ClaimsStore`); Admin SDK bağdaştırıcıları `adapters.ts`.
 - `createTenant`: oturum zorunlu, zod doğrulama, tek Firestore **transaction** (tenant + owner üye + özet + görevler + ekipman + `users`), `requestId` ile idempotent (kimlik = sha256(uid:requestId)), kullanıcı başına ≤ 5 işletme, claim doğrudan yazılır (token hemen yenilensin). Yazma ≤ 19, okuma 2 (users + tenant var mı).

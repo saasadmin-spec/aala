@@ -100,3 +100,10 @@ Tarih: 2026-12-09 / Durum: kabul
 - Functions kaynağı `functions/`, dağıtılan paket `dist-functions/` (esbuild ile domain gömülü); böylece monorepo workspace bağımlılığı Cloud Build'de sorun çıkarmaz.
 - `createTenant` istemci üretimli `requestId` ister; işletme kimliği deterministik olduğundan ağ yeniden denemeleri çift işletme ve çift kota harcaması üretmez.
 - Custom claims hem callable içinde (hemen) hem `onMemberWrite`'ta (genel yol, idempotent) yazılır. Eşzamanlı iki üyelik yazımında son yazan kazanabilir; trigger yeniden çalışınca düzelir.
+
+## K019 — Güvenlik kuralları ilkeleri
+Tarih: 2026-12-09 / Durum: kabul
+- Rol claim'inden (`request.auth.token.t[tenantId]`) okunur; claim yoksa/geçersizse erişim yok. Kural dosyası `permissions.ts` ile test üzerinden senkron tutulur.
+- Kota ve yetki alanlarını taşıyan dokümanlar (`users`, `tenants.plan`) istemciden oluşturulamaz; sunucu (Admin SDK) kuralları atlar.
+- Olaylar append-only: silme yok, yalnızca `voidedAt/voidedBy`. Olay `createdBy` oturum açan kullanıcı olmak zorunda.
+- Modül bayrağı kuralda `get(tenant)` ile okunur (yalnızca crop yazımlarında, +1 okuma); modül kapanınca eski veri okunur kalır.

@@ -128,6 +128,10 @@ importers:
         version: link:../../packages/domain
 
   tests/rules:
+    dependencies:
+      '@suru/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
     devDependencies:
       '@firebase/rules-unit-testing':
         specifier: ^3.0.4

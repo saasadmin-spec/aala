@@ -13,6 +13,7 @@ export const ACTIONS = [
   'event.write', // olay + özet + görev
   'animal.createDelete',
   'equipment.createDelete',
+  'parcel.write', // parsel, sezon (crop modülü açıkken)
   'finance.read',
   'finance.write',
   'feed.write',
@@ -31,6 +32,7 @@ export const PERMISSIONS: Record<Action, readonly Role[]> = {
   'event.write': ['owner', 'manager', 'worker', 'vet'],
   'animal.createDelete': ['owner', 'manager'],
   'equipment.createDelete': ['owner', 'manager'],
+  'parcel.write': ['owner', 'manager'],
   'finance.read': ['owner', 'manager', 'advisor'],
   'finance.write': ['owner', 'manager'],
   'feed.write': ['owner', 'manager', 'worker'],
