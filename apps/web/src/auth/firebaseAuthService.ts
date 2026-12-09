@@ -13,7 +13,8 @@ import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/
 import { doc, getDoc } from 'firebase/firestore';
 import { app, db } from '../firebase/client';
 import { countReads } from '../firebase/readCounter';
-import type { AuthService, AuthUser, CreateTenantRequest } from './authStore';
+import type { Role } from '@suru/domain';
+import type { AcceptInviteRequest, AuthService, AuthUser, CreateTenantRequest } from './authStore';
 
 const EMAIL_KEY = 'suru.emailForSignIn';
 const REGION = 'europe-west1'; // Functions bölgesi (K003)
@@ -87,6 +88,13 @@ export const firebaseAuthService: AuthService = {
       functions,
       'createTenant',
     );
+    return (await call(req)).data;
+  },
+  async acceptInvite(req: AcceptInviteRequest) {
+    const call = httpsCallable<
+      AcceptInviteRequest,
+      { tenantId: string; role: Role; existing: boolean }
+    >(functions, 'acceptInvite');
     return (await call(req)).data;
   },
 };

@@ -1,6 +1,9 @@
 import type { TrKey } from '../i18n/tr';
 
-export type AuthErrorKey = Extract<TrKey, `auth.error.${string}` | `tenant.error.${string}`>;
+export type AuthErrorKey = Extract<
+  TrKey,
+  `auth.error.${string}` | `tenant.error.${string}` | `invite.error.${string}`
+>;
 
 /** Firebase/Functions hata kodundan (`auth/...`, `functions/...`) kullanıcıya gösterilecek anahtar. `null`: sessiz (kullanıcı iptal etti). */
 export function mapAuthError(code: string | undefined): AuthErrorKey | null {
@@ -26,6 +29,24 @@ export function mapAuthError(code: string | undefined): AuthErrorKey | null {
       return 'tenant.error.invalid';
     default:
       return 'auth.error.unknown';
+  }
+}
+
+/** Davet kabulü hataları: aynı kod burada işletme kotasından farklı anlama gelir. */
+export function mapInviteError(code: string | undefined): AuthErrorKey | null {
+  switch (code) {
+    case 'functions/not-found':
+      return 'invite.error.invalid';
+    case 'functions/failed-precondition':
+      return 'invite.error.expired';
+    case 'functions/resource-exhausted':
+      return 'invite.error.limit';
+    case 'functions/invalid-argument':
+      return 'invite.error.invalid';
+    default:
+      return mapAuthError(code) === 'auth.error.network'
+        ? 'auth.error.network'
+        : 'invite.error.failed';
   }
 }
 

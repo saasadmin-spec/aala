@@ -3,6 +3,7 @@ import {
   createAuthStore,
   type AuthService,
   type AuthUser,
+  type AcceptInviteRequest,
   type CreateTenantRequest,
 } from './authStore';
 
@@ -60,6 +61,19 @@ class FakeService implements AuthService {
   }
   async getPreferredTenant() {
     return this.preferred;
+  }
+  acceptCalls: AcceptInviteRequest[] = [];
+  acceptImpl: () => Promise<{ tenantId: string; role: 'vet'; existing: boolean }> = async () => ({
+    tenantId: 'joined',
+    role: 'vet',
+    existing: false,
+  });
+  async acceptInvite(req: AcceptInviteRequest) {
+    this.acceptCalls.push(req);
+    const r = await this.acceptImpl();
+    this.created = true;
+    this.afterCreateClaims = { t: { joined: 'vet' } };
+    return r;
   }
   async createTenant(req: CreateTenantRequest) {
     this.createCalls.push(req);
@@ -342,5 +356,67 @@ describe('createTenant', () => {
     await store.getState().signInWithGoogle();
     store.getState().clearError();
     expect(store.getState().error).toBeNull();
+  });
+});
+
+describe('acceptInvite', () => {
+  const CODE = 'a'.repeat(22);
+  const signedIn = async () => {
+    const ctx = setup();
+    ctx.svc.emit(user);
+    await flush();
+    return ctx;
+  };
+
+  it('başarıda işletme aktif olur; ad ve e-posta gönderilir', async () => {
+    const { svc, store } = await signedIn();
+    expect(await store.getState().acceptInvite('joined', CODE)).toBe(true);
+    expect(svc.acceptCalls[0]).toEqual({
+      tenantId: 'joined',
+      code: CODE,
+      displayName: 'Ayşe',
+      email: 'a@b.c',
+    });
+    expect(store.getState()).toMatchObject({
+      activeTenantId: 'joined',
+      memberships: [{ tenantId: 'joined', role: 'vet' }],
+      busy: false,
+      error: null,
+    });
+  });
+
+  it('Google adı yoksa üye adı olarak e-posta gönderilir', async () => {
+    const { svc, store } = setup();
+    svc.emit({ uid: 'u2', email: 'vet@example.com' });
+    await flush();
+    await store.getState().acceptInvite('joined', CODE);
+    expect(svc.acceptCalls[0]).toMatchObject({ displayName: 'vet@example.com' });
+  });
+
+  it('claim gecikirse yeniden dener', async () => {
+    const { svc, store } = await signedIn();
+    svc.staleRefreshes = 2;
+    expect(await store.getState().acceptInvite('joined', CODE)).toBe(true);
+  });
+
+  it.each([
+    ['functions/not-found', 'invite.error.invalid'],
+    ['functions/failed-precondition', 'invite.error.expired'],
+    ['functions/resource-exhausted', 'invite.error.limit'],
+    ['functions/unavailable', 'auth.error.network'],
+    ['functions/internal', 'invite.error.failed'],
+  ])('%s → %s', async (code, key) => {
+    const { svc, store } = await signedIn();
+    svc.acceptImpl = async () => {
+      throw { code };
+    };
+    expect(await store.getState().acceptInvite('joined', CODE)).toBe(false);
+    expect(store.getState()).toMatchObject({ error: key, busy: false, memberships: [] });
+  });
+
+  it('oturum yoksa yapılmaz', async () => {
+    const { svc, store } = setup();
+    expect(await store.getState().acceptInvite('joined', CODE)).toBe(false);
+    expect(svc.acceptCalls).toHaveLength(0);
   });
 });

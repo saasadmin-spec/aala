@@ -4,6 +4,8 @@ import { authStore } from './auth';
 import { AuthGate } from './auth/AuthGate';
 import { LoginScreen } from './auth/LoginScreen';
 import { ComponentShowcase } from './dev/ComponentShowcase';
+import { InviteAccept } from './team/InviteAccept';
+import { TeamScreen } from './team/TeamScreen';
 import { BusinessProfile } from './settings/BusinessProfile';
 import { SettingsHome } from './settings/SettingsHome';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
@@ -21,9 +23,11 @@ export function App() {
       <Routes>
         {import.meta.env.DEV && <Route path="/dev/components" element={<ComponentShowcase />} />}
         <Route path="/giris" element={<LoginScreen />} />
+        <Route path="/davet/:tenantId/:code" element={<InviteAccept />} />
         <Route path="/kurulum" element={<OnboardingFlow />} />
         <Route element={<AuthGate />}>
           <Route path="/ayarlar" element={<SettingsHome />} />
+          <Route path="/ayarlar/ekip" element={<TeamScreen />} />
           <Route path="/ayarlar/isletme" element={<BusinessProfile />} />
           <Route element={<Shell />}>
             <Route index element={<Home />} />

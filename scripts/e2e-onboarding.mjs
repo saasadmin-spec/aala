@@ -71,9 +71,8 @@ const doc = (d) => (d ? plain({ mapValue: { fields: d.fields } }) : null);
 const tenantIds = async () =>
   ((await fsGet('tenants'))?.documents ?? []).map((d) => d.name.split('/').pop());
 
-async function signIn(page, email) {
-  await page.goto(ORIGIN + '/');
-  await page.waitForURL('**/giris');
+/** E-posta bağlantısıyla giriş: giriş sayfasındaysa e-posta yazılır, emulator bağlantısı açılır. */
+async function emailLogin(page, email) {
   await page.getByLabel('E-posta adresiniz').fill(email);
   await page.getByRole('button', { name: 'Giriş bağlantısı gönder' }).click();
   await page.getByText(`${email} adresine bağlantı gönderdik`).waitFor();
@@ -81,6 +80,12 @@ async function signIn(page, email) {
   const link = [...codes.oobCodes].reverse().find((c) => c.email === email)?.oobLink;
   if (!link) throw new Error('oobCode bulunamadı');
   await page.goto(link); // emulator → uygulamaya yönlendirir, giriş otomatik tamamlanır
+}
+
+async function signIn(page, email) {
+  await page.goto(ORIGIN + '/');
+  await page.waitForURL('**/giris');
+  await emailLogin(page, email);
   await page.waitForURL('**/kurulum');
 }
 
@@ -421,6 +426,145 @@ try {
       new Set(['1-welcome', '4-milking', '5-measurement', '7-legal', '8-summary']),
     );
     await ctx.close();
+  }
+
+  // ── 7. Davet (01c-2 Adım 3): owner bağlantı üretir, veteriner katılır, yetkiler ayrışır ──
+  {
+    const before = new Set(await tenantIds());
+    const ownerCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const owner = await ownerCtx.newPage();
+    await signIn(owner, 'ekip-sahip@example.com');
+    for (let i = 0; i < 6; i++) await owner.getByRole('button', { name: 'Şimdilik geç' }).click();
+    await owner.getByLabel(/Aydınlatma metnini okudum/).check();
+    await next(owner, 'İşletmemi oluştur');
+    await owner.getByRole('heading', { name: 'Uygulamanız hazır' }).waitFor({ timeout: 20000 });
+    await next(owner, 'Ana ekrana geç');
+    const tid = (await tenantIds()).find((x) => !before.has(x));
+    await owner.getByRole('link', { name: 'Ayarlar' }).click();
+    await owner.getByRole('link', { name: /Ekip/ }).click();
+    await owner.getByRole('heading', { name: 'Üyeler' }).waitFor({ timeout: 10000 });
+    check('ekip: tek üye ve "siz" işareti', (await owner.getByText('(siz)').count()) === 1);
+    check(
+      'ekip: davet oluşturma rol seçilmeden kapalı',
+      await owner.getByRole('button', { name: 'Bağlantı oluştur' }).isDisabled(),
+    );
+    await owner.getByRole('radio', { name: /^Veteriner/ }).click();
+    await shot(owner, 'mobil-light', '13-team');
+    await owner.getByRole('button', { name: 'Bağlantı oluştur' }).click();
+    const linkInput = owner.getByLabel(/Davet bağlantısı/);
+    await linkInput.waitFor({ timeout: 10000 });
+    const link = await linkInput.inputValue();
+    check(
+      'davet bağlantısı /davet/{işletme}/{kod} biçiminde',
+      new RegExp(`^${ORIGIN}/davet/${tid}/[A-Za-z0-9_-]{22}$`).test(link),
+      link.replace(/[A-Za-z0-9_-]{22}$/, '…'),
+    );
+    await shot(owner, 'mobil-light', '14-team-link');
+    const code = link.split('/').pop();
+    const invDocs = (await fsGet(`tenants/${tid}/invites`))?.documents ?? [];
+    check(
+      "davet Firestore'da özet kimliğiyle, kod saklanmadan yazıldı",
+      invDocs.length === 1 &&
+        !invDocs[0].name.includes(code) &&
+        doc(invDocs[0])?.role === 'vet' &&
+        !JSON.stringify(invDocs[0]).includes(code),
+    );
+
+    // Davetli: oturumsuz açar → girişe yönlenir → girişten sonra davet sayfasına döner
+    const vetCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const vet = await vetCtx.newPage();
+    await vet.goto(link);
+    await vet.getByRole('heading', { name: 'İşletmeye davet edildiniz' }).waitFor();
+    check(
+      'oturumsuz davetli: giriş isteniyor, kabul düğmesi yok',
+      (await vet.getByRole('button', { name: 'Daveti kabul et' }).count()) === 0,
+    );
+    await shot(vet, 'mobil-light', '15-invite-signedout');
+    await vet.getByRole('button', { name: 'Giriş yap' }).click();
+    await vet.waitForURL('**/giris');
+    await emailLogin(vet, 'ekip-vet@example.com');
+    await vet.getByRole('button', { name: 'Daveti kabul et' }).waitFor({ timeout: 10000 });
+    check('girişten sonra davet sayfasına dönüldü', vet.url() === link);
+    check(
+      'kabul etmeden üyelik yok (yalnızca owner)',
+      ((await fsGet(`tenants/${tid}/members`))?.documents ?? []).length === 1,
+    );
+    await shot(vet, 'mobil-light', '16-invite-signedin');
+    await vet.getByRole('button', { name: 'Daveti kabul et' }).click();
+    await vet.getByRole('link', { name: 'Ayarlar' }).waitFor({ timeout: 20000 });
+    check('davetli ana ekrana geçti (kurulum yok)', vet.url() === ORIGIN + '/');
+    const members = ((await fsGet(`tenants/${tid}/members`))?.documents ?? []).map(doc);
+    check(
+      'üyelik: veteriner, davet eden iz olarak kayıtlı',
+      members.length === 2 && members.some((m) => m.role === 'vet' && !!m.invitedBy),
+    );
+    check(
+      'davet kullanıldıktan sonra silindi',
+      ((await fsGet(`tenants/${tid}/invites`))?.documents ?? []).length === 0,
+    );
+    await vet.getByRole('link', { name: 'Ayarlar' }).click();
+    await vet.getByRole('heading', { name: 'Ayarlar' }).waitFor();
+    check(
+      'veteriner: İşletme profili ve Ekip satırları yok',
+      (await vet.getByRole('link', { name: /İşletme profili|Ekip/ }).count()) === 0,
+    );
+    await vet.goto(ORIGIN + '/ayarlar/ekip');
+    await vet.getByRole('heading', { name: 'Ayarlar' }).waitFor();
+    check('veteriner /ayarlar/ekip adresine giremez', vet.url() === ORIGIN + '/ayarlar');
+    await vetCtx.close();
+
+    // Aynı bağlantı ikinci kişide çalışmaz
+    const lateCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const late = await lateCtx.newPage();
+    await late.goto(link);
+    await late.getByRole('button', { name: 'Giriş yap' }).click();
+    await late.waitForURL('**/giris');
+    await emailLogin(late, 'ekip-gec@example.com');
+    await late.getByRole('button', { name: 'Daveti kabul et' }).click();
+    await late.getByRole('alert').waitFor({ timeout: 10000 });
+    const lateMsg = await late.getByRole('alert').innerText();
+    check(
+      'kullanılmış bağlantı reddedilir',
+      /geçerli değil ya da daha önce kullanılmış/.test(lateMsg),
+      lateMsg,
+    );
+    await shot(late, 'mobil-light', '17-invite-used');
+    check(
+      'reddedilen kullanıcı üye olmadı',
+      ((await fsGet(`tenants/${tid}/members`))?.documents ?? []).length === 2,
+    );
+    await lateCtx.close();
+
+    // Owner: listeyi yeniler, rol değiştirir, yeni davet üretip iptal eder, üyeyi çıkarır
+    await owner.reload();
+    await owner.getByRole('heading', { name: 'Üyeler' }).waitFor({ timeout: 10000 });
+    check('owner: iki üye görünüyor', (await owner.getByRole('combobox').count()) === 1);
+    await owner.getByRole('combobox').selectOption({ label: 'Çalışan' });
+    await owner.waitForTimeout(800);
+    const roleNow = ((await fsGet(`tenants/${tid}/members`))?.documents ?? [])
+      .map(doc)
+      .find((m) => m.invitedBy)?.role;
+    check("rol değişikliği Firestore'a yazıldı", roleNow === 'worker', roleNow);
+    await owner.getByRole('radio', { name: /^Danışman/ }).click();
+    await owner.getByRole('button', { name: 'Bağlantı oluştur' }).click();
+    await owner.getByLabel(/Davet bağlantısı/).waitFor();
+    await owner.getByRole('button', { name: 'Tamam' }).click();
+    check(
+      'açık davet listede',
+      (await owner.getByText(/Danışman · .* tarihine kadar/).count()) === 1,
+    );
+    await owner.getByRole('button', { name: 'İptal et' }).click();
+    await owner.getByText('Açık davet yok.').waitFor();
+    check(
+      "davet iptali Firestore'dan sildi",
+      ((await fsGet(`tenants/${tid}/invites`))?.documents ?? []).length === 0,
+    );
+    await owner.getByRole('button', { name: 'Çıkar' }).click();
+    await shot(owner, 'mobil-light', '18-team-remove-confirm');
+    await owner.getByRole('button', { name: 'Evet, çıkar' }).click();
+    await owner.waitForTimeout(800);
+    check('üye çıkarıldı', ((await fsGet(`tenants/${tid}/members`))?.documents ?? []).length === 1);
+    await ownerCtx.close();
   }
 } finally {
   await browser.close();

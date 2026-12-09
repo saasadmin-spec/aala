@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { BigButton } from '../components/BigButton';
 import { TextField } from '../components/TextField';
 import { t } from '../i18n/t';
+import { readPendingInvite } from '../team/link';
 import { authStore, useAuth } from './index';
 
 /** Giriş: Google veya e-posta bağlantısı. Bağlantıyla dönülünce giriş otomatik tamamlanır. */
@@ -19,7 +20,8 @@ export function LoginScreen() {
     void authStore.getState().completeEmailLink(window.location.href);
   }, []);
 
-  if (status === 'signedIn') return <Navigate to="/" replace />;
+  // Davet bağlantısıyla gelen kullanıcı girişten sonra davet sayfasına döner.
+  if (status === 'signedIn') return <Navigate to={readPendingInvite() ?? '/'} replace />;
 
   const needsEmailConfirm = error === 'auth.error.emailMismatch';
   return (

@@ -1,7 +1,13 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { ConsentInput, OnboardingAnswers } from '@suru/domain';
-import { roleFromClaims } from '@suru/domain';
-import { errorCode, isPermanentTenantError, mapAuthError, type AuthErrorKey } from './errors';
+import { roleFromClaims, type Role } from '@suru/domain';
+import {
+  errorCode,
+  isPermanentTenantError,
+  mapAuthError,
+  mapInviteError,
+  type AuthErrorKey,
+} from './errors';
 import { chooseActiveTenant, deriveMemberships, type Membership } from './session';
 
 export interface AuthUser {
@@ -19,6 +25,13 @@ export interface CreateTenantRequest {
 }
 
 /** Firebase'e erişim: testte sahte, üretimde `firebaseAuthService.ts`. */
+export interface AcceptInviteRequest {
+  tenantId: string;
+  code: string;
+  displayName?: string;
+  email?: string;
+}
+
 export interface AuthService {
   /** Oturum değişimini dinler; dönen fonksiyon dinlemeyi bırakır. */
   onAuthChanged(cb: (user: AuthUser | null) => void): () => void;
@@ -34,6 +47,9 @@ export interface AuthService {
   getClaims(forceRefresh: boolean): Promise<Record<string, unknown> | undefined>;
   getPreferredTenant(uid: string): Promise<string | undefined>;
   createTenant(req: CreateTenantRequest): Promise<{ tenantId: string; existing: boolean }>;
+  acceptInvite(
+    req: AcceptInviteRequest,
+  ): Promise<{ tenantId: string; role: Role; existing: boolean }>;
 }
 
 export interface AuthDeps {
@@ -64,6 +80,8 @@ export interface AuthActions {
   switchTenant(tenantId: string): void;
   /** Başarılıysa yeni işletme kimliği, değilse `null` (hata `error`'da). */
   createTenant(answers: OnboardingAnswers, consent: ConsentInput): Promise<string | null>;
+  /** Davet bağlantısıyla işletmeye katılır; başarıda işletme aktif olur. Hata `error`'da. */
+  acceptInvite(tenantId: string, code: string): Promise<boolean>;
   refreshMemberships(): Promise<void>;
   clearError(): void;
 }
@@ -83,6 +101,11 @@ const initial: AuthState = {
   emailLinkSentTo: null,
   pendingRequestId: null,
 };
+
+/** Üye listesinde görünecek ad: Google adı, yoksa e-posta (sunucu sınırı 100 karakter). */
+function memberName(user: AuthUser): string | undefined {
+  return (user.displayName ?? user.email)?.slice(0, 100);
+}
 
 export function createAuthStore(service: AuthService, deps: AuthDeps): AuthStore {
   return createStore<AuthState & AuthActions>()((set, get) => {
@@ -109,6 +132,16 @@ export function createAuthStore(service: AuthService, deps: AuthDeps): AuthStore
         activeTenantId: chooseActiveTenant(memberships, preferred, s.activeTenantId),
         busy: false,
       }));
+    };
+
+    /** Sunucu claim'i yazdı; token yenilenip yeni rol görünene kadar kısa süre dener. */
+    const awaitRole = async (tenantId: string): Promise<Membership[] | null> => {
+      for (let i = 0; i < CLAIM_REFRESH_ATTEMPTS; i++) {
+        const claims = await service.getClaims(true);
+        if (roleFromClaims(claims, tenantId)) return deriveMemberships(claims);
+        if (i < CLAIM_REFRESH_ATTEMPTS - 1) await deps.sleep(CLAIM_REFRESH_DELAY_MS);
+      }
+      return null;
     };
 
     return {
@@ -204,7 +237,7 @@ export function createAuthStore(service: AuthService, deps: AuthDeps): AuthStore
             requestId,
             answers,
             consent,
-            ...(user.displayName !== undefined && { displayName: user.displayName }),
+            ...(memberName(user) !== undefined && { displayName: memberName(user) }),
             ...(user.email !== undefined && { email: user.email }),
           });
           tenantId = res.tenantId;
@@ -220,19 +253,40 @@ export function createAuthStore(service: AuthService, deps: AuthDeps): AuthStore
           return null;
         }
 
-        // Sunucu claim'i yazdı; token yenilenip yeni rol görünene kadar kısa süre dene.
-        for (let i = 0; i < CLAIM_REFRESH_ATTEMPTS; i++) {
-          const claims = await service.getClaims(true);
-          if (roleFromClaims(claims, tenantId)) {
-            const memberships = deriveMemberships(claims);
-            set({ memberships, activeTenantId: tenantId, busy: false, pendingRequestId: null });
-            return tenantId;
-          }
-          if (i < CLAIM_REFRESH_ATTEMPTS - 1) await deps.sleep(CLAIM_REFRESH_DELAY_MS);
+        const memberships = await awaitRole(tenantId);
+        if (memberships) {
+          set({ memberships, activeTenantId: tenantId, busy: false, pendingRequestId: null });
+          return tenantId;
         }
         // İşletme var ama yetki henüz görünmüyor: istek tamamlandı sayılır, yeniden çağrı claim'i tamamlar.
         set({ busy: false, error: 'tenant.error.claimsPending' });
         return null;
+      },
+
+      async acceptInvite(tenantId, code) {
+        const { user } = get();
+        if (!user) return false;
+        set({ busy: true, error: null });
+        let joined: string;
+        try {
+          const res = await service.acceptInvite({
+            tenantId,
+            code,
+            ...(memberName(user) !== undefined && { displayName: memberName(user) }),
+            ...(user.email !== undefined && { email: user.email }),
+          });
+          joined = res.tenantId;
+        } catch (e) {
+          set({ busy: false, error: mapInviteError(errorCode(e)) });
+          return false;
+        }
+        const memberships = await awaitRole(joined);
+        if (!memberships) {
+          set({ busy: false, error: 'tenant.error.claimsPending' });
+          return false;
+        }
+        set({ memberships, activeTenantId: joined, busy: false });
+        return true;
       },
 
       clearError() {

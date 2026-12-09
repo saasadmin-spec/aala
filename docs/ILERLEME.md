@@ -9,7 +9,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
-| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 🟨 (Adım 1 ✅ profil; Adım 2 ✅ davet sunucu tarafı; davet arayüzü, işletme değiştirici, logo ⬜) |
+| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 🟨 (Adım 1 ✅ profil; Adım 2 ✅ davet sunucu tarafı; Adım 3 ✅ davet arayüzü; işletme değiştirici, logo ⬜) |
 | Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
@@ -25,6 +25,15 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-09 — Faz 01c-2 Adım 3 (davet arayüzü)
+- `/ayarlar/ekip` (yalnızca owner, `invites.manage`): üyeler (rol seçimi, onaylı çıkarma, kendine dokunulamaz), davet oluşturma (rol kartları + yetki özeti), bağlantı bir kez gösterilir (Paylaş/Kopyala; kod bir daha okunamaz), açık davetler ve iptal.
+- `/davet/:tenantId/:kod` (AuthGate dışında): oturum yoksa girişe yönlendirir ve dönüş yolunu `localStorage`'da (yalnızca giriş akışı için, e-posta anahtarı gibi) hatırlar; girişten sonra `LoginScreen` davet sayfasına döner. Kabul **yalnızca kullanıcı düğmeye basınca** yapılır. Hata mesajları: geçersiz/kullanılmış, süresi dolmuş, sınır, ağ.
+- `authStore.acceptInvite` (claim yenileme döngüsü `createTenant` ile ortak `awaitRole`); üye adı Google adı, yoksa e-posta (≤100 karakter) — liste ve çıkarma onayı kimi gösterdiğini söylesin diye.
+- Okuma bütçesi: Ekip ekranı açılışında ≤ 20 üye + ≤ 40 davet dokümanı (`limit`), işlemlerde yeniden okuma yok (yerel güncelleme). Dinleyici yok.
+- Testler: web 89 (teamStore 7, link 3, acceptInvite 9); E2E 60/60: sahip bağlantı üretir (Firestore'da kod saklanmadan), davetli girişten sonra döner, kabul etmeden üyelik yok, veteriner rolü (Ayarlar'da profil/ekip yok, `/ayarlar/ekip` yönlendirir), kullanılmış bağlantı reddedilir, rol değişimi, davet iptali, üye çıkarma. Ekran görüntüleri `docs/screenshots/01c/13–18`.
+- Dikkat: Çıkarılan üyenin token'ı yenilenene kadar (≤ ~1 saat) erişimi sürebilir (K020). Davet sayfasında hata sonrası kabul düğmesi açık kalır (yeniden deneme için).
+- Sonraki: Adım 4 (işletme değiştirici, logo yükleme + `storage.rules`).
 
 ### 2026-12-09 — Faz 01c-2 Adım 2 (davet: sunucu tarafı)
 - Domain: `tenant/invites.ts` (`InviteDocSchema`, `INVITE_ROLES` — owner yok, `MAX_MEMBERS=20`, `MAX_OPEN_INVITES=20`, 7 gün, `InviteCodeSchema`, `isInviteExpired`); `PERMISSIONS`'a `invites.manage` (owner).
