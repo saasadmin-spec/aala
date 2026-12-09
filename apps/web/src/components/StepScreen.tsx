@@ -48,7 +48,7 @@ export function StepScreen({
           )}
         </div>
       </header>
-      <main className="flex-1 overflow-y-auto pb-4">
+      <main className="-mx-2 flex-1 overflow-y-auto px-2 pb-4">
         <h1 className="t-display">{title}</h1>
         {hint && <p className="t-body mt-2 text-steel-text">{hint}</p>}
         <div className="mt-6 flex flex-col gap-3">{children}</div>

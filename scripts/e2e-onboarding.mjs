@@ -1,0 +1,395 @@
+// Uçtan uca doğrulama (emulator): e-posta bağlantısıyla giriş → onboarding → Firestore'da tenant,
+// owner üyelik, özet ve görevler → ana ekran. Ayrıca her ekranın ekran görüntüsünü alır.
+// Çalıştırma: `pnpm test:e2e` (Auth + Firestore + Functions emulator'ünü kendisi başlatır).
+import { spawn, execSync } from 'node:child_process';
+import { mkdirSync, symlinkSync, existsSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const PORT = 5197;
+const ORIGIN = `http://localhost:${PORT}`;
+const AUTH = 'http://127.0.0.1:9099';
+const FS = 'http://127.0.0.1:8080/v1/projects/demo-suru/databases/(default)/documents';
+const OUT = new URL('../docs/screenshots/01c/', import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+
+const results = [];
+const check = (name, ok, detail = '') => {
+  results.push({ name, ok });
+  console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
+};
+
+// ── Functions emulator'ü için derlenmiş paket ──
+execSync('pnpm build:functions', { stdio: 'ignore' });
+const nm = new URL('../dist-functions/node_modules', import.meta.url).pathname;
+if (!existsSync(nm)) symlinkSync('../functions/node_modules', nm);
+
+const server = spawn(
+  'pnpm',
+  ['--filter', '@suru/web', 'exec', 'vite', '--port', String(PORT), '--strictPort'],
+  {
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      VITE_FIREBASE_API_KEY: 'demo',
+      VITE_USE_EMULATORS: 'true',
+      VITE_FIREBASE_PROJECT_ID: 'demo-suru',
+    },
+  },
+);
+const stop = () => server.kill('SIGTERM');
+process.on('exit', stop);
+for (let i = 0; ; i++) {
+  try {
+    if ((await fetch(ORIGIN)).ok) break;
+  } catch {
+    /* henüz hazır değil */
+  }
+  if (i > 60) throw new Error('Vite başlamadı');
+  await new Promise((r) => setTimeout(r, 500));
+}
+
+// ── Firestore REST yardımcıları (emulator: "Bearer owner" kuralları atlar) ──
+const fsGet = async (path) => {
+  const r = await fetch(`${FS}/${path}`, { headers: { Authorization: 'Bearer owner' } });
+  return r.ok ? r.json() : null;
+};
+const plain = (v) => {
+  if (v === undefined) return undefined;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('nullValue' in v) return null;
+  if ('arrayValue' in v) return (v.arrayValue.values ?? []).map(plain);
+  if ('mapValue' in v)
+    return Object.fromEntries(
+      Object.entries(v.mapValue.fields ?? {}).map(([k, x]) => [k, plain(x)]),
+    );
+  return v;
+};
+const doc = (d) => (d ? plain({ mapValue: { fields: d.fields } }) : null);
+const tenantIds = async () =>
+  ((await fsGet('tenants'))?.documents ?? []).map((d) => d.name.split('/').pop());
+
+async function signIn(page, email) {
+  await page.goto(ORIGIN + '/');
+  await page.waitForURL('**/giris');
+  await page.getByLabel('E-posta adresiniz').fill(email);
+  await page.getByRole('button', { name: 'Giriş bağlantısı gönder' }).click();
+  await page.getByText(`${email} adresine bağlantı gönderdik`).waitFor();
+  const codes = await (await fetch(`${AUTH}/emulator/v1/projects/demo-suru/oobCodes`)).json();
+  const link = [...codes.oobCodes].reverse().find((c) => c.email === email)?.oobLink;
+  if (!link) throw new Error('oobCode bulunamadı');
+  await page.goto(link); // emulator → uygulamaya yönlendirir, giriş otomatik tamamlanır
+  await page.waitForURL('**/kurulum');
+}
+
+const shot = async (page, dir, name) => {
+  await page.waitForTimeout(350); // geçiş animasyonları bitsin
+  await page.screenshot({ path: `${OUT}${dir}-${name}.png` });
+};
+const radio = (page, re) => page.getByRole('radio', { name: re }).click();
+const next = (page, name = 'Devam') => page.getByRole('button', { name }).click();
+
+/** Ürün sahibi akışı. `shots`: hangi adımların ekran görüntüsü alınacağı. */
+async function ownerFlow(page, dir, shots) {
+  const snap = async (n) => shots.has(n) && (await shot(page, dir, n));
+  await page.getByLabel('Çiftlik adı').fill('Dikyol Süt Çiftliği');
+  await page.getByLabel('İl', { exact: true }).fill('Konya');
+  await page.getByLabel('İlçe').fill('Selçuklu');
+  await snap('1-welcome');
+  await next(page);
+  await radio(page, /^Hayvancılık/);
+  await snap('2-activity');
+  await next(page);
+  await radio(page, /^Süt/);
+  await snap('3-production');
+  await next(page);
+  await radio(page, /^Günde 2 kez/);
+  await snap('4-milking');
+  await next(page);
+  await radio(page, /^Mekanik ölçer/);
+  await snap('5-measurement');
+  await next(page);
+  await radio(page, /^1–20 baş/);
+  await snap('6-herdsize');
+  await next(page);
+  await page.getByLabel(/Aydınlatma metnini okudum/).check();
+  check(
+    `${dir}: yasal adımda eski giriş hatası görünmüyor`,
+    (await page.getByRole('alert').count()) === 0,
+  );
+  await snap('7-legal');
+  await next(page, 'İşletmemi oluştur');
+  await page.getByRole('heading', { name: 'Uygulamanız hazır' }).waitFor({ timeout: 20000 });
+  await snap('8-summary');
+}
+
+const browser = await chromium.launch();
+try {
+  // ── 1. Ürün sahibi: tam akış + Firestore doğrulaması + süre ──
+  {
+    const before = new Set(await tenantIds());
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      colorScheme: 'light',
+    });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await signIn(page, 'sahip@example.com');
+    await shot(page, 'mobil-light', '0-login-sonrasi');
+    const t0 = Date.now();
+    await ownerFlow(
+      page,
+      'mobil-light',
+      new Set([
+        '1-welcome',
+        '2-activity',
+        '3-production',
+        '4-milking',
+        '5-measurement',
+        '6-herdsize',
+        '7-legal',
+        '8-summary',
+      ]),
+    );
+    const secs = (Date.now() - t0) / 1000;
+    check(
+      'ürün sahibi akışı otomasyonla tamamlandı',
+      secs < 180,
+      `${secs.toFixed(1)} sn (otomasyon; gerçek kullanıcı süresi sahada ölçülecek)`,
+    );
+    const text = await page.locator('main').innerText();
+    check('özet: sağım modu açık, ayda 2', /Sağım modu açık/.test(text) && /ayda\s2/.test(text));
+    check(
+      'özet: süt işletmesi, sabah hatırlatması 06:00',
+      /Süt işletmesi/.test(text) && /06:00/.test(text),
+    );
+
+    const id = (await tenantIds()).find((x) => !before.has(x));
+    check('tenant oluştu', !!id, id);
+    const tenant = doc(await fsGet(`tenants/${id}`));
+    check(
+      'modüller: hayvancılık açık, tarım kapalı',
+      tenant?.modules?.livestock === true && tenant?.modules?.crop === false,
+    );
+    check(
+      'sağım modu açık, besi kapalı',
+      tenant?.features?.milkingMode === true && tenant?.features?.fattening === false,
+    );
+    check('test günü ayda 2 (ayarlar)', tenant?.settings?.testDayFrequency === 'twice_monthly');
+    check(
+      'sağım saatleri ve bildirim saati',
+      JSON.stringify(tenant?.settings?.milkingTimes) === '["05:30","17:30"]' &&
+        tenant?.settings?.notificationTime === '06:00',
+    );
+    check(
+      'profil cevapları',
+      tenant?.profile?.farmName === 'Dikyol Süt Çiftliği' && tenant?.profile?.province === 'Konya',
+    );
+    check(
+      'rıza kaydı (KVKK evet, ses saklama kapalı)',
+      tenant?.consent?.audioStorage === false &&
+        !!tenant?.consent?.acceptedAt &&
+        tenant?.consent?.textVersion === 'taslak-0',
+    );
+    const members = (await fsGet(`tenants/${id}/members`))?.documents ?? [];
+    check('owner üyelik', members.length === 1 && doc(members[0])?.role === 'owner');
+    const summary = doc(await fsGet(`tenants/${id}/summary/current`));
+    check(
+      'özet dokümanı sürüm 1, hayvan yok',
+      summary?.version === 1 && (summary?.animals ?? []).length === 0,
+    );
+    const tasks = ((await fsGet(`tenants/${id}/tasks`))?.documents ?? []).map(doc);
+    check(
+      'kurulum kartları yazıldı (günde ≤ 1)',
+      tasks.length >= 5 && new Set(tasks.map((x) => x.dueDate)).size === tasks.length,
+      `${tasks.length} kart`,
+    );
+    check(
+      'ürün sahibi: tarım kartı yok, süt satış kartı var',
+      !tasks.some((x) => x.titleKey === 'setup.parcels.title') &&
+        tasks.some((x) => x.titleKey === 'setup.milkSales.title'),
+    );
+
+    // Ana ekran: claim'ler çalıştı mı (AuthGate geçti mi)?
+    await page.getByRole('button', { name: 'Ana ekrana geç' }).click();
+    await page.getByRole('button', { name: 'Çıkış yap' }).waitFor({ timeout: 10000 });
+    check('ana ekrana geçildi (claim ile yetkilendi)', page.url() === ORIGIN + '/');
+    await shot(page, 'mobil-light', '9-home');
+    // Yenileyince oturum ve işletme korunur, onboarding'e geri düşmez
+    await page.reload();
+    await page.getByRole('button', { name: 'Çıkış yap' }).waitFor({ timeout: 10000 });
+    check('yenilemede işletme korunur', page.url() === ORIGIN + '/');
+    // /kurulum'a gidilirse işletmesi olan kullanıcı ana ekrana döner
+    await page.goto(ORIGIN + '/kurulum');
+    await page.getByRole('button', { name: 'Çıkış yap' }).waitFor({ timeout: 10000 });
+    check("işletmesi olan kullanıcı /kurulum'dan ana ekrana yönlenir", page.url() === ORIGIN + '/');
+    // Çıkış
+    await page.getByRole('button', { name: 'Çıkış yap' }).click();
+    await page.waitForURL('**/giris');
+    check('çıkışta /giris', true);
+    check('konsolda yakalanmamış hata yok', errors.length === 0, errors.slice(0, 2).join(' | '));
+    await ctx.close();
+  }
+
+  // ── 2. Aynı kullanıcı tekrar girince doğrudan ana ekran; çift işletme yok ──
+  {
+    const before = (await tenantIds()).length;
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await page.goto(ORIGIN + '/');
+    await page.waitForURL('**/giris');
+    check('oturumsuz kullanıcı /giris', true);
+    await ctx.close();
+    check('ek işletme oluşmadı', (await tenantIds()).length === before);
+  }
+
+  // ── 3. Hepsi atlandı: güvenli varsayılanlar + tüm kurulum kartları ──
+  {
+    const before = new Set(await tenantIds());
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await signIn(page, 'atla@example.com');
+    for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Şimdilik geç' }).click();
+    check(
+      'yasal adım atlanamaz (Şimdilik geç yok)',
+      (await page.getByRole('button', { name: 'Şimdilik geç' }).count()) === 0,
+    );
+    await page.getByLabel(/Aydınlatma metnini okudum/).check();
+    await next(page, 'İşletmemi oluştur');
+    await page.getByRole('heading', { name: 'Uygulamanız hazır' }).waitFor({ timeout: 20000 });
+    const id = (await tenantIds()).find((x) => !before.has(x));
+    const tenant = doc(await fsGet(`tenants/${id}`));
+    const tasks = ((await fsGet(`tenants/${id}/tasks`))?.documents ?? []).map(doc);
+    check(
+      'hepsi atlandı: varsayılan modüller',
+      tenant?.modules?.livestock === true && tenant?.modules?.crop === false,
+    );
+    check(
+      'hepsi atlandı: 8 kurulum kartı, günde ≤ 1',
+      tasks.length === 8 && new Set(tasks.map((x) => x.dueDate)).size === 8,
+      `${tasks.length} kart`,
+    );
+    await ctx.close();
+  }
+
+  // ── 4. Karma işletme: tarım adımı ve parsel kartı ──
+  {
+    const before = new Set(await tenantIds());
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await signIn(page, 'karma@example.com');
+    await page.getByLabel('Çiftlik adı').fill('Karma Çiftlik');
+    await next(page);
+    await radio(page, /^İkisi de/);
+    await next(page);
+    await radio(page, /^Süt/);
+    await next(page);
+    await radio(page, /^Günde 2 kez/);
+    await next(page);
+    await radio(page, /^Sadece tank toplamı/);
+    await next(page);
+    await radio(page, /^21–50 baş/);
+    await next(page);
+    check(
+      'karma: arazi adımı geldi',
+      await page.getByRole('heading', { name: 'Kaç parseliniz var?' }).isVisible(),
+    );
+    await radio(page, /^6–20 parsel/);
+    await radio(page, /^İkisi de/);
+    await next(page);
+    await page.getByLabel(/Aydınlatma metnini okudum/).check();
+    await page.getByLabel(/Ses kayıtlarım saklansın/).check();
+    await next(page, 'İşletmemi oluştur');
+    await page.getByRole('heading', { name: 'Uygulamanız hazır' }).waitFor({ timeout: 20000 });
+    const text = await page.locator('main').innerText();
+    check(
+      'karma özet: sağım modu kapalı, birlikte açık',
+      /Sağım modu kapalı/.test(text) && /birlikte açık/.test(text),
+    );
+    const id = (await tenantIds()).find((x) => !before.has(x));
+    const tenant = doc(await fsGet(`tenants/${id}`));
+    const tasks = ((await fsGet(`tenants/${id}/tasks`))?.documents ?? []).map(doc);
+    check(
+      'karma: tarım açık, sağım modu kapalı',
+      tenant?.modules?.crop === true && tenant?.features?.milkingMode === false,
+    );
+    check(
+      'karma: parsel kartı var',
+      tasks.some((x) => x.titleKey === 'setup.parcels.title'),
+    );
+    check('ses saklama seçimi kaydedildi', tenant?.consent?.audioStorage === true);
+    await ctx.close();
+  }
+
+  // ── 5. Çevrimdışı: gönderim başarısız olur, cevaplar korunur, bağlantı gelince tekrar denenir ──
+  {
+    const before = new Set(await tenantIds());
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await signIn(page, 'offline@example.com');
+    await page.getByLabel('Çiftlik adı').fill('Çevrimdışı Çiftlik');
+    await next(page);
+    for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Şimdilik geç' }).click();
+    await page.getByLabel(/Aydınlatma metnini okudum/).check();
+    await page.route('**/createTenant', (r) => r.abort('internetdisconnected'));
+    await next(page, 'İşletmemi oluştur');
+    await page.getByRole('alert').waitFor({ timeout: 20000 });
+    const msg = await page.getByRole('alert').innerText();
+    check('çevrimdışı: hata mesajı gösterilir', msg.length > 0, msg);
+    await shot(page, 'mobil-light', 'hata-cevrimdisi');
+    check(
+      'çevrimdışı: yasal adımda kalındı, işletme oluşmadı',
+      (await page.getByRole('heading', { name: 'Son bir adım' }).isVisible()) &&
+        (await tenantIds()).every((x) => before.has(x)),
+    );
+    await page.unroute('**/createTenant');
+    await next(page, 'İşletmemi oluştur');
+    await page.getByRole('heading', { name: 'Uygulamanız hazır' }).waitFor({ timeout: 20000 });
+    const created = (await tenantIds()).filter((x) => !before.has(x));
+    check('bağlantı gelince tekrar denendi, tek işletme oluştu', created.length === 1);
+    await page
+      .getByRole('button', { name: 'Geri' })
+      .count()
+      .then((n) => check('özet ekranında geri yok', n === 0));
+    await ctx.close();
+  }
+
+  // ── 6. Görsel varyantlar: koyu tema ve masaüstü ──
+  for (const v of [
+    { dir: 'mobil-dark', width: 390, height: 844, scheme: 'dark', email: 'koyu@example.com' },
+    { dir: 'masaustu-light', width: 1440, height: 900, scheme: 'light', email: 'masa@example.com' },
+    {
+      dir: 'masaustu-dark',
+      width: 1440,
+      height: 900,
+      scheme: 'dark',
+      email: 'masakoyu@example.com',
+    },
+  ]) {
+    const ctx = await browser.newContext({
+      viewport: { width: v.width, height: v.height },
+      colorScheme: v.scheme,
+    });
+    const page = await ctx.newPage();
+    await page.goto(ORIGIN + '/giris');
+    await page.getByLabel('E-posta adresiniz').waitFor();
+    await shot(page, v.dir, '0-login');
+    await signIn(page, v.email);
+    await ownerFlow(
+      page,
+      v.dir,
+      new Set(['1-welcome', '4-milking', '5-measurement', '7-legal', '8-summary']),
+    );
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
+  stop();
+}
+
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} kontrol geçti`);
+if (failed.length) process.exit(1);

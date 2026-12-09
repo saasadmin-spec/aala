@@ -9,7 +9,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
-| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c (ekranlar, davet, işletme değiştirici) ⬜ |
+| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 (işletme profili ayarları, davet, işletme değiştirici, logo) ⬜ |
 | Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
@@ -25,6 +25,13 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-09 — Faz 01c-1 Adım 4 (uçtan uca doğrulama)
+- `pnpm test:e2e` (`scripts/e2e-onboarding.mjs`): Auth+Firestore+Functions emulator ile gerçek tarayıcıda 37/37 kontrol. Senaryolar: ürün sahibi tam akış + Firestore doğrulaması, oturumsuz yönlendirme, hepsi atlanmış (8 kart, ≤1/gün), karma (parseller, ses saklama), çevrimdışı yeniden deneme (tek işletme oluşur), mobil/masaüstü × açık/koyu görsel kontrol. Ekran görüntüleri: `docs/screenshots/01c/`.
+- E2E'nin bulduğu gerçek hatalar: (1) özet gösterilmeden "/"e yönlendirme (üyelik `tenantId`'den önce geliyordu) → `!o.submitting`; (2) yasal adımda eski "bağlantı geçersiz" hatası (StrictMode'da kullanılmış oobCode'un ikinci işlenmesi) → authStore'da bağlantı tekilleştirme + açılışta `clearError`.
+- Görsel düzeltmeler: kırpılan odak halkası, "ayda 2" satır kırılması (NBSP), gizli kalan test günü alt sorusu (görünüme kaydırma).
+- Dikkat: saat girişi AM/PM tarayıcı yerel ayarına bağlı; E2E süreleri otomasyon süresidir, gerçek kullanıcı süresi değil; Home'daki "Çıkış yap" geçici.
+- Sonraki: 01c-2 (plan önce, onay sonra). Dağıtım 01c-2 sonrasına bırakıldı.
 
 ### 2026-12-09 — Faz 01c-1 Adım 3 (ekranlar ve yönlendirme)
 - `/giris` (Google + e-posta bağlantısı; bağlantıyla dönünce otomatik tamamlama, adres saklı değilse onay alanı), `/kurulum` (8 ekran, `OnboardingFlow`), `AuthGate` (yükleniyor → oturum yok `/giris` → işletme yok `/kurulum` → ana ekran), geçici "Çıkış yap" düğmesi Home'da.

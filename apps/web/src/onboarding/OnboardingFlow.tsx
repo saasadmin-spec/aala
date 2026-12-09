@@ -1,6 +1,7 @@
+import { useCallback, useEffect, type ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import type { OnboardingAnswers, OnboardingStepId } from '@suru/domain';
-import { useAuth } from '../auth';
+import { authStore, useAuth } from '../auth';
 import { BigButton } from '../components/BigButton';
 import { StepScreen } from '../components/StepScreen';
 import { TextField } from '../components/TextField';
@@ -64,6 +65,19 @@ const TENURE = opts(['owned', 'leased', 'both'] as const satisfies readonly Tenu
   t(`onb.parcels.tenure.${v}`),
 );
 
+/** Altındaki içerik ilk göründüğünde ekrana kaydırır (alt soru fark edilsin). */
+function ScrollIntoViewOnMount({ children }: { children: ReactNode }) {
+  // Sabit ref: yalnızca ilk görünüşte çalışır, sonraki yeniden çizimlerde kullanıcıyı kaydırmaz.
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, []);
+  return (
+    <div ref={ref} className="flex flex-col gap-3">
+      {children}
+    </div>
+  );
+}
+
 /** Onboarding akışı: her adım tek ekran (docs/10). Mikrofon düğmesi Faz 06'ya kadar gizli. */
 export function OnboardingFlow() {
   const navigate = useNavigate();
@@ -72,9 +86,13 @@ export function OnboardingFlow() {
   const authError = useAuth((s) => s.error);
   const o = useOnboarding((s) => s);
 
+  // Giriş akışından kalan hata bu ekranlarda görünmesin.
+  useEffect(() => authStore.getState().clearError(), []);
+
   if (status === 'signedOut') return <Navigate to="/giris" replace />;
   // İşletmesi olan kullanıcı bu akışa yalnızca yeni oluşturduğu işletmenin özetini görmek için girer.
-  if (hasTenant && o.tenantId === null) return <Navigate to="/" replace />;
+  // Gönderim sürerken üyelik claim'i özetten önce gelebilir: o durumda yönlendirme yapılmaz.
+  if (hasTenant && o.tenantId === null && !o.submitting) return <Navigate to="/" replace />;
 
   const step: OnboardingStepId = o.step;
   const progress = o.progress();
@@ -173,7 +191,7 @@ export function OnboardingFlow() {
             onChange={o.chooseMeasurement}
           />
           {a.testDayFrequency && (
-            <>
+            <ScrollIntoViewOnMount>
               <h2 className="t-title mt-2">{t('onb.testDay.title')}</h2>
               <ChoiceGroup
                 label={t('onb.testDay.title')}
@@ -181,7 +199,7 @@ export function OnboardingFlow() {
                 value={a.testDayFrequency}
                 onChange={(v) => o.setAnswers({ testDayFrequency: v })}
               />
-            </>
+            </ScrollIntoViewOnMount>
           )}
         </StepScreen>
       );

@@ -109,9 +109,9 @@ export const tr = {
   'summary.notification': 'Sabah hatırlatması saat {time}.',
   'summary.setupCards':
     'Kalan {count} kurulum sorusu önümüzdeki günlerde Bugün listesinde gelecek.',
-  'frequency.monthly': 'ayda 1',
-  'frequency.twice_monthly': 'ayda 2',
-  'frequency.weekly': 'haftada 1',
+  'frequency.monthly': 'ayda\u00A01',
+  'frequency.twice_monthly': 'ayda\u00A02',
+  'frequency.weekly': 'haftada\u00A01',
   'dev.reads': 'Okuma',
   'dev.writes': 'Yazma',
 

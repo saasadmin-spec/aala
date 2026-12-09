@@ -201,12 +201,29 @@ describe('giriş yöntemleri', () => {
     expect(store.getState().error).toBe('auth.error.emailMismatch');
     svc.pendingEmail = 'a@b.c';
     const spy = vi.spyOn(svc, 'completeEmailLink');
-    await store.getState().completeEmailLink('https://x/giris?oobCode=1');
-    expect(spy).toHaveBeenCalledWith('a@b.c', 'https://x/giris?oobCode=1');
+    await store.getState().completeEmailLink('https://x/giris?oobCode=2');
+    expect(spy).toHaveBeenCalledWith('a@b.c', 'https://x/giris?oobCode=2');
     expect(store.getState().error).toBeNull();
     svc.failWith.complete = { code: 'auth/expired-action-code' };
     await store.getState().completeEmailLink('https://x/giris?oobCode=1', 'z@z.z');
     expect(store.getState().error).toBe('auth.error.linkInvalid');
+  });
+});
+
+describe('e-posta bağlantısı: çift işleme', () => {
+  it('aynı bağlantı iki kez verilirse yalnızca bir kez işlenir; e-posta elle verilince yeniden denenir', async () => {
+    const { svc, store } = setup();
+    svc.pendingEmail = 'a@b.c';
+    const spy = vi.spyOn(svc, 'completeEmailLink');
+    const url = 'https://x/giris?oobCode=1';
+    await Promise.all([
+      store.getState().completeEmailLink(url),
+      store.getState().completeEmailLink(url),
+    ]);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(store.getState().error).toBeNull();
+    await store.getState().completeEmailLink(url, 'a@b.c'); // kullanıcı onayladı: yeniden denenir
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 });
 

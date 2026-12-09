@@ -86,6 +86,7 @@ const initial: AuthState = {
 
 export function createAuthStore(service: AuthService, deps: AuthDeps): AuthStore {
   return createStore<AuthState & AuthActions>()((set, get) => {
+    const attemptedLinks = new Set<string>(); // aynı bağlantı iki kez işlenmesin (StrictMode, çift olay)
     let seq = 0; // eski oturum olaylarının sonucu geç gelirse yok sayılır
 
     const fail = (e: unknown, fallback?: AuthErrorKey) => {
@@ -150,6 +151,10 @@ export function createAuthStore(service: AuthService, deps: AuthDeps): AuthStore
 
       async completeEmailLink(url, email) {
         if (!service.isEmailLink(url)) return;
+        if (email === undefined) {
+          if (attemptedLinks.has(url)) return;
+          attemptedLinks.add(url);
+        }
         const address = (email ?? service.getPendingEmail() ?? '').trim();
         if (!address) {
           // Farklı cihazda açılmış: kullanıcıdan e-postayı yazması istenir.
