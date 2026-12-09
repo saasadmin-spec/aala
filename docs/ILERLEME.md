@@ -9,7 +9,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
-| 01 Auth, tenant, onboarding | ⬜ | 01a/01b/01c olarak bölünecek |
+| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b (Auth/tenant/kurallar), 01c (ekranlar) ⬜ |
 | Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
@@ -25,6 +25,13 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-09 — Faz 01a (onboarding domain)
+- `packages/domain`: `OnboardingAnswersSchema`, `TenantConfigSchema`, `applyOnboarding(answers, today, current?)`; `docs/10`'daki 6 senaryo + ek kurallar (21 test, satır kapsamı %100). Firestore okuma/yazma: 0.
+- Tüm cevaplar isteğe bağlı (atlanan = cevapsız). Modül dışı eski cevaplar yok sayılır, silinmez. Kartlar günde 1 olacak şekilde ertelenir; 1. gün = ertesi gün.
+- Açık: `TODO(uzman)` ırk → `gestationDays`/`matureWeightKg`, ekipman bakım şablon aralıkları (şimdilik boş plan), koyu tema aralığı (sağım + 60 dk geçici). 3 sağım için varsayılan saatler ['05:00','13:00','21:00'] kullanıcı değiştirebilir başlangıç değeri.
+- `setup.history` kartı "hayvanlar eklendikten sonra" koşulu Faz 07/kural motorunda; şimdilik 8. gün.
+- Sonraki adım: 01b (Auth, tenant oluşturma callable, claims, güvenlik kuralları).
 
 ### 2026-12-09 — Faz 02 (domain çekirdeği)
 - `packages/domain`: tarih yardımcıları (epoch-day), zod şemaları (olay birleşimi, ayarlar, görev, hayvan, işletme kayıtları, özet), `buildSummary`, takma ad/küpe çözümü (`resolveAnimalRef`), doküman boyut tahmincisi. `EventOf<T>`/`isEventOfType` ile tür daraltma.

@@ -9,3 +9,5 @@ export * from './summary';
 export * from './size';
 export * from './date';
 export * from './identity';
+export * from './schemas/onboarding';
+export * from './onboarding/applyOnboarding';

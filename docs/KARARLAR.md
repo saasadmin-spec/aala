@@ -81,3 +81,9 @@ Tarih: 2026-12-09 / Durum: kabul
 - `milk_test` yalnızca AI girdisidir; kayıt `milk_session` olarak yazılır (Faz 04/06'da birleştirilecek).
 - Süt ve et arınma tarihleri ayrıdır; ikisi de kullanıcı girdisidir (veteriner sınırı).
 - Fikstür verisi uydurmadır; gerçek sürü kompozisyonu ürün sahibince sonra sağlanır.
+
+## K016 — applyOnboarding tasarımı (Faz 01a)
+Tarih: 2026-12-09 / Durum: kabul
+- Cevap yoksa güvenli varsayılan: hayvancılık açık, tarım kapalı, süt yönü, 2 sağım (05:30/17:30); sağım modu yalnızca ölçer varsa açılır.
+- Fonksiyon `today` alır (kart vade tarihleri için); çıktı i18n anahtarı + parametre döndürür, metin üretmez.
+- `changes` çıktısı yeniden çalıştırmada değişen modül/özellikleri bildirir; çıktıda silme yoktur (veri korunur).
