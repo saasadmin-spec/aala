@@ -62,6 +62,10 @@ class FakeService implements AuthService {
   async getPreferredTenant() {
     return this.preferred;
   }
+  preferredCalls: [string, string][] = [];
+  async setPreferredTenant(uid: string, tenantId: string) {
+    this.preferredCalls.push([uid, tenantId]);
+  }
   acceptCalls: AcceptInviteRequest[] = [];
   acceptImpl: () => Promise<{ tenantId: string; role: 'vet'; existing: boolean }> = async () => ({
     tenantId: 'joined',
@@ -175,6 +179,23 @@ describe('oturum akışı', () => {
     expect(store.getState().activeTenantId).toBe('b');
     store.getState().switchTenant('yabanci');
     expect(store.getState().activeTenantId).toBe('b');
+    // tercih en iyi çabayla kaydedilir; yabancı işletme ve aynı işletmeye geçiş yazma yapmaz
+    store.getState().switchTenant('b');
+    expect(svc.preferredCalls).toEqual([['u1', 'b']]);
+  });
+
+  it('tercih kaydı başarısız olsa da geçiş çalışır', async () => {
+    const { svc, store } = setup();
+    svc.claims = { t: { a: 'owner', b: 'vet' } };
+    svc.setPreferredTenant = async () => {
+      throw new Error('çevrimdışı');
+    };
+    svc.emit(user);
+    await flush();
+    store.getState().switchTenant('b');
+    await flush();
+    expect(store.getState().activeTenantId).toBe('b');
+    expect(store.getState().error).toBeNull();
   });
 
   it('init durdurulunca dinleyici kalkar', () => {

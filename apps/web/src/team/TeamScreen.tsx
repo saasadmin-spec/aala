@@ -114,7 +114,7 @@ export function TeamScreen() {
                   <div className="flex items-center gap-3">
                     <select
                       aria-label={t('team.roleOf', { name })}
-                      className="t-body min-h-touch flex-1 rounded-button border border-line bg-surface px-3"
+                      className="t-body min-h-touch flex-1 rounded-button border border-line bg-surface px-3 font-[inherit]"
                       value={m.role}
                       disabled={team.busy}
                       onChange={(e) => void team.changeRole(m.uid, e.target.value as Role)}

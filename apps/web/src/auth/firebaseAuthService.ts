@@ -10,7 +10,7 @@ import {
   signOut,
 } from 'firebase/auth';
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { app, db } from '../firebase/client';
 import { countReads } from '../firebase/readCounter';
 import type { Role } from '@suru/domain';
@@ -82,6 +82,9 @@ export const firebaseAuthService: AuthService = {
     const snap = await getDoc(doc(db, 'users', uid));
     const v: unknown = snap.data()?.preferredTenantId;
     return typeof v === 'string' ? v : undefined;
+  },
+  async setPreferredTenant(uid, tenantId) {
+    await updateDoc(doc(db, 'users', uid), { preferredTenantId: tenantId });
   },
   async createTenant(req: CreateTenantRequest) {
     const call = httpsCallable<CreateTenantRequest, { tenantId: string; existing: boolean }>(

@@ -28,7 +28,18 @@ export interface ProfileService {
   /** Doküman yoksa veya geçersizse `null`. Tek okuma, canlı dinleyici yok. */
   load(tenantId: string): Promise<TenantDoc | null>;
   save(tenantId: string, update: ProfileUpdate): Promise<void>;
+  /** Küçültülmüş logoyu `tenants/{t}/logo` yoluna yazar (Storage kuralı: owner, ≤ 200 KB). */
+  uploadLogo(tenantId: string, blob: Blob): Promise<void>;
+  deleteLogo(tenantId: string): Promise<void>;
+  /** Mevcut logonun gösterim adresi; yoksa/okunamazsa `null`. */
+  logoUrl(tenantId: string): Promise<string | null>;
 }
+
+/** Logonun sabit Storage yolu; `profile.logoAssetPath` bunu işaret eder. */
+export const logoPathFor = (tenantId: string): string => `tenants/${tenantId}/logo`;
+
+/** Logo değişikliği Kaydet'e kadar bekler: yükleme/silme kayıtla birlikte yapılır. */
+export type LogoChange = { kind: 'keep' } | { kind: 'replace'; blob: Blob } | { kind: 'remove' };
 
 export type ProfilePhase = 'loading' | 'editing' | 'confirming' | 'saving' | 'saved' | 'error';
 export type ProfileErrorKey = 'settings.profile.loadError' | 'settings.profile.saveError';
@@ -38,6 +49,9 @@ export interface ProfileState {
   tenantId: string | null;
   current: TenantDoc | null;
   answers: OnboardingAnswers;
+  logo: LogoChange;
+  /** Kayıtlı logonun adresi (varsa); yeni seçilen logo arayüzde nesne adresiyle gösterilir. */
+  logoUrl: string | null;
   /** Onay ekranında gösterilen değişiklik cümleleri. */
   changes: MessageLine[];
   error: ProfileErrorKey | null;
@@ -46,6 +60,8 @@ export interface ProfileState {
 export interface ProfileActions {
   load(tenantId: string): Promise<void>;
   setAnswers(patch: OnboardingAnswers): void;
+  setLogo(blob: Blob): void;
+  removeLogo(): void;
   chooseMilkings(count: 2 | 3): void;
   chooseMeasurement(kind: NonNullable<OnboardingAnswers['milkMeasurement']>): void;
   /** Soru bölümleri (cevaba göre koşullu); yasal ve özet adımı yoktur. */
@@ -71,6 +87,8 @@ const initial: ProfileState = {
   tenantId: null,
   current: null,
   answers: {},
+  logo: { kind: 'keep' },
+  logoUrl: null,
   changes: [],
   error: null,
 };
@@ -121,8 +139,16 @@ export function createProfileEditStore(deps: ProfileDeps): ProfileEditStore {
       if (!tenantId || !computed) return;
       set({ phase: 'saving', error: null });
       try {
+        const { logo } = get();
         await withTimeout(
-          deps.service.save(tenantId, computed.update),
+          (async () => {
+            if (logo.kind === 'replace') await deps.service.uploadLogo(tenantId, logo.blob);
+            await deps.service.save(tenantId, computed.update);
+            // Kayıt başarılı olduktan sonra silinir: başarısız kayıtta işaret ve dosya birlikte kalır.
+            if (logo.kind === 'remove') {
+              await deps.service.deleteLogo(tenantId).catch(() => undefined);
+            }
+          })(),
           deps.saveTimeoutMs ?? 10_000,
         );
         set({ phase: 'saved' });
@@ -140,12 +166,32 @@ export function createProfileEditStore(deps: ProfileDeps): ProfileEditStore {
           const current = await deps.service.load(tenantId);
           if (!current) throw new Error('missing');
           set({ phase: 'editing', current, answers: { ...current.profile } });
+          if (current.profile.logoAssetPath) {
+            // Gösterim adresi sayfayı bekletmez; alınamazsa logo yokmuş gibi davranılır.
+            void deps.service.logoUrl(tenantId).then(
+              (logoUrl) => get().tenantId === tenantId && set({ logoUrl }),
+              () => undefined,
+            );
+          }
         } catch {
           set({ phase: 'error', error: 'settings.profile.loadError' });
         }
       },
 
       setAnswers: (patch) => set({ answers: patchAnswers(get().answers, patch) }),
+      setLogo: (blob) =>
+        set({
+          logo: { kind: 'replace', blob },
+          answers: patchAnswers(get().answers, {
+            logoAssetPath: logoPathFor(get().tenantId ?? ''),
+          }),
+        }),
+      removeLogo: () =>
+        set({
+          logo: { kind: 'remove' },
+          logoUrl: null,
+          answers: patchAnswers(get().answers, { logoAssetPath: undefined }),
+        }),
       chooseMilkings: (count) => set({ answers: withMilkings(get().answers, count) }),
       chooseMeasurement: (kind) => set({ answers: withMeasurement(get().answers, kind) }),
 

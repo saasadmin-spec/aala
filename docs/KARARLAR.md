@@ -118,3 +118,5 @@ Tarih: 2026-12-09 / Durum: kabul (Adım 2: sunucu tarafı; arayüz Adım 3)
 - Kurallar: `members` istemciden **oluşturulamaz** (yalnızca sunucu); owner yalnızca `role` değiştirir veya üyeyi çıkarır, kendine dokunamaz. `invites`: owner okur/siler, kimse istemciden yazamaz.
 - Bilinen sınır: rol değişikliği veya üye çıkarma, kullanıcının ID token'ı yenilenene kadar (en fazla ~1 saat) claim'de eski kalır; kurallar claim'e baktığı için bu sürede yetki sunucuda da eski kalır. Hemen etkili iptal gerekirse refresh token iptali Faz 10'da değerlendirilir.
 - Profil değişikliği (Adım 1): yeni kurulum kartı üretilmez, mevcut kartlar silinmez; kapanan özelliğin ayarları ve verisi korunur.
+- Logo (Adım 4): tek dosya `tenants/{t}/logo`, istemci tarafında 256 px kare; Storage kuralı rolü claim'den okur (ek okuma maliyeti yok) ve biçim/boyutu zorlar. Değişiklik Kaydet'e bağlıdır; böylece profil ve dosya tutarsız kalmaz. İndirme adresi belirteçlidir (logo gizli veri değildir).
+- İşletme değiştirici: ad okuması yalnızca birden fazla üyeliği olan kullanıcılar için; tercih kaydı en iyi çabayla yapılır, başarısızlık geçişi engellemez.

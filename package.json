@@ -19,7 +19,7 @@
     "check:design": "node scripts/design-check.mjs",
     "build:functions": "pnpm --filter @suru/functions build",
     "test:functions-emu": "firebase emulators:exec --only firestore,auth --project demo-suru \"pnpm --filter @suru/functions test:emu\"",
-    "test:e2e": "firebase emulators:exec --only auth,firestore,functions --project demo-suru \"node scripts/e2e-onboarding.mjs\""
+    "test:e2e": "firebase emulators:exec --only auth,firestore,functions,storage --project demo-suru \"node scripts/e2e-onboarding.mjs\""
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

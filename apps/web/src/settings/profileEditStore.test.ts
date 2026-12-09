@@ -28,13 +28,21 @@ const tenantDoc = (answers: OnboardingAnswers = OWNER): TenantDoc =>
 
 function setup(doc: TenantDoc | null = tenantDoc(), saveImpl?: ProfileService['save']) {
   const save = vi.fn<ProfileService['save']>(saveImpl ?? (async () => undefined));
-  const service: ProfileService = { load: async () => doc, save };
+  const uploadLogo = vi.fn<ProfileService['uploadLogo']>(async () => undefined);
+  const deleteLogo = vi.fn<ProfileService['deleteLogo']>(async () => undefined);
+  const service: ProfileService = {
+    load: async () => doc,
+    save,
+    uploadLogo,
+    deleteLogo,
+    logoUrl: async () => 'https://logo.test/l.webp',
+  };
   const store = createProfileEditStore({
     service,
     today: () => '2026-12-09',
     saveTimeoutMs: 50,
   });
-  return { store, save, s: () => store.getState() };
+  return { store, save, uploadLogo, deleteLogo, s: () => store.getState() };
 }
 
 describe('profileEditStore', () => {
@@ -137,5 +145,68 @@ describe('profileEditStore', () => {
     s().setAnswers({ farmName: 'X' });
     await s().review();
     expect(s().phase).toBe('error');
+  });
+
+  describe('logo', () => {
+    const blob = new Blob(['x'], { type: 'image/webp' });
+
+    it('mevcut logonun adresi arka planda yüklenir', async () => {
+      const { s } = setup(tenantDoc({ ...OWNER, logoAssetPath: 'tenants/t1/logo' }));
+      await s().load('t1');
+      await new Promise((r) => setTimeout(r, 0));
+      expect(s().logoUrl).toBe('https://logo.test/l.webp');
+    });
+
+    it("seçilen logo Kaydet'e kadar yüklenmez; kayıtta önce yüklenir, profil yolu yazılır", async () => {
+      const { s, save, uploadLogo } = setup();
+      await s().load('t1');
+      s().setLogo(blob);
+      expect(uploadLogo).not.toHaveBeenCalled();
+      await s().review();
+      expect(s().phase).toBe('saved');
+      expect(uploadLogo).toHaveBeenCalledWith('t1', blob);
+      const update = save.mock.calls[0]?.[1] as ProfileUpdate;
+      expect(update.profile.logoAssetPath).toBe('tenants/t1/logo');
+      expect(uploadLogo.mock.invocationCallOrder[0]).toBeLessThan(
+        save.mock.invocationCallOrder[0] ?? 0,
+      );
+    });
+
+    it('kaldırma: dosya kayıttan sonra silinir, profil yolu temizlenir', async () => {
+      const { s, save, deleteLogo } = setup(
+        tenantDoc({ ...OWNER, logoAssetPath: 'tenants/t1/logo' }),
+      );
+      await s().load('t1');
+      s().removeLogo();
+      expect(s().answers.logoAssetPath).toBeUndefined();
+      await s().review();
+      const update = save.mock.calls[0]?.[1] as ProfileUpdate;
+      expect(update.profile.logoAssetPath).toBeUndefined();
+      expect(deleteLogo).toHaveBeenCalledWith('t1');
+    });
+
+    it('kayıt başarısızsa dosya silinmez', async () => {
+      const { s, deleteLogo } = setup(
+        tenantDoc({ ...OWNER, logoAssetPath: 'tenants/t1/logo' }),
+        async () => {
+          throw new Error('ağ');
+        },
+      );
+      await s().load('t1');
+      s().removeLogo();
+      await s().review();
+      expect(s().phase).toBe('error');
+      expect(deleteLogo).not.toHaveBeenCalled();
+    });
+
+    it('yükleme başarısızsa profil yazılmaz', async () => {
+      const { s, save, uploadLogo } = setup();
+      uploadLogo.mockRejectedValueOnce(new Error('izin yok'));
+      await s().load('t1');
+      s().setLogo(blob);
+      await s().review();
+      expect(s().phase).toBe('error');
+      expect(save).not.toHaveBeenCalled();
+    });
   });
 });

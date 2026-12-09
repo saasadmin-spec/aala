@@ -46,6 +46,8 @@ export interface AuthService {
   /** Güncel ID token claim'leri; `forceRefresh` sunucuda değişen yetkiyi alır. */
   getClaims(forceRefresh: boolean): Promise<Record<string, unknown> | undefined>;
   getPreferredTenant(uid: string): Promise<string | undefined>;
+  /** En iyi çaba: bir sonraki açılışta son seçilen işletme gelsin. Hata yok sayılır. */
+  setPreferredTenant(uid: string, tenantId: string): Promise<void>;
   createTenant(req: CreateTenantRequest): Promise<{ tenantId: string; existing: boolean }>;
   acceptInvite(
     req: AcceptInviteRequest,
@@ -213,8 +215,11 @@ export function createAuthStore(service: AuthService, deps: AuthDeps): AuthStore
       },
 
       switchTenant(tenantId) {
-        if (get().memberships.some((m) => m.tenantId === tenantId))
-          set({ activeTenantId: tenantId });
+        const { memberships, user, activeTenantId } = get();
+        if (tenantId === activeTenantId || !memberships.some((m) => m.tenantId === tenantId))
+          return;
+        set({ activeTenantId: tenantId });
+        if (user) void service.setPreferredTenant(user.uid, tenantId).catch(() => undefined);
       },
 
       async refreshMemberships() {

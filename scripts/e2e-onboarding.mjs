@@ -1,3 +1,4 @@
+/* global document -- page.evaluate içindeki kod tarayıcıda çalışır */
 // Uçtan uca doğrulama (emulator): e-posta bağlantısıyla giriş → onboarding → Firestore'da tenant,
 // owner üyelik, özet ve görevler → ana ekran. Ayrıca her ekranın ekran görüntüsünü alır.
 // Çalıştırma: `pnpm test:e2e` (Auth + Firestore + Functions emulator'ünü kendisi başlatır).
@@ -564,7 +565,167 @@ try {
     await owner.getByRole('button', { name: 'Evet, çıkar' }).click();
     await owner.waitForTimeout(800);
     check('üye çıkarıldı', ((await fsGet(`tenants/${tid}/members`))?.documents ?? []).length === 1);
+    // ── Logo (01c-2 Adım 4): seçim → küçültme → kayıt → Storage + Firestore → gösterim → kaldırma ──
+    const STORAGE = 'http://127.0.0.1:9199/v0/b/demo-suru.appspot.com/o';
+    const logoMeta = async () => {
+      const r = await fetch(`${STORAGE}/${encodeURIComponent(`tenants/${tid}/logo`)}`, {
+        headers: { Authorization: 'Bearer owner' }, // emulator: kuralları atlar
+      });
+      return r.ok ? r.json() : null;
+    };
+    await owner.goto(ORIGIN + '/ayarlar/isletme');
+    await owner.getByRole('heading', { name: 'Logo' }).waitFor({ timeout: 10000 });
+    // Adı onboarding'de atlanmış işletme: ad yazılana kadar kaydedilemez ve nedeni söylenir
+    check(
+      'profil: ad boşken Kaydet kapalı ve neden yazıyor',
+      (await owner.getByRole('button', { name: 'Kaydet' }).isDisabled()) &&
+        (await owner.getByText('Kaydetmek için çiftlik adını yazın.').isVisible()),
+    );
+    await owner.getByLabel('Çiftlik adı').fill('Ekip Çiftliği');
+    const pngB64 = await owner.evaluate(() => {
+      const c = document.createElement('canvas');
+      c.width = 600;
+      c.height = 300; // yatay: kare kırpma sınanır
+      const g = c.getContext('2d');
+      g.fillStyle = '#d33';
+      g.fillRect(0, 0, 600, 300);
+      g.fillStyle = '#36c';
+      g.fillRect(150, 0, 300, 300);
+      return c.toDataURL('image/png').split(',')[1];
+    });
+    const fileInput = owner.locator('input[type=file]');
+    await fileInput.setInputFiles({
+      name: 'metin.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('logo değil'),
+    });
+    await owner.getByRole('alert').waitFor({ timeout: 5000 });
+    check(
+      'logo: görsel olmayan dosya reddedilir',
+      /logo olarak kullanılamadı/.test(await owner.getByRole('alert').innerText()),
+    );
+    await fileInput.setInputFiles({
+      name: 'logo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(pngB64, 'base64'),
+    });
+    await owner.getByRole('img', { name: 'İşletme logosu' }).waitFor({ timeout: 10000 });
+    check('logo: seçilince önizleme görünür, henüz yüklenmedi', (await logoMeta()) === null);
+    await shot(owner, 'mobil-light', '19-logo-preview');
+    await next(owner, 'Kaydet');
+    await owner.getByRole('heading', { name: 'Kaydedildi.' }).waitFor({ timeout: 15000 });
+    const meta = await logoMeta();
+    check(
+      "logo: Storage'da küçük WebP/JPEG olarak saklandı",
+      !!meta &&
+        /^image\/(webp|jpeg)$/.test(meta.contentType) &&
+        Number(meta.size) > 0 &&
+        Number(meta.size) <= 200 * 1024,
+      meta ? `${meta.contentType} ${meta.size} bayt` : 'yok',
+    );
+    check(
+      "logo: profil yolu Firestore'a yazıldı",
+      doc(await fsGet(`tenants/${tid}`))?.profile?.logoAssetPath === `tenants/${tid}/logo`,
+    );
+    await owner.goto(ORIGIN + '/ayarlar/isletme');
+    const img = owner.getByRole('img', { name: 'İşletme logosu' });
+    await img.waitFor({ timeout: 15000 });
+    await owner.waitForFunction(() => document.querySelector('img')?.naturalWidth > 0);
+    const dims = await img.evaluate((el) => [el.naturalWidth, el.naturalHeight]);
+    check(
+      'logo: yeniden açılınca gösterilir, 256×256 kare',
+      dims[0] === 256 && dims[1] === 256,
+      dims.join('×'),
+    );
+    await shot(owner, 'mobil-light', '20-logo-saved');
+    await owner.getByRole('button', { name: 'Kaldır' }).click();
+    await next(owner, 'Kaydet');
+    await owner.getByRole('heading', { name: 'Kaydedildi.' }).waitFor({ timeout: 15000 });
+    check(
+      'logo: kaldırınca dosya ve profil yolu silinir',
+      (await logoMeta()) === null &&
+        doc(await fsGet(`tenants/${tid}`))?.profile?.logoAssetPath === undefined,
+    );
     await ownerCtx.close();
+  }
+
+  // ── 8. İşletme değiştirici: iki işletmeye üye veteriner ──
+  {
+    // İki ayrı sahip kendi işletmesini kurar ve veteriner rolüyle davet bağlantısı üretir.
+    const invites = [];
+    for (const [email, farm] of [
+      ['ikinci-sahip@example.com', 'Ikinci Ciftlik'],
+      ['ucuncu-sahip@example.com', 'Ucuncu Ciftlik'],
+    ]) {
+      const before = new Set(await tenantIds());
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const owner = await ctx.newPage();
+      await signIn(owner, email);
+      await owner.getByLabel('Çiftlik adı').fill(farm);
+      await next(owner);
+      for (let i = 0; i < 5; i++) await owner.getByRole('button', { name: 'Şimdilik geç' }).click();
+      await owner.getByLabel(/Aydınlatma metnini okudum/).check();
+      await next(owner, 'İşletmemi oluştur');
+      await owner.getByRole('heading', { name: 'Uygulamanız hazır' }).waitFor({ timeout: 20000 });
+      await next(owner, 'Ana ekrana geç');
+      const id = (await tenantIds()).find((x) => !before.has(x));
+      await owner.getByRole('link', { name: 'Ayarlar' }).click();
+      await owner.getByRole('link', { name: /Ekip/ }).click();
+      await owner.getByRole('radio', { name: /^Veteriner/ }).click();
+      await owner.getByRole('button', { name: 'Bağlantı oluştur' }).click();
+      invites.push({ id, link: await owner.getByLabel(/Davet bağlantısı/).inputValue() });
+      await ctx.close();
+    }
+    const [inv2, inv3] = invites;
+
+    const vetCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const vet = await vetCtx.newPage();
+    await vet.goto(ORIGIN + '/giris');
+    await emailLogin(vet, 'ekip-vet@example.com');
+    await vet.waitForURL('**/kurulum'); // önceki üyeliği çıkarılmış: işletmesi yok
+    await vet.goto(inv2.link);
+    await vet.getByRole('button', { name: 'Daveti kabul et' }).click();
+    await vet.getByRole('link', { name: 'Ayarlar' }).waitFor({ timeout: 20000 });
+    check(
+      'tek işletmede değiştirici görünmez',
+      (await vet.getByRole('combobox', { name: 'İşletme' }).count()) === 0,
+    );
+    await vet.goto(inv3.link);
+    await vet.getByRole('button', { name: 'Daveti kabul et' }).click();
+    const sw = vet.getByRole('combobox', { name: 'İşletme' });
+    await sw.waitFor({ timeout: 20000 });
+    await vet
+      .getByRole('option', { name: /Ucuncu Ciftlik · Veteriner/ })
+      .waitFor({ state: 'attached', timeout: 15000 });
+    await vet
+      .getByRole('option', { name: /Ikinci Ciftlik · Veteriner/ })
+      .waitFor({ state: 'attached', timeout: 15000 });
+    const labels = await sw.locator('option').allInnerTexts();
+    check(
+      'değiştirici iki işletmeyi ad ve rolle listeler',
+      labels.length === 2 && labels.every((l) => /Ciftlik · Veteriner/.test(l)),
+      labels.join(' | '),
+    );
+    await shot(vet, 'mobil-light', '21-tenant-switcher');
+    const vetUid = ((await fsGet('users'))?.documents ?? [])
+      .map((d) => ({ id: d.name.split('/').pop(), ...doc(d) }))
+      .find((u) => u.email === 'ekip-vet@example.com')?.id;
+    // Yeni katılınca aktif işletme ikincisi; ilkine geç, tercih kaydedilsin
+    check('son katılınan işletme aktif', (await sw.inputValue()) === inv3.id);
+    const first = inv2.id;
+    await sw.selectOption(first);
+    await vet.waitForTimeout(800);
+    check(
+      "işletme değişince tercih users/{uid}'e yazıldı",
+      doc(await fsGet(`users/${vetUid}`))?.preferredTenantId === first,
+    );
+    await vet.reload();
+    await vet.getByRole('combobox', { name: 'İşletme' }).waitFor({ timeout: 15000 });
+    check(
+      'yenilemede son seçilen işletme açılır',
+      (await vet.getByRole('combobox', { name: 'İşletme' }).inputValue()) === first,
+    );
+    await vetCtx.close();
   }
 } finally {
   await browser.close();

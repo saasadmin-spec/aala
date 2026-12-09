@@ -1,7 +1,26 @@
 rules_version = '2';
-// Varsayılan: her şey kapalı. Tenant/rol/MIME/boyut kuralları Faz 07'de.
+// Varsayılan: her şey kapalı. Rol claim'den okunur (`t: { [tenantId]: role }`); Firestore çağrısı yok.
+// Şimdilik yalnızca işletme logosu açık; fotoğraf/ses yolları Faz 07'de eklenecek.
 service firebase.storage {
   match /b/{bucket}/o {
+    function role(t) {
+      return request.auth != null ? request.auth.token.get('t', {}).get(t, null) : null;
+    }
+
+    function isMember(t) {
+      return role(t) in ['owner', 'manager', 'worker', 'vet', 'advisor'];
+    }
+
+    // Tek dosya: `tenants/{t}/logo`. Üyeler okur; yalnızca owner yazar/siler.
+    // İstemci küçültür (256 px); kural biçimi ve boyutu (≤ 200 KB) zorlar.
+    match /tenants/{t}/logo {
+      allow read: if isMember(t);
+      allow create, update: if role(t) == 'owner'
+        && request.resource.contentType in ['image/webp', 'image/jpeg']
+        && request.resource.size <= 200 * 1024;
+      allow delete: if role(t) == 'owner';
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

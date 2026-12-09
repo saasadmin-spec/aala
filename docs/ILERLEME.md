@@ -9,7 +9,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
-| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 🟨 (Adım 1 ✅ profil; Adım 2 ✅ davet sunucu tarafı; Adım 3 ✅ davet arayüzü; işletme değiştirici, logo ⬜) |
+| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 ✅ (profil, davet, ekip, işletme değiştirici, logo; E2E 72/72) |
 | Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
@@ -25,6 +25,22 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-09 — Faz 01c-2 Adım 4 (işletme değiştirici ve logo)
+- **İşletme değiştirici** (`tenants/TenantSwitcher`, mobil başlık + masaüstü kenar): yalnızca ≥ 2 üyelikte görünür; "Ad · Rol" listeler. Ad için oturum başına işletme başına 1 `getDoc` (tekilleştirilmiş, hata sessiz). Seçim `users/{uid}.preferredTenantId`'e en iyi çabayla yazılır (kural zaten var); yenilemede son seçilen açılır. Ekip/profil ekranları işletme değişince yeniden yüklenir, rol uygun değilse Ayarlar'a döner.
+- **Logo** (Ayarlar > İşletme profili): istemci ortadan kare kırpar, 256 px'e küçültür, WebP (yoksa JPEG) üretir (~1–40 KB). Seçim Kaydet'e kadar yüklenmez; kayıtta önce dosya yüklenir, sonra profil yolu yazılır; kaldırmada dosya kayıttan sonra silinir (başarısız kayıtta işaret ve dosya birlikte kalır). Görsel olmayan dosya reddedilir. Gösterim adresi sayfayı bekletmez.
+- **`storage.rules`**: yalnızca `tenants/{t}/logo`; üye okur, owner yazar/siler, `image/webp|jpeg`, ≤ 200 KB; rol claim'den okunur (Firestore çağrısı yok); diğer her yol kapalı. 16 yeni Storage kural testi (rol × işlem, MIME, boyut sınırı, başka işletme, geçersiz rol, logo dışı yollar).
+- Profil ekranında: adı onboarding'de atlanmış işletme ad yazana kadar kaydedemez; artık nedeni ekranda yazıyor (E2E'nin bulduğu eksik).
+- Maliyet: Firestore — değiştiricide üyelik başına 1 okuma/oturum (yalnızca çok işletmeli kullanıcıda), geçişte 1 yazma; logo Firestore'a dokunmaz (Storage işlemleri). Dinleyici yok.
+- Testler: web 102, kurallar 125 (109 Firestore + 16 Storage), emulator 5; E2E **72/72** (Storage emulator eklendi: logo yükleme/WebP boyutu/256×256/kaldırma, iki işletmeli veteriner, tercih kaydı, yenileme).
+- Dikkat: logo henüz yalnızca profil ekranında gösteriliyor (ana ekran Faz 05). Storage için kova ve `VITE_FIREBASE_STORAGE_BUCKET` gerekir (aşağıdaki dağıtım listesi). Native `<select>` bileşenleri tasarım yazı tipini devralır (`font-[inherit]`); açılan liste görünümü tarayıcıya aittir.
+
+**Faz 01c-2 tamam.** Dağıtım öncesi kullanıcı tarafı listesi (hepsi bir arada):
+1. Firebase konsolu > Firestore > Kurallar: `firestore.rules` yapıştır > Yayınla.
+2. Firebase konsolu > Storage: etkinleştir (Blaze; konum europe-west1) > Kurallar: `storage.rules` yapıştır > Yayınla. Kova adını `VITE_FIREBASE_STORAGE_BUCKET` olarak `.env.local` ve Vercel'e ekle.
+3. Functions: Cloud Shell'de `git clone` + `firebase login --no-localhost` + `pnpm install` + `firebase deploy --only functions` (`createTenant`, `createInvite`, `acceptInvite`, `onMemberWrite`); ilk dağıtımda Eventarc yetkisi için bir kez yeniden dene.
+4. Authentication > Ayarlar > Yetkili alan adları: `localhost` ve Vercel alan adı (`aala-weld.vercel.app`); Google ve e-posta bağlantısı sağlayıcılarını aç.
+5. Vercel ortam değişkenleri: `VITE_FIREBASE_*` değerleri.
 
 ### 2026-12-09 — Faz 01c-2 Adım 3 (davet arayüzü)
 - `/ayarlar/ekip` (yalnızca owner, `invites.manage`): üyeler (rol seçimi, onaylı çıkarma, kendine dokunulamaz), davet oluşturma (rol kartları + yetki özeti), bağlantı bir kez gösterilir (Paylaş/Kopyala; kod bir daha okunamaz), açık davetler ve iptal.
