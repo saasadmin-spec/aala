@@ -107,3 +107,14 @@ Tarih: 2026-12-09 / Durum: kabul
 - Kota ve yetki alanlarını taşıyan dokümanlar (`users`, `tenants.plan`) istemciden oluşturulamaz; sunucu (Admin SDK) kuralları atlar.
 - Olaylar append-only: silme yok, yalnızca `voidedAt/voidedBy`. Olay `createdBy` oturum açan kullanıcı olmak zorunda.
 - Modül bayrağı kuralda `get(tenant)` ile okunur (yalnızca crop yazımlarında, +1 okuma); modül kapanınca eski veri okunur kalır.
+
+## K020 — Davet ile üye ekleme (01c-2)
+Tarih: 2026-12-09 / Durum: kabul (Adım 2: sunucu tarafı; arayüz Adım 3)
+- Davet bağlantısı `/davet/{tenantId}/{kod}`; kod 128 bit rastgele (base64url, 22 karakter). Firestore'da kodun kendisi değil SHA-256 özeti doküman kimliğidir (`tenants/{t}/invites/{özet}`); veri tabanı sızsa bile bağlantı üretilemez.
+- Bağlantı sahibi gizli anahtardır; davet e-postaya veya hesaba bağlanmaz (WhatsApp ile paylaşım kolaylığı için). Karşılığında: 7 gün süre, tek kullanım, owner iptal edebilir. Bağlantıyı ele geçiren ilk kişi katılır; owner üye listesinden çıkarabilir.
+- Owner davet edilemez (sahiplik devri ayrı karar). Sınırlar: işletme başına ≤ 20 üye ve ≤ 20 açık davet; claims boyutu aşılacaksa kabul edilmez (yarım üyelik oluşmaz).
+- `createInvite` ve `acceptInvite` callable'dır; yetki claim'e değil `members/{uid}` dokümanına bakar. Kabul tek transaction: üyelik oluşur, davet silinir, `users/{uid}` birleştirilir (kota sayacı ve mevcut tercih korunur). Claim hemen yazılır, `onMemberWrite` tekrarlar.
+- Zaten üye olan kullanıcı daveti kabul ederse hiçbir şey değişmez (rol düşürülmez, davet tüketilmez). Var olmayan davet/işletme/yanlış kod aynı "Davet geçerli değil" yanıtını verir.
+- Kurallar: `members` istemciden **oluşturulamaz** (yalnızca sunucu); owner yalnızca `role` değiştirir veya üyeyi çıkarır, kendine dokunamaz. `invites`: owner okur/siler, kimse istemciden yazamaz.
+- Bilinen sınır: rol değişikliği veya üye çıkarma, kullanıcının ID token'ı yenilenene kadar (en fazla ~1 saat) claim'de eski kalır; kurallar claim'e baktığı için bu sürede yetki sunucuda da eski kalır. Hemen etkili iptal gerekirse refresh token iptali Faz 10'da değerlendirilir.
+- Profil değişikliği (Adım 1): yeni kurulum kartı üretilmez, mevcut kartlar silinmez; kapanan özelliğin ayarları ve verisi korunur.

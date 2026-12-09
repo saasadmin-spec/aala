@@ -9,7 +9,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
-| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 🟨 (Adım 1 ✅ işletme profili; davet, işletme değiştirici, logo ⬜) |
+| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 🟨 (Adım 1 ✅ profil; Adım 2 ✅ davet sunucu tarafı; davet arayüzü, işletme değiştirici, logo ⬜) |
 | Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
@@ -25,6 +25,14 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-09 — Faz 01c-2 Adım 2 (davet: sunucu tarafı)
+- Domain: `tenant/invites.ts` (`InviteDocSchema`, `INVITE_ROLES` — owner yok, `MAX_MEMBERS=20`, `MAX_OPEN_INVITES=20`, 7 gün, `InviteCodeSchema`, `isInviteExpired`); `PERMISSIONS`'a `invites.manage` (owner).
+- Functions: `createInvite` / `acceptInvite` (`core/invites.ts`, `adminInviteStore`); karar gerekçeleri K020. Kod yalnızca oluşturma yanıtında döner, saklanan özettir.
+- Kurallar: `members` istemciden oluşturulamaz (owner yalnızca rolü değiştirir/çıkarır); `invites` owner okur/siler, istemci yazamaz. **Dağıtımda kuralların yeniden yapıştırılması gerekir.**
+- Maliyet: davet oluştururken ~4 okuma + 2 `count()` (her biri 1 okuma) + 1 yazma; kabulde ~4 okuma + 2 `count()` + 3 yazma (üye, davet silme, kullanıcı). Yalnızca owner davet üretince/biri katılınca çalışır; dinleyici yok.
+- Testler: domain +4 (217), functions +15 birim (33) + 2 emulator entegrasyonu (gerçek transaction/`count()`, eşzamanlı kabulde tek üyelik), kurallar 109 (üyelik oluşturma kapatıldı, davet erişimi, başka tenant); E2E 41/41 değişmedi.
+- Sonraki: Adım 3 (Ayarlar > Ekip, paylaşım, `/davet/:tenantId/:kod` kabul akışı).
 
 ### 2026-12-09 — Faz 01c-2 Adım 1 (Ayarlar ve işletme profili)
 - `/ayarlar` (liste; satırlar role göre, `can(role,'tenant.update')`) ve `/ayarlar/isletme` (owner). Home'daki geçici "Çıkış yap" Ayarlar'a taşındı; Home'da "Ayarlar" bağlantısı.

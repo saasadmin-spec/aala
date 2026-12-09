@@ -5,8 +5,15 @@ import { MemberDocSchema } from '@suru/domain';
 import { logger, setGlobalOptions } from 'firebase-functions/v2';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
-import { adminClaimsStore, adminTenantStore, adminUserFlagStore } from './adapters';
+import { randomBytes } from 'node:crypto';
+import {
+  adminClaimsStore,
+  adminInviteStore,
+  adminTenantStore,
+  adminUserFlagStore,
+} from './adapters';
 import { createTenantCore } from './core/createTenant';
+import { acceptInviteCore, createInviteCore, type InviteDeps } from './core/invites';
 import { syncMemberClaims } from './core/syncMemberClaims';
 import { TenantError } from './core/types';
 
@@ -29,6 +36,35 @@ export const createTenant = onCall(async (request) => {
     if (e instanceof TenantError) throw new HttpsError(e.code, e.message);
     logger.error('createTenant başarısız', e);
     throw new HttpsError('internal', 'İşletme oluşturulamadı');
+  }
+});
+
+const inviteDeps = (): InviteDeps => ({
+  store: adminInviteStore(db),
+  claims: adminClaimsStore(auth),
+  now: () => new Date(),
+  newCode: () => randomBytes(16).toString('base64url'),
+});
+
+/** Davet oluşturur (yalnızca owner). Kod yalnızca bu yanıtta döner. */
+export const createInvite = onCall(async (request) => {
+  try {
+    return await createInviteCore(inviteDeps(), request.auth?.uid, request.data);
+  } catch (e) {
+    if (e instanceof TenantError) throw new HttpsError(e.code, e.message);
+    logger.error('createInvite başarısız', e);
+    throw new HttpsError('internal', 'Davet oluşturulamadı');
+  }
+});
+
+/** Daveti kabul eder: üyelik + davetin silinmesi tek transaction, claim hemen yazılır. */
+export const acceptInvite = onCall(async (request) => {
+  try {
+    return await acceptInviteCore(inviteDeps(), request.auth?.uid, request.data);
+  } catch (e) {
+    if (e instanceof TenantError) throw new HttpsError(e.code, e.message);
+    logger.error('acceptInvite başarısız', e);
+    throw new HttpsError('internal', 'Davet kabul edilemedi');
   }
 });
 

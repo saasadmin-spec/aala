@@ -1,7 +1,24 @@
-import { UserDocSchema, type UserDoc } from '@suru/domain';
+import {
+  InviteDocSchema,
+  MemberDocSchema,
+  UserDocSchema,
+  type InviteDoc,
+  type MemberDoc,
+  type UserDoc,
+} from '@suru/domain';
 import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
-import type { ClaimsStore, TenantStore, UserFlagStore, WriteOp } from './core/types';
+import type { ClaimsStore, InviteStore, TenantStore, UserFlagStore, WriteOp } from './core/types';
+
+function applyOps(tx: FirebaseFirestore.Transaction, db: Firestore, ops: readonly WriteOp[]) {
+  for (const op of ops) {
+    const ref = db.doc(op.path);
+    if (op.mode === 'create') tx.create(ref, op.data);
+    else if (op.mode === 'set') tx.set(ref, op.data);
+    else if (op.mode === 'delete') tx.delete(ref);
+    else tx.set(ref, op.data, { merge: true });
+  }
+}
 
 /** Admin SDK ile `TenantStore`: kullanıcı + tenant okuması ve tüm yazmalar tek transaction'da. */
 export function adminTenantStore(db: Firestore): TenantStore {
@@ -15,12 +32,7 @@ export function adminTenantStore(db: Firestore): TenantStore {
         const parsed = userSnap.exists ? UserDocSchema.safeParse(userSnap.data()) : undefined;
         const user: UserDoc | undefined = parsed?.success ? parsed.data : undefined;
         const { ops, result } = plan({ user, tenantExists: tenantSnap.exists });
-        for (const op of ops as WriteOp[]) {
-          const ref = db.doc(op.path);
-          if (op.mode === 'create') tx.create(ref, op.data);
-          else if (op.mode === 'set') tx.set(ref, op.data);
-          else tx.set(ref, op.data, { merge: true });
-        }
+        applyOps(tx, db, ops as WriteOp[]);
         return result;
       }),
   };
@@ -47,5 +59,46 @@ export function adminUserFlagStore(db: Firestore): UserFlagStore {
     async markClaimsOverflow(uid) {
       await db.doc(`users/${uid}`).set({ claimsOverflow: true }, { merge: true });
     },
+  };
+}
+
+/**
+ * Davet işlemleri: okumalar (üyelik, davet, kullanıcı, sayımlar) ve yazmalar tek transaction'da.
+ * Sayımlar `count()` toplamasıdır (1000 dizin girdisi = 1 okuma): yalnızca owner'ın davet
+ * oluşturduğu ve birinin davete katıldığı nadir anlarda çalışır.
+ */
+export function adminInviteStore(db: Firestore): InviteStore {
+  return {
+    transact: ({ uid, tenantId, inviteId, now }, plan) =>
+      db.runTransaction(async (tx) => {
+        const base = `tenants/${tenantId}`;
+        const [tenantSnap, callerSnap, inviteSnap, userSnap, members, open] = await Promise.all([
+          tx.get(db.doc(base)),
+          tx.get(db.doc(`${base}/members/${uid}`)),
+          inviteId ? tx.get(db.doc(`${base}/invites/${inviteId}`)) : Promise.resolve(undefined),
+          tx.get(db.doc(`users/${uid}`)),
+          tx.get(db.collection(`${base}/members`).count()),
+          tx.get(db.collection(`${base}/invites`).where('expiresAt', '>', now).count()),
+        ]);
+        const caller: MemberDoc | undefined = callerSnap.exists
+          ? MemberDocSchema.safeParse(callerSnap.data()).data
+          : undefined;
+        const invite: InviteDoc | undefined = inviteSnap?.exists
+          ? InviteDocSchema.safeParse(inviteSnap.data()).data
+          : undefined;
+        const user: UserDoc | undefined = userSnap.exists
+          ? UserDocSchema.safeParse(userSnap.data()).data
+          : undefined;
+        const { ops, result } = plan({
+          tenantExists: tenantSnap.exists,
+          caller,
+          invite,
+          memberCount: members.data().count,
+          openInviteCount: open.data().count,
+          user,
+        });
+        applyOps(tx, db, ops);
+        return result;
+      }),
   };
 }

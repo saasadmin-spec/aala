@@ -17,3 +17,4 @@ export * from './tenant/claims';
 export * from './tenant/buildTenant';
 export * from './onboarding/scope';
 export * from './onboarding/steps';
+export * from './tenant/invites';

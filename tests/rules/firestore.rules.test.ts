@@ -95,8 +95,8 @@ const PROBES: Record<Action, (db: ReturnType<typeof as>) => Promise<unknown>> = 
   'tenant.read': (db) => getDoc(doc(db, `tenants/${A}`)),
   'tenant.update': (db) => updateDoc(doc(db, `tenants/${A}`), { profile: { farmName: 'Yeni' } }),
   'members.read': (db) => getDoc(doc(db, `tenants/${A}/members/other`)),
-  'members.write': (db) =>
-    setDoc(doc(db, `tenants/${A}/members/new1`), { role: 'worker', joinedAt: NOW }),
+  'members.write': (db) => updateDoc(doc(db, `tenants/${A}/members/other`), { role: 'manager' }),
+  'invites.manage': (db) => getDoc(doc(db, `tenants/${A}/invites/inv1`)),
   'event.write': (db) => setDoc(doc(db, `tenants/${A}/events/e1`), ev('note')),
   'animal.createDelete': (db) => setDoc(doc(db, `tenants/${A}/animals/a1`), { name: 'x' }),
   'equipment.createDelete': (db) => setDoc(doc(db, `tenants/${A}/equipment/q1`), { name: 'x' }),
@@ -135,6 +135,9 @@ describe('kiracı izolasyonu', () => {
     await assertFails(
       setDoc(doc(db, `tenants/${B}/members/evil`), { role: 'owner', joinedAt: NOW }),
     );
+    await assertFails(updateDoc(doc(db, `tenants/${B}/members/other`), { role: 'manager' }));
+    await assertFails(getDoc(doc(db, `tenants/${B}/invites/inv1`)));
+    await assertFails(deleteDoc(doc(db, `tenants/${B}/invites/inv1`)));
   });
   it('kimliksiz kullanıcı hiçbir şeye erişemez', async () => {
     const db = anon();
@@ -181,9 +184,7 @@ describe('tenant dokümanı', () => {
 describe('üyeler', () => {
   it('owner başkasının rolünü değiştirir ve kaldırır', async () => {
     const db = as('owner');
-    await assertSucceeds(
-      setDoc(doc(db, `tenants/${A}/members/other`), { role: 'manager', joinedAt: NOW }),
-    );
+    await assertSucceeds(updateDoc(doc(db, `tenants/${A}/members/other`), { role: 'manager' }));
     await assertSucceeds(deleteDoc(doc(db, `tenants/${A}/members/other`)));
   });
   it('owner kendi üyeliğini değiştiremez ya da silemez', async () => {
@@ -191,17 +192,78 @@ describe('üyeler', () => {
       setDoc(doc(ctx.firestore(), `tenants/${A}/members/u1`), { role: 'owner', joinedAt: NOW }),
     );
     const db = as('owner');
-    await assertFails(
-      setDoc(doc(db, `tenants/${A}/members/u1`), { role: 'worker', joinedAt: NOW }),
-    );
+    await assertFails(updateDoc(doc(db, `tenants/${A}/members/u1`), { role: 'worker' }));
     await assertFails(deleteDoc(doc(db, `tenants/${A}/members/u1`)));
   });
-  it('geçersiz rol ve fazladan alan reddedilir', async () => {
+  it('istemci üyelik oluşturamaz (yalnızca acceptInvite): owner dahil, kendini de ekleyemez', async () => {
     const db = as('owner');
-    await assertFails(setDoc(doc(db, `tenants/${A}/members/n1`), { role: 'root', joinedAt: NOW }));
     await assertFails(
-      setDoc(doc(db, `tenants/${A}/members/n1`), { role: 'worker', joinedAt: NOW, isAdmin: true }),
+      setDoc(doc(db, `tenants/${A}/members/n1`), { role: 'worker', joinedAt: NOW }),
     );
+    await assertFails(setDoc(doc(db, `tenants/${A}/members/u1`), { role: 'owner', joinedAt: NOW }));
+    // üyesi olmayan biri, ya da üye ama owner olmayan biri de ekleyemez
+    await assertFails(
+      setDoc(doc(as(null, A, 'u9'), `tenants/${A}/members/u9`), { role: 'owner', joinedAt: NOW }),
+    );
+    await assertFails(
+      setDoc(doc(as('manager'), `tenants/${A}/members/u1`), { role: 'owner', joinedAt: NOW }),
+    );
+  });
+  it('rol dışındaki alanlar ve geçersiz rol güncellenemez', async () => {
+    const db = as('owner');
+    await assertFails(updateDoc(doc(db, `tenants/${A}/members/other`), { role: 'root' }));
+    await assertFails(updateDoc(doc(db, `tenants/${A}/members/other`), { isAdmin: true }));
+    await assertFails(
+      updateDoc(doc(db, `tenants/${A}/members/other`), { joinedAt: '2027-01-01T08:00:00+03:00' }),
+    );
+    await assertFails(updateDoc(doc(db, `tenants/${A}/members/other`), { invitedBy: 'u1' }));
+  });
+  it('owner olmayan üyeler rolleri değiştiremez ya da üye çıkaramaz', async () => {
+    for (const role of ['manager', 'worker', 'vet', 'advisor'] as const) {
+      const db = as(role);
+      await assertFails(updateDoc(doc(db, `tenants/${A}/members/other`), { role: 'owner' }));
+      await assertFails(deleteDoc(doc(db, `tenants/${A}/members/other`)));
+    }
+  });
+});
+
+describe('davetler', () => {
+  beforeEach(() =>
+    env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), `tenants/${A}/invites/inv1`), {
+        role: 'vet',
+        createdBy: 'u1',
+        createdAt: NOW,
+        expiresAt: '2026-12-16T08:00:00+03:00',
+      }),
+    ),
+  );
+  it('owner listeler ve iptal eder (siler)', async () => {
+    const db = as('owner');
+    await assertSucceeds(getDoc(doc(db, `tenants/${A}/invites/inv1`)));
+    await assertSucceeds(deleteDoc(doc(db, `tenants/${A}/invites/inv1`)));
+  });
+  it('hiç kimse istemciden davet oluşturamaz ya da değiştiremez (owner dahil)', async () => {
+    const db = as('owner');
+    const body = { role: 'owner', createdBy: 'u1', createdAt: NOW, expiresAt: NOW };
+    await assertFails(setDoc(doc(db, `tenants/${A}/invites/inv2`), body));
+    await assertFails(updateDoc(doc(db, `tenants/${A}/invites/inv1`), { role: 'owner' }));
+  });
+  it('owner olmayan üyeler okuyamaz, silemez', async () => {
+    for (const role of ['manager', 'worker', 'vet', 'advisor'] as const) {
+      const db = as(role);
+      await assertFails(getDoc(doc(db, `tenants/${A}/invites/inv1`)));
+      await assertFails(deleteDoc(doc(db, `tenants/${A}/invites/inv1`)));
+    }
+  });
+  it('üye olmayan ve kimliksiz kullanıcı hiçbir şey yapamaz', async () => {
+    for (const db of [as(null), anon()]) {
+      await assertFails(getDoc(doc(db, `tenants/${A}/invites/inv1`)));
+      await assertFails(deleteDoc(doc(db, `tenants/${A}/invites/inv1`)));
+      await assertFails(
+        setDoc(doc(db, `tenants/${A}/invites/inv9`), { role: 'vet', createdBy: 'x' }),
+      );
+    }
   });
 });
 

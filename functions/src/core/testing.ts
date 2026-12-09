@@ -1,5 +1,12 @@
-import { UserDocSchema, type UserDoc } from '@suru/domain';
-import type { ClaimsStore, TenantStore, UserFlagStore, WriteOp } from './types';
+import {
+  InviteDocSchema,
+  MemberDocSchema,
+  UserDocSchema,
+  type InviteDoc,
+  type MemberDoc,
+  type UserDoc,
+} from '@suru/domain';
+import type { ClaimsStore, InviteStore, TenantStore, UserFlagStore, WriteOp } from './types';
 
 /** Testler için bellek içi sahte depolar. */
 export class FakeDb {
@@ -19,12 +26,55 @@ export class FakeDb {
       for (const op of ops as WriteOp[]) {
         if (op.path === this.failOnPath) throw new Error('simüle yazma hatası');
         if (op.mode === 'create' && staged.has(op.path)) throw new Error(`zaten var: ${op.path}`);
-        staged.set(
-          op.path,
-          op.mode === 'merge' ? { ...(staged.get(op.path) ?? {}), ...op.data } : op.data,
-        );
+        if (op.mode === 'delete') staged.delete(op.path);
+        else
+          staged.set(
+            op.path,
+            op.mode === 'merge' ? { ...(staged.get(op.path) ?? {}), ...op.data } : op.data,
+          );
       }
       this.docs = staged; // hepsi ya da hiçbiri
+      return result;
+    },
+  };
+
+  readonly inviteStore: InviteStore = {
+    transact: async ({ uid, tenantId, inviteId, now }, plan) => {
+      const base = `tenants/${tenantId}`;
+      const callerRaw = this.docs.get(`${base}/members/${uid}`);
+      const caller: MemberDoc | undefined = callerRaw
+        ? MemberDocSchema.safeParse(callerRaw).data
+        : undefined;
+      const inviteRaw = inviteId ? this.docs.get(`${base}/invites/${inviteId}`) : undefined;
+      const invite: InviteDoc | undefined = inviteRaw
+        ? InviteDocSchema.safeParse(inviteRaw).data
+        : undefined;
+      const under = (col: string) =>
+        [...this.docs.entries()].filter(([p]) => p.startsWith(`${base}/${col}/`));
+      const userRaw = this.docs.get(`users/${uid}`);
+      const user: UserDoc | undefined = userRaw ? UserDocSchema.safeParse(userRaw).data : undefined;
+      const { ops, result } = plan({
+        tenantExists: this.docs.has(base),
+        caller,
+        invite,
+        memberCount: under('members').length,
+        openInviteCount: under('invites').filter(
+          ([, d]) => String((d as { expiresAt?: string }).expiresAt) > now,
+        ).length,
+        user,
+      });
+      const staged = new Map(this.docs);
+      for (const op of ops) {
+        if (op.path === this.failOnPath) throw new Error('simüle yazma hatası');
+        if (op.mode === 'create' && staged.has(op.path)) throw new Error(`zaten var: ${op.path}`);
+        if (op.mode === 'delete') staged.delete(op.path);
+        else
+          staged.set(
+            op.path,
+            op.mode === 'merge' ? { ...(staged.get(op.path) ?? {}), ...op.data } : op.data,
+          );
+      }
+      this.docs = staged;
       return result;
     },
   };

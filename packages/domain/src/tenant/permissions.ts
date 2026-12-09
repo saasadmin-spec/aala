@@ -10,6 +10,7 @@ export const ACTIONS = [
   'tenant.update', // profil, modül, ayarlar
   'members.read',
   'members.write',
+  'invites.manage', // davet oluşturma/listeleme/iptal
   'event.write', // olay + özet + görev
   'animal.createDelete',
   'equipment.createDelete',
@@ -29,6 +30,7 @@ export const PERMISSIONS: Record<Action, readonly Role[]> = {
   'tenant.update': ['owner'],
   'members.read': ALL,
   'members.write': ['owner'],
+  'invites.manage': ['owner'],
   'event.write': ['owner', 'manager', 'worker', 'vet'],
   'animal.createDelete': ['owner', 'manager'],
   'equipment.createDelete': ['owner', 'manager'],

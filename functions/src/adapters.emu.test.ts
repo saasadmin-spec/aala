@@ -3,8 +3,14 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { describe, expect, it } from 'vitest';
-import { adminClaimsStore, adminTenantStore, adminUserFlagStore } from './adapters';
+import {
+  adminClaimsStore,
+  adminInviteStore,
+  adminTenantStore,
+  adminUserFlagStore,
+} from './adapters';
 import { createTenantCore } from './core/createTenant';
+import { acceptInviteCore, createInviteCore, inviteIdFor } from './core/invites';
 import { syncMemberClaims } from './core/syncMemberClaims';
 
 const app = initializeApp({ projectId: 'demo-suru' });
@@ -75,6 +81,85 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
       expect((await auth.getUser('emu-u3')).customClaims).toEqual({ t: { tx: 'vet' } });
       expect(await syncMemberClaims(d, 'tx', 'emu-u3', undefined)).toBe('updated');
       expect(await syncMemberClaims(d, 'tx', 'yok-kullanici', { role: 'vet' })).toBe('no-user');
+    });
+
+    it('davet: oluştur → kabul et (gerçek transaction, count toplaması, claim); ikinci kabul reddedilir', async () => {
+      await auth.createUser({ uid: 'emu-owner' });
+      await auth.createUser({ uid: 'emu-vet' });
+      await auth.createUser({ uid: 'emu-late' });
+      const t = await createTenantCore(deps(), 'emu-owner', {
+        requestId: 'emu-req-0004',
+        answers: {},
+        consent,
+      });
+      let n = 0;
+      const inviteDeps = {
+        store: adminInviteStore(db),
+        claims: adminClaimsStore(auth),
+        now: () => new Date('2026-12-09T05:00:00Z'),
+        newCode: () => `emu${String(n++).padStart(20, '0')}`,
+      };
+      const inv = await createInviteCore(inviteDeps, 'emu-owner', {
+        tenantId: t.tenantId,
+        role: 'vet',
+      });
+      const invPath = `tenants/${t.tenantId}/invites/${inviteIdFor(inv.code)}`;
+      expect((await db.doc(invPath).get()).data()?.role).toBe('vet');
+
+      // owner olmayan davet üretemez
+      await expect(
+        createInviteCore(inviteDeps, 'emu-vet', { tenantId: t.tenantId, role: 'worker' }),
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+
+      const r = await acceptInviteCore(inviteDeps, 'emu-vet', {
+        tenantId: t.tenantId,
+        code: inv.code,
+      });
+      expect(r).toEqual({ tenantId: t.tenantId, role: 'vet', existing: false });
+      expect((await db.doc(invPath).get()).exists).toBe(false);
+      expect((await db.doc(`tenants/${t.tenantId}/members/emu-vet`).get()).data()).toMatchObject({
+        role: 'vet',
+        invitedBy: 'emu-owner',
+      });
+      expect((await auth.getUser('emu-vet')).customClaims).toEqual({ t: { [t.tenantId]: 'vet' } });
+      expect((await db.doc('users/emu-vet').get()).data()).toMatchObject({
+        ownedTenantCount: 0,
+        preferredTenantId: t.tenantId,
+      });
+      await expect(
+        acceptInviteCore(inviteDeps, 'emu-late', { tenantId: t.tenantId, code: inv.code }),
+      ).rejects.toMatchObject({ code: 'not-found' });
+    });
+
+    it('davet: aynı kodla eşzamanlı kabul tek üyelik üretir', async () => {
+      await auth.createUser({ uid: 'emu-own2' });
+      for (const u of ['emu-c1', 'emu-c2', 'emu-c3']) await auth.createUser({ uid: u });
+      const t = await createTenantCore(deps(), 'emu-own2', {
+        requestId: 'emu-req-0005',
+        answers: {},
+        consent,
+      });
+      const inviteDeps = {
+        store: adminInviteStore(db),
+        claims: adminClaimsStore(auth),
+        now: () => new Date('2026-12-09T05:00:00Z'),
+        newCode: () => 'race'.padEnd(22, '0'),
+      };
+      const inv = await createInviteCore(inviteDeps, 'emu-own2', {
+        tenantId: t.tenantId,
+        role: 'worker',
+      });
+      const results = await Promise.all(
+        ['emu-c1', 'emu-c2', 'emu-c3'].map((u) =>
+          acceptInviteCore(inviteDeps, u, { tenantId: t.tenantId, code: inv.code }).catch(
+            (e: unknown) => e,
+          ),
+        ),
+      );
+      const ok = results.filter((r) => typeof r === 'object' && r !== null && 'role' in r);
+      expect(ok).toHaveLength(1);
+      const members = await db.collection(`tenants/${t.tenantId}/members`).get();
+      expect(members.size).toBe(2); // owner + 1 davetli
     });
   },
 );
