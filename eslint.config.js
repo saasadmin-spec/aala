@@ -3,7 +3,15 @@ import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**', '**/.firebase/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/dist-functions/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      '**/.firebase/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { files: ['**/*.mjs', '**/*.js'], languageOptions: { globals: globals.node } },

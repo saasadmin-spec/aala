@@ -94,3 +94,9 @@ Tarih: 2026-12-09 / Durum: kabul
 - Tenant `plan` şimdilik sabit `'pilot'`; ücretli plan modeli ürün sahibiyle netleşince değişir.
 - Claims 1000 bayt sınırı: 100 bayt pay bırakılır (~20 işletme); aşılırsa claim yazılmaz, `users/{uid}.claimsOverflow` işaretlenir.
 - Tenant ve owner üyeliği yalnızca callable Function ile oluşturulur; rol sunucuda atanır (K009).
+
+## K018 — Functions dağıtım paketi ve idempotent tenant oluşturma
+Tarih: 2026-12-09 / Durum: kabul
+- Functions kaynağı `functions/`, dağıtılan paket `dist-functions/` (esbuild ile domain gömülü); böylece monorepo workspace bağımlılığı Cloud Build'de sorun çıkarmaz.
+- `createTenant` istemci üretimli `requestId` ister; işletme kimliği deterministik olduğundan ağ yeniden denemeleri çift işletme ve çift kota harcaması üretmez.
+- Custom claims hem callable içinde (hemen) hem `onMemberWrite`'ta (genel yol, idempotent) yazılır. Eşzamanlı iki üyelik yazımında son yazan kazanabilir; trigger yeniden çalışınca düzelir.

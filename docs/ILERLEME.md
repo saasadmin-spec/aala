@@ -26,6 +26,14 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-09 — Faz 01b Adım 2 (Cloud Functions)
+- `functions/`: `createTenant` (callable, europe-west1) ve `onMemberWrite` (Firestore trigger). Mantık `core/` altında saf ve enjekte edilen arayüzlerle (`TenantStore`, `ClaimsStore`); Admin SDK bağdaştırıcıları `adapters.ts`.
+- `createTenant`: oturum zorunlu, zod doğrulama, tek Firestore **transaction** (tenant + owner üye + özet + görevler + ekipman + `users`), `requestId` ile idempotent (kimlik = sha256(uid:requestId)), kullanıcı başına ≤ 5 işletme, claim doğrudan yazılır (token hemen yenilensin). Yazma ≤ 19, okuma 2 (users + tenant var mı).
+- Testler: 16 birim (sahte depolar: atomiklik, idempotency, kota, claims taşması) + 3 emulator entegrasyon (`pnpm test:functions-emu`: gerçek Firestore+Auth, eşzamanlı aynı istek tek işletme üretir).
+- Dağıtım: `pnpm build:functions` esbuild ile `@suru/domain`+zod'u `dist-functions/index.js` içine gömer (Cloud Build workspace bağımlılığını çözemez); `firebase.json` `source: dist-functions`, predeploy otomatik build. Dağıtım henüz yapılmadı (Cloud Shell adımları Adım 3 sonunda).
+- Bilinen sınır: üyesi kaldırılan kullanıcının mevcut ID token'ı süresi (≤ 1 saat) dolana kadar geçerli; `App Check` zorunluluğu Faz 04 öncesi.
+- Sonraki: Adım 3 (güvenlik kuralları + kural testleri), Adım 4 (web auth modülü).
+
 ### 2026-12-09 — Faz 01b Adım 1 (tenant domain)
 - `packages/domain`: `TenantDoc/MemberDoc/UserDoc` şemaları, `PERMISSIONS`/`can`/`canWriteEventType` (rol tablosunun tek kaynağı), `applyMembership` (claims güncelleme + 1000 bayt sınırı), `buildTenant` (onboarding → tenant, owner üyesi, ilk özet, görevler, ekipman; deterministik kimlikler). 195 domain testi, yeni dosyalarda satır kapsamı %100. Firestore maliyeti: 0.
 - Varsayımlar: `plan: 'pilot'`; vet yalnızca treatment/vaccination/hoof_trim/pregnancy_check/body_condition/note yazar (`TODO(uzman)`); stats/usage okuma owner+manager.
