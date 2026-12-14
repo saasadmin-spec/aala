@@ -104,7 +104,8 @@ interface DomainEvent {
 ```ts
 { type: 'insemination', payload: { bull?: string; strawCode?: string; technician?: string; sexed?: boolean } }
 { type: 'pregnancy_check', payload: { result: 'positive'|'negative'|'uncertain'; method?: 'ultrasound'|'palpation'|'test' } }
-{ type: 'milk_test', payload: { liters: number; session?: 'morning'|'evening'|'day' } }
+{ type: 'milk_session', payload: { milking?: 'morning'|'noon'|'evening'|'day'; measurements: { animalId: string; liters: number }[] } }  // K008, K021
+{ type: 'herd_milk_total', payload: { liters: number; milking?: 'morning'|'noon'|'evening'|'day' } }
 { type: 'treatment', payload: { complaint: string; drug?: string; byVet: boolean; milkWithdrawalUntil?: ISODate; meatWithdrawalUntil?: ISODate } }
 { type: 'harvest', payload: { product: string; quantity: number; unit: 'bale'|'ton'|'kg'; feedItemId?: string } }
 ```

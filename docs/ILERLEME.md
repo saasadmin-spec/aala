@@ -26,6 +26,10 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-14 — Sağım seansı modeli (K021)
+- Yapılan: `milking` (`morning|noon|evening|day`) alanı; `packages/domain/src/milk/milking.ts` (`allowedMilkings`, `isValidMilking`, `compareMilkings`); events şeması, doküman, sözlük, `tr.ts` etiketleri. Firestore maliyeti değişmedi.
+- Açık: kayıt arayüzü ve ses çözümlemesi (Faz 04/AI), delta KPI (Faz 03/06).
+
 ### 2026-12-14 — Bireysel süt ölçüm sıklığı: "Her sağımda"
 - Yapılan: `testDayFrequency` enum'una `every_milking` eklendi (onboarding + ayar şeması), seçenek en üstte; soru başlığı "Bireysel süt ölçümü ne sıklıkla?"; özet metni ve sözlük güncellendi. Firestore maliyeti değişmedi.
 - Testler: domain 218, web 102 yeşil; lint/typecheck temiz.

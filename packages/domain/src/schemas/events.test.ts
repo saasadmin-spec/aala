@@ -24,7 +24,7 @@ const SAMPLES: Record<EventType, Record<string, unknown>> = {
   dry_off: { animalIds: ['a1', 'a2'], payload: {} },
   group_move: { animalIds: ['a1'], payload: { toGroup: 'Kuru padok' } },
   weaning: { animalIds: ['a1'], payload: {} },
-  milk_session: { payload: { session: 'morning', measurements: [{ animalId: 'a1', liters: 14 }] } },
+  milk_session: { payload: { milking: 'morning', measurements: [{ animalId: 'a1', liters: 14 }] } },
   herd_milk_total: { payload: { liters: 210 } },
   treatment: {
     animalIds: ['a1'],
@@ -145,6 +145,29 @@ describe('milk_session', () => {
         ]),
       ).success,
     ).toBe(false));
+  it('seans adlandırılmıştır; numara ve eski alan adı reddedilir', () => {
+    const m = [{ animalId: 'a1', liters: 10 }];
+    for (const milking of ['morning', 'noon', 'evening', 'day']) {
+      expect(
+        ok({ ...base, type: 'milk_session', payload: { milking, measurements: m } }).success,
+      ).toBe(true);
+    }
+    for (const bad of [{ milking: 2 }, { milking: 'night' }, { session: 'morning' }]) {
+      expect(
+        ok({ ...base, type: 'milk_session', payload: { ...bad, measurements: m } }).success,
+      ).toBe(false);
+    }
+  });
+  it('herd_milk_total aynı seans değerlerini kullanır', () => {
+    const t = (milking: unknown) => ({
+      ...base,
+      type: 'herd_milk_total',
+      payload: { liters: 200, milking },
+    });
+    expect(ok(t('noon')).success).toBe(true);
+    expect(ok(t('day')).success).toBe(true);
+    expect(ok(t('2')).success).toBe(false);
+  });
   it('negatif litre reddedilir', () =>
     expect(ok(session([{ animalId: 'a1', liters: -1 }])).success).toBe(false));
 });

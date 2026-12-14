@@ -120,3 +120,12 @@ Tarih: 2026-12-09 / Durum: kabul (Adım 2: sunucu tarafı; arayüz Adım 3)
 - Profil değişikliği (Adım 1): yeni kurulum kartı üretilmez, mevcut kartlar silinmez; kapanan özelliğin ayarları ve verisi korunur.
 - Logo (Adım 4): tek dosya `tenants/{t}/logo`, istemci tarafında 256 px kare; Storage kuralı rolü claim'den okur (ek okuma maliyeti yok) ve biçim/boyutu zorlar. Değişiklik Kaydet'e bağlıdır; böylece profil ve dosya tutarsız kalmaz. İndirme adresi belirteçlidir (logo gizli veri değildir).
 - İşletme değiştirici: ad okuması yalnızca birden fazla üyeliği olan kullanıcılar için; tercih kaydı en iyi çabayla yapılır, başarısızlık geçişi engellemez.
+
+## K021 — Adlandırılmış sağım seansı
+Tarih: 2026-12-14 / Durum: kabul
+- `milk_session` ve `herd_milk_total` payload'ında `session` yerine `milking: 'morning' | 'noon' | 'evening' | 'day'` (opsiyonel). 2 sağımlı işletme sabah/akşam, 3 sağımlı işletme sabah/öğlen/akşam kullanır (ürün sahibi kararı); `day` seanssız gün toplamıdır.
+- Numara (1..3) yerine ad saklanır: sağım sayısı sonradan 2↔3 değişse de eski kaydın anlamı bozulmaz; sesli girişteki "sabah/öğlen/akşam" doğrudan eşleşir.
+- Geçerlilik uygulama katmanında (`isValidMilking(milking, milkingsPerDay)`): 2 sağımda `noon` yeni kayıtta sunulmaz; mevcut kayıtlar geçerli kalır. Olay şeması ayarı bilmez (domain saf).
+- Aynı gün + aynı `milking` için ikinci kayıt ilkini `replacesEventId` ile iptal eder (Faz 04 kayıt akışı).
+- Sıra `morning < noon < evening` (`compareMilkings`); `day` karşılaştırılamaz. Delta KPI'ları aynı seansı karşılaştırır (Faz 06).
+- Veri henüz yazılmadığı için eski `session` alanı için geçiş yoktur; alan `.strict()` ile reddedilir.
