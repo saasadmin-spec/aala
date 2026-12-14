@@ -39,6 +39,7 @@ Yeni bir alan terimi gerektiğinde önce buraya bakın; yoksa ekleyin ve aynı P
 | Toplam karma rasyon | `tmr` | |
 | Yem karma makinesi | `mixer_wagon` | ekipman türü |
 | Süt soğutma tankı | `milk_tank` | ekipman türü |
+| Sağım seansı | `milking` | `morning` (sabah), `noon` (öğlen, yalnızca 3 sağımda), `evening` (akşam), `day` (seanssız gün toplamı) |
 | Sağım ünitesi | `milking_unit` | ekipman türü |
 | Görev | `task` | |
 | Ertelemek | `snooze` | |
@@ -65,3 +66,4 @@ Yeni bir alan terimi gerektiğinde önce buraya bakın; yoksa ekleyin ve aynı P
 | Üretim yönü: süt / besi | `production: dairy / beef` | |
 | Mekanik süt ölçer | `mechanical_meter` | |
 | Test günü | `testDay` | bireysel süt ölçüm günü |
+| Her sağımda ölçüm | `every_milking` | `testDayFrequency` değeri: her ineğin her sağımı kaydedilir |

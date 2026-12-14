@@ -6,7 +6,10 @@ import { tr } from './tr';
 describe('tLine', () => {
   it('parametreleri doldurur ve sıklığı Türkçeleştirir', () => {
     expect(tLine({ key: 'summary.milkingMode.on', params: { frequency: 'twice_monthly' } })).toBe(
-      'Sağım modu açık. Süt ölçüm günü: ayda\u00A02.',
+      'Sağım modu açık. Bireysel süt ölçümü: ayda\u00A02.',
+    );
+    expect(tLine({ key: 'summary.milkingMode.on', params: { frequency: 'every_milking' } })).toBe(
+      'Sağım modu açık. Bireysel süt ölçümü: her sağımda.',
     );
     expect(tLine({ key: 'summary.notification', params: { time: '06:00' } })).toBe(
       'Sabah hatırlatması saat 06:00.',

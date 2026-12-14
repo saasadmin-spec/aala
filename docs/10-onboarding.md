@@ -53,7 +53,7 @@ interface OnboardingAnswers {
   milkingsPerDay?: 2 | 3;
   milkingTimes?: string[];               // ['05:30', '17:30']
   milkMeasurement?: 'none' | 'mechanical_meter' | 'electronic_meter' | 'tank_only';
-  testDayFrequency?: 'monthly' | 'twice_monthly' | 'weekly';
+  testDayFrequency?: 'every_milking' | 'weekly' | 'twice_monthly' | 'monthly';
   herdSizeBand?: '1-20' | '21-50' | '51-150' | '150+';
   parcelCountBand?: '1-5' | '6-20' | '20+'; landTenure?: 'owned' | 'leased' | 'both';
   // kurulum kartlarından gelenler:

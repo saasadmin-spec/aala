@@ -49,7 +49,7 @@ export const SettingsSchema = z
     freshCowCheckDays: ranged('freshCowCheckDays'),
     milkingsPerDay: z.union([z.literal(2), z.literal(3)]),
     milkingTimes: z.array(TimeSchema).min(2).max(3),
-    testDayFrequency: z.enum(['monthly', 'twice_monthly', 'weekly']),
+    testDayFrequency: z.enum(['every_milking', 'weekly', 'twice_monthly', 'monthly']),
     /** Sabah bildirim saati (sağımdan 30 dk sonra; docs/10). */
     notificationTime: TimeSchema,
   })

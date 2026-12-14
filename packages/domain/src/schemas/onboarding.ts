@@ -19,7 +19,7 @@ export const OnboardingAnswersSchema = z
     milkMeasurement: z
       .enum(['none', 'mechanical_meter', 'electronic_meter', 'tank_only'])
       .optional(),
-    testDayFrequency: z.enum(['monthly', 'twice_monthly', 'weekly']).optional(),
+    testDayFrequency: z.enum(['every_milking', 'weekly', 'twice_monthly', 'monthly']).optional(),
     herdSizeBand: z.enum(['1-20', '21-50', '51-150', '150+']).optional(),
     parcelCountBand: z.enum(['1-5', '6-20', '20+']).optional(),
     landTenure: z.enum(['owned', 'leased', 'both']).optional(),

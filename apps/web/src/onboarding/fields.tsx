@@ -8,12 +8,12 @@ import { ChoiceGroup, type ChoiceOption } from './ChoiceGroup';
 const opts = <V extends string>(
   values: readonly V[],
   title: (v: V) => string,
-  desc?: (v: V) => string,
+  desc?: (v: V) => string | undefined,
 ): ChoiceOption<V>[] =>
   values.map((value) => ({
     value,
     title: title(value),
-    ...(desc && { description: desc(value) }),
+    ...(desc?.(value) !== undefined && { description: desc(value) as string }),
   }));
 
 type Activity = NonNullable<OnboardingAnswers['activity']>;
@@ -45,8 +45,9 @@ const MEASUREMENT = opts(
   (v) => t(`onb.measurement.${v}.desc`),
 );
 const TEST_DAY = opts(
-  ['monthly', 'twice_monthly', 'weekly'] as const satisfies readonly TestDay[],
+  ['every_milking', 'weekly', 'twice_monthly', 'monthly'] as const satisfies readonly TestDay[],
   (v) => t(`onb.testDay.${v}`),
+  (v) => (v === 'every_milking' ? t('onb.testDay.every_milking.desc') : undefined),
 );
 const HERD = opts(['1-20', '21-50', '51-150', '150+'] as const satisfies readonly Herd[], (v) =>
   t(`onb.herdSize.${v}`),

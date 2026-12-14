@@ -1,3 +1,4 @@
+import { MilkingSlotSchema } from '../milk/milking';
 import { z } from 'zod';
 import {
   EarTagSchema,
@@ -112,7 +113,7 @@ export const PAYLOADS = {
   /** Bir sağım oturumu tek olay (K008); hayvan dokümanı güncellenmez. */
   milk_session: z
     .object({
-      session: z.enum(['morning', 'evening', 'day']).optional(),
+      milking: MilkingSlotSchema.optional(),
       measurements: z
         .array(z.object({ animalId: NonEmptyString, liters: NonNegativeNumber }).strict())
         .min(1),
@@ -124,7 +125,7 @@ export const PAYLOADS = {
   herd_milk_total: z
     .object({
       liters: NonNegativeNumber,
-      session: z.enum(['morning', 'evening', 'day']).optional(),
+      milking: MilkingSlotSchema.optional(),
     })
     .strict(),
   treatment: z
