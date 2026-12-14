@@ -65,3 +65,4 @@ Yeni bir alan terimi gerektiğinde önce buraya bakın; yoksa ekleyin ve aynı P
 | Üretim yönü: süt / besi | `production: dairy / beef` | |
 | Mekanik süt ölçer | `mechanical_meter` | |
 | Test günü | `testDay` | bireysel süt ölçüm günü |
+| Her sağımda ölçüm | `every_milking` | `testDayFrequency` değeri: her ineğin her sağımı kaydedilir |

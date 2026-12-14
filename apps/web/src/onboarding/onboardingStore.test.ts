@@ -128,9 +128,9 @@ describe('onboardingStore: akış', () => {
       milkMeasurement: 'electronic_meter',
       testDayFrequency: 'twice_monthly',
     });
-    s().setAnswers({ testDayFrequency: 'weekly' });
+    s().setAnswers({ testDayFrequency: 'every_milking' });
     s().chooseMeasurement('mechanical_meter');
-    expect(s().answers.testDayFrequency).toBe('weekly');
+    expect(s().answers.testDayFrequency).toBe('every_milking');
     s().chooseMeasurement('tank_only');
     expect(s().answers).toEqual({ milkMeasurement: 'tank_only' });
   });

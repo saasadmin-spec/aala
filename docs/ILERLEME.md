@@ -26,6 +26,12 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-14 — Bireysel süt ölçüm sıklığı: "Her sağımda"
+- Yapılan: `testDayFrequency` enum'una `every_milking` eklendi (onboarding + ayar şeması), seçenek en üstte; soru başlığı "Bireysel süt ölçümü ne sıklıkla?"; özet metni ve sözlük güncellendi. Firestore maliyeti değişmedi.
+- Testler: domain 218, web 102 yeşil; lint/typecheck temiz.
+- Açık: Adım 2 (ayrı plan): olay şemasında `session: morning|evening|day` → sıralı `milking: 1..3` (K-kararı yazılacak, eski değerler okunurken eşlenir). TODO(uzman): sağım sayısı üst sınırı (şu an 3), "gün toplamı" ihtiyacı. Delta bazlı uyarılar Faz 03/KPI'da.
+- Sonraki adım: Adım 2 planı.
+
 ### 2026-12-09 — Faz 01c-2 Adım 4 (işletme değiştirici ve logo)
 - **İşletme değiştirici** (`tenants/TenantSwitcher`, mobil başlık + masaüstü kenar): yalnızca ≥ 2 üyelikte görünür; "Ad · Rol" listeler. Ad için oturum başına işletme başına 1 `getDoc` (tekilleştirilmiş, hata sessiz). Seçim `users/{uid}.preferredTenantId`'e en iyi çabayla yazılır (kural zaten var); yenilemede son seçilen açılır. Ekip/profil ekranları işletme değişince yeniden yüklenir, rol uygun değilse Ayarlar'a döner.
 - **Logo** (Ayarlar > İşletme profili): istemci ortadan kare kırpar, 256 px'e küçültür, WebP (yoksa JPEG) üretir (~1–40 KB). Seçim Kaydet'e kadar yüklenmez; kayıtta önce dosya yüklenir, sonra profil yolu yazılır; kaldırmada dosya kayıttan sonra silinir (başarısız kayıtta işaret ve dosya birlikte kalır). Görsel olmayan dosya reddedilir. Gösterim adresi sayfayı bekletmez.

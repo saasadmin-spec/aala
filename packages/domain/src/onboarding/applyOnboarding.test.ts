@@ -159,6 +159,16 @@ describe('applyOnboarding: ek kurallar', () => {
       'weekly',
     );
   });
+  it('her sağımda ölçüm seçilebilir ve ayar şemasından geçer', () => {
+    const r = run({
+      ...owner,
+      milkingsPerDay: 3,
+      milkingTimes: ['05:00', '13:00', '21:00'],
+      testDayFrequency: 'every_milking',
+    });
+    expect(r.settingsPatch.testDayFrequency).toBe('every_milking');
+    expect(SettingsSchema.safeParse({ ...defaultSettings, ...r.settingsPatch }).success).toBe(true);
+  });
   it('kendi üretim yem + tarım kapalı → tarım açma kartı', () => {
     const r = run({ activity: 'livestock', feedSupply: 'own_production' });
     expect(cardIds(r)).toContain('setup.enableCrop');
