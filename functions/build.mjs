@@ -1,6 +1,7 @@
 // Dağıtım paketi: `@suru/domain` ve zod'u tek dosyaya gömer (Cloud Build workspace bağımlılığını çözemez),
 // yalnızca firebase-admin/firebase-functions harici kalır. Çıktı: dist-functions/ (firebase.json `source`).
 import { build } from 'esbuild';
+import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 
 const out = new URL('../dist-functions/', import.meta.url);
@@ -34,3 +35,10 @@ writeFileSync(
     2,
   ),
 );
+
+// Dağıtımda (`--install`): Firebase CLI fonksiyonları tanımak için `firebase-functions` paketini
+// dist-functions içinde arar. Komut `firebase.json` predeploy'unda değil burada çalışır (CLI `=`
+// içeren komutları güvenilir çalıştırmaz ve çalışma dizinini varsaymak kırılgandır).
+if (process.argv.includes('--install')) {
+  execSync('npm install --no-audit --no-fund', { cwd: out, stdio: 'inherit' });
+}
