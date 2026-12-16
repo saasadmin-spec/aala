@@ -9,7 +9,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
-| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 ✅ (profil, davet, ekip, işletme değiştirici, logo; E2E 72/72) |
+| 01 Auth, tenant, onboarding | ✅ | Canlıda dağıtıldı ve duman testi geçti (2026-12-17). 01a ✅ (applyOnboarding); 01b ✅; 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 ✅ (profil, davet, ekip, işletme değiştirici, logo; E2E 72/72) |
 | Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
@@ -25,6 +25,15 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-17 — Canlı dağıtım ve duman testi (Faz 01 kapanışı)
+- Yapılan: yerel ortam kuruldu (pnpm corepack ile, `pnpm install`, Temurin JDK 21 `~/.local/jdk-21`, Playwright Chromium); `.mcp.json` ile Firebase MCP; Firebase CLI girişi, `aala-1a8bb` doğrulandı.
+  Functions güncel `main`'den yeniden dağıtıldı (eski şema `INVALID_ARGUMENT` sorunu giderildi). Servis hesabına `roles/datastore.user` ve `roles/firebaseauth.admin` verildi (K022). `docs/DAGITIM.md`: rol adımı, web+functions birlikte dağıtım uyarısı, yeni sorun giderme maddeleri.
+- Canlı duman testi (`aala-weld.vercel.app`) geçti: Google girişi, onboarding (`every_milking`), ana ekran (yer tutucu), profil, logo (Storage'da `tenants/{id}/logo`), Veteriner daveti oluşturma ve ikinci hesapla kabul (Ekip listesinde Veteriner, `onMemberWrite` hatasız).
+- Testler: kural testleri 125/125, E2E 72/72 (yerelde yeniden çalıştırıldı); domain 227, web 102, functions 33, fikstür 31 yeşil; typecheck temiz.
+- Açık: Firebase web API anahtarını `aala-weld.vercel.app` alan adına kısıtla (repo public); canlıdaki test logosu ve ikinci test üyesi temizlenebilir; hata ekranında hangi cevabın reddedildiği gösterilmiyor (öneri); functions emulator'ı Node 26 ile çalışıyor, canlı Node 22 (yerel Node'u 22'ye sabitle); `firebase-functions` paketi eski uyarısı;
+  ürün sahibi: `herd-pilot.ts` gerçek sürü, KVKK aydınlatma metni (`taslak-0`), Vercel Pro, App Check (Faz 04 öncesi), 05a saha testi.
+- Sonraki adım: ses değerlendirme spike'ı (`pnpm eval:voice`, iOS PWA mikrofon testi), ardından `/faz 03`.
 
 ### 2026-12-14 — Sağım seansı modeli (K021)
 - Yapılan: `milking` (`morning|noon|evening|day`) alanı; `packages/domain/src/milk/milking.ts` (`allowedMilkings`, `isValidMilking`, `compareMilkings`); events şeması, doküman, sözlük, `tr.ts` etiketleri. Firestore maliyeti değişmedi.

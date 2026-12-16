@@ -129,3 +129,9 @@ Tarih: 2026-12-14 / Durum: kabul
 - Aynı gün + aynı `milking` için ikinci kayıt ilkini `replacesEventId` ile iptal eder (Faz 04 kayıt akışı).
 - Sıra `morning < noon < evening` (`compareMilkings`); `day` karşılaştırılamaz. Delta KPI'ları aynı seansı karşılaştırır (Faz 06).
 - Veri henüz yazılmadığı için eski `session` alanı için geçiş yoktur; alan `.strict()` ile reddedilir.
+
+## K022 — Functions servis hesabı rolleri
+Tarih: 2026-12-17 / Durum: kabul
+- Fonksiyonlar varsayılan compute hesabıyla (`<PROJE_NO>-compute@developer.gserviceaccount.com`) çalışır. Org politikası bu hesaba Editor vermediği için gereken roller elle verilir: `roles/datastore.user` (Firestore yazma; yoksa `7 PERMISSION_DENIED`), `roles/firebaseauth.admin` (custom claims; yoksa `FirebaseAuthError`), `roles/eventarc.eventReceiver` (`onMemberWrite`).
+- Rollerin kapsamı bilerek dar tutuldu (Editor yerine). Özel bir servis hesabına geçiş Faz 04 öncesi değerlendirilir. Adımlar `docs/DAGITIM.md` 4. bölümde.
+- Şema/domain değişen her PR'da web ve functions birlikte dağıtılır; aksi halde canlı web yeni alanı gönderir, eski fonksiyon `INVALID_ARGUMENT` ile reddeder.
