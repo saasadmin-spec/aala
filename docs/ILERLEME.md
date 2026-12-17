@@ -26,6 +26,13 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-18 — Ses spike: mikrofon test sayfası
+- Yapılan: `/dev/mikrofon` (yalnızca `import.meta.env.DEV` veya `VITE_APP_ENV !== 'prod'` iken yönlendirilir; `dev/devTools.ts`). `MicButton` ile dokun-başlat/bitir, `AnalyserNode` seviye halkası, 30 sn otomatik durdurma, cihaz bilgisi (https, ana ekran uygulaması, MediaRecorder, desteklenen biçimler), kayıt listesi ve "Sonucu kopyala". Kayıt hiçbir yere gönderilmez ve saklanmaz. Yardımcılar `audio/recorder.ts` (saf: `pickMimeType` mp4/aac → webm/opus → ogg, `levelFromTimeDomain`, `formatDuration`, `buildReport`).
+  Öz-eleştiri düzeltmeleri: dinlerken seviye halkası etiketin üstüne biniyordu (`MicButton` aralığı `gap-3` → `gap-8`; Faz 05 ana ekranını da etkiler); bitirme ipucu eklendi (`micTest.stopHint`). Yeni metinler `tr.ts` `micTest.*`.
+- Testler: 10 yeni birim testi (web 112 yeşil); lint, typecheck, check-tokens temiz. Tarayıcı (Playwright Chromium, sahte mikrofon aygıtı bayraklarıyla gerçek `getUserMedia`, headless shell ve tam Chromium): kayıt → bitir → oynat `audio/mp4;codecs=mp4a.40.2`, ~3 sn, hata yok; mobil açık/koyu ve masaüstünde yatay taşma yok. Chromium `mp4` desteklediği için `webm/opus` yolu yalnızca birim testiyle doğrulandı.
+- Açık: gerçek iPhone (Safari + ana ekran PWA) ve Android Chrome denemesi ürün sahibinde. `getUserMedia` https ister; yerel ağ `http://` adresi çalışmaz. Test için dal `main`'e birleşip `aala-weld.vercel.app/dev/mikrofon` açılmalı (veya tünel). Sonuç "Sonucu kopyala" ile paylaşılır. `apps/web/.env.local` hâlâ yok (yerelde sayfa Firebase anahtarı olmadan `auth/invalid-api-key` verir).
+- Sonraki adım: telefon sonuçları; ardından ses girdisi eval'i, puanlayıcı sertleştirme; sonra `/faz 03`.
+
 ### 2026-12-17 — Ses eval spike: metin tarafı (K023)
 - Yapılan: `packages/ai` çekirdeği — `tools.ts` (8 araç, zod tek kaynak, `transcript` zorunlu, Gemini işlev bildirimi), `context.ts` (bağlam bloğu, gün adı, `{today±N}` çözümü), `provider.ts` (`AiProvider`), `vertex.ts` (REST, bölge/model dışarıdan), `score.ts` (araç/hayvan/tarih/sayı), `prompts/interpret.tr.md` v0, `pnpm eval:voice` (`tsx`).
   Set: `ornek-set.json` düzeltildi (`milk_test` → `milk_session`), `uydurma-set.json` eklendi (31 UYDURMA ifade, `TODO(uzman)`). Vertex AI API etkinleştirildi (`aala-1a8bb`). K023: `europe-west3` + `gemini-3.5-flash`.
