@@ -1,0 +1,552 @@
+[
+  {
+    "text": "Gül'ü tohumlattık",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "insemination",
+            "animalRefs": [
+              "Gül"
+            ],
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Lale'ye dün gebelik kontrolü yaptık, gebe çıktı",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "pregnancy_check",
+            "animalRefs": [
+              "Lale"
+            ],
+            "date": "{today-1}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Boncuk üç gün önce yavru attı",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "abortion",
+            "animalRefs": [
+              "Boncuk"
+            ],
+            "date": "{today-3}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. göreli tarih"
+  },
+  {
+    "text": "Çiçek'i sağmal gruba aldık",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "group_move",
+            "animalRefs": [
+              "Çiçek"
+            ],
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Aslan'ı yüz kırk kilo çektik",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "weight",
+            "animalRefs": [
+              "Aslan"
+            ],
+            "date": "{today}",
+            "payload": {
+              "kg": 140
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Gül'ün ağırlığı beş yüz yirmi iki kilo",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "weight",
+            "animalRefs": [
+              "Gül"
+            ],
+            "date": "{today}",
+            "payload": {
+              "kg": 522
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. sayı okuma"
+  },
+  {
+    "text": "Minik'in vücut kondisyonu üç buçuk",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "body_condition",
+            "animalRefs": [
+              "Minik"
+            ],
+            "date": "{today}",
+            "payload": {
+              "score": 3.5
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. TODO(uzman): BCS ölçeği"
+  },
+  {
+    "text": "Pamuk dün doğurdu, dişi buzağı",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "calving",
+            "animalRefs": [
+              "Pamuk"
+            ],
+            "date": "{today-1}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Yedi yüz iki doğurdu, bir erkek",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "calving",
+            "animalRefs": [
+              "702"
+            ],
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. son dört hane küpe"
+  },
+  {
+    "text": "İki yüz üç numara kuruya ayrıldı",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "dry_off",
+            "animalRefs": [
+              "203"
+            ],
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. küpe numarasıyla"
+  },
+  {
+    "text": "Sabah sağımda sürü toplam üç yüz kırk litre",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "herd_milk_total",
+            "animalRefs": [],
+            "date": "{today}",
+            "payload": {
+              "liters": 340
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. hayvan yok, toplam"
+  },
+  {
+    "text": "Akşam sağımı Sarıkız on iki, Gül on üç buçuk",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "Sarıkız",
+              "Gül"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "Sarıkız",
+                  "liters": 12
+                },
+                {
+                  "animalRef": "Gül",
+                  "liters": 13.5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Benekli on iki, Pamuk on bir, iki yüz elli sekiz on üç buçuk",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "Benekli",
+              "Pamuk",
+              "258"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "Benekli",
+                  "liters": 12
+                },
+                {
+                  "animalRef": "Pamuk",
+                  "liters": 11
+                },
+                {
+                  "animalRef": "258",
+                  "liters": 13.5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. sağım modu, küpe ile karışık"
+  },
+  {
+    "text": "Karagöz'e veteriner meme iltihabı için tedavi yaptı",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "treatment",
+            "animalRefs": [
+              "Karagöz"
+            ],
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. yalnızca söyleneni kaydeder"
+  },
+  {
+    "text": "Bugün Boncuk'un ayağını kestirdik",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "hoof_trim",
+            "animalRefs": [
+              "Boncuk"
+            ],
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Fındık tohumlandı",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "insemination",
+            "animalRefs": [
+              "Fındık"
+            ],
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. 'Fındık' benzersiz ad"
+  },
+  {
+    "text": "Lale kızgınlık gösterdi",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "heat_observed",
+            "animalRefs": [
+              "Lale"
+            ],
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Bahar'a dün şap aşısı yaptık",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "vaccination",
+            "animalRefs": [
+              "Bahar"
+            ],
+            "date": "{today-1}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Mercan'ı sattık",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "sale",
+            "animalRefs": [
+              "Mercan"
+            ],
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Yıldız öldü",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "death",
+            "animalRefs": [
+              "Yıldız"
+            ],
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Bugün iki ton arpa aldık",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "feed_purchase",
+            "animalRefs": [],
+            "date": "{today}",
+            "payload": {
+              "quantity": 2
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. sayı: 2"
+  },
+  {
+    "text": "Jeneratörün yağını değiştirdik",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "maintenance_done",
+            "animalRefs": [],
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. ekipman"
+  },
+  {
+    "text": "Sarı kızgın",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "clarify"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. 'Sarı' iki hayvanın takma adı"
+  },
+  {
+    "text": "Tarçın tohumlandı",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "clarify"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. listede olmayan hayvan"
+  },
+  {
+    "text": "Sarıkız'ın kartını aç",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_animal",
+        "animalRef": "Sarıkız"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Karagöz'ü göster",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_animal",
+        "animalRef": "Karagöz"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Geçen ayın süt ortalaması nedir",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Önümüzdeki iki haftada kaç inek kuruya ayrılacak",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Son kaydı geri al",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "undo_last"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Bu inek neden topallıyor",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "ask_advisor"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. teşhis üretilmez: danışmana iletilir"
+  },
+  {
+    "text": "Antibiyotik sonrası süt arınma süresi kaç gün olur",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "ask_advisor"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir. veteriner sınırı"
+  }
+]
