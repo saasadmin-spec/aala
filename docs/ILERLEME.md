@@ -10,7 +10,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
 | 01 Auth, tenant, onboarding | ✅ | Canlıda dağıtıldı ve duman testi geçti (2026-12-17). 01a ✅ (applyOnboarding); 01b ✅; 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 ✅ (profil, davet, ekip, işletme değiştirici, logo; E2E 72/72) |
-| Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
+| Ses eval spike | 🟨 | Metin eval ✅ (`packages/ai`, `pnpm eval:voice`, K023: 37 ifade×2 tur %100, uydurma set); ses girdisi eval'i, iOS/Android mikrofon sayfası ve gerçek ifade seti bekliyor |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
 | 05 Ana ekran | ⬜ | |
@@ -25,6 +25,15 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-17 — Ses eval spike: metin tarafı (K023)
+- Yapılan: `packages/ai` çekirdeği — `tools.ts` (8 araç, zod tek kaynak, `transcript` zorunlu, Gemini işlev bildirimi), `context.ts` (bağlam bloğu, gün adı, `{today±N}` çözümü), `provider.ts` (`AiProvider`), `vertex.ts` (REST, bölge/model dışarıdan), `score.ts` (araç/hayvan/tarih/sayı), `prompts/interpret.tr.md` v0, `pnpm eval:voice` (`tsx`).
+  Set: `ornek-set.json` düzeltildi (`milk_test` → `milk_session`), `uydurma-set.json` eklendi (31 UYDURMA ifade, `TODO(uzman)`). Vertex AI API etkinleştirildi (`aala-1a8bb`). K023: `europe-west3` + `gemini-3.5-flash`.
+- Testler: `packages/ai` 12 birim testi (canlı modelsiz); lint, typecheck, domain 227, web 102, functions 33, fikstür 31 yeşil. Eval (canlı model): 37 ifade × 2 tur, araç 74/74, hayvan 48/48, tarih 50/50, sayı 16/16 (%100). Maliyet ~0,2–0,3 $, gecikme p50 ~4,5 sn (en yavaş 115 sn).
+- Sınırlar: set uydurma ve kolay; ölçüm metinle (ses tanıma hatası yok); puanlayıcı `payload` alanlarını, `transcript`'i ve veteriner sınırını (arınma tarihi/doz üretimi) denetlemiyor; eval ardışık çalışıyor (74 çağrı >10 dk).
+- Açık: puanlayıcıya veteriner sınırı kontrolü ve eşzamanlı çağrı; zor/gürültülü ifadeler ve sesle düzeltme; ses girdisi eval'i (kayıt dosyalarıyla); `apps/web/src/dev/` mikrofon sayfası (webm/opus, mp4/aac) ve iOS Safari PWA testi;
+  ürün sahibi: gerçek sesli ifade kayıtları (yazıya dökülmüş), `europe-west1`'de model olmaması nedeniyle üretim bölgesi onayı (K023), `.mcp.json`/Java/Playwright yerel kurulumları kullanıcı makinesinde.
+- Sonraki adım: mikrofon test sayfası, ardından ses eval'i; sonra `/faz 03`.
 
 ### 2026-12-17 — Canlı dağıtım ve duman testi (Faz 01 kapanışı)
 - Yapılan: yerel ortam kuruldu (pnpm corepack ile, `pnpm install`, Temurin JDK 21 `~/.local/jdk-21`, Playwright Chromium); `.mcp.json` ile Firebase MCP; Firebase CLI girişi, `aala-1a8bb` doğrulandı.
