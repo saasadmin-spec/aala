@@ -28,7 +28,7 @@ function MicIcon() {
 export function MicButton({ state = 'idle', level = 0, onPress }: Props) {
   const ringPx = 6 + Math.round(Math.min(Math.max(level, 0), 1) * 18);
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col items-center gap-8">
       <button
         type="button"
         onClick={onPress}

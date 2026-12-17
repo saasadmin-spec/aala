@@ -4,6 +4,8 @@ import { authStore } from './auth';
 import { AuthGate } from './auth/AuthGate';
 import { LoginScreen } from './auth/LoginScreen';
 import { ComponentShowcase } from './dev/ComponentShowcase';
+import { DEV_TOOLS_ENABLED } from './dev/devTools';
+import { MicTest } from './dev/MicTest';
 import { InviteAccept } from './team/InviteAccept';
 import { TeamScreen } from './team/TeamScreen';
 import { BusinessProfile } from './settings/BusinessProfile';
@@ -22,6 +24,7 @@ export function App() {
     <BrowserRouter>
       <Routes>
         {import.meta.env.DEV && <Route path="/dev/components" element={<ComponentShowcase />} />}
+        {DEV_TOOLS_ENABLED && <Route path="/dev/mikrofon" element={<MicTest />} />}
         <Route path="/giris" element={<LoginScreen />} />
         <Route path="/davet/:tenantId/:code" element={<InviteAccept />} />
         <Route path="/kurulum" element={<OnboardingFlow />} />
