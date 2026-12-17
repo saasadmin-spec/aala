@@ -11,7 +11,7 @@ Ses girişini doğrudan anlayan ve fonksiyon çağrısı destekleyen bir model �
 
 ## K003 — Firestore konumu
 Tarih: 2026-11-24 / Durum: kabul
-Karar: `europe-west1` (Belçika). Sonradan değiştirilemez. Functions ve AI Logic bölgeleri de buna göre seçilir.
+Karar: `europe-west1` (Belçika). Sonradan değiştirilemez. Functions ve AI Logic bölgeleri de buna göre seçilir (AI için istisna: bkz. K023).
 
 ## K004 — Hava durumu sağlayıcısı
 Durum: karar bekliyor (ticari kullanım lisansı kontrol edilecek).
@@ -129,3 +129,18 @@ Tarih: 2026-12-14 / Durum: kabul
 - Aynı gün + aynı `milking` için ikinci kayıt ilkini `replacesEventId` ile iptal eder (Faz 04 kayıt akışı).
 - Sıra `morning < noon < evening` (`compareMilkings`); `day` karşılaştırılamaz. Delta KPI'ları aynı seansı karşılaştırır (Faz 06).
 - Veri henüz yazılmadığı için eski `session` alanı için geçiş yoktur; alan `.strict()` ile reddedilir.
+
+## K022 — Functions servis hesabı rolleri
+Tarih: 2026-12-17 / Durum: kabul
+- Fonksiyonlar varsayılan compute hesabıyla (`<PROJE_NO>-compute@developer.gserviceaccount.com`) çalışır. Org politikası bu hesaba Editor vermediği için gereken roller elle verilir: `roles/datastore.user` (Firestore yazma; yoksa `7 PERMISSION_DENIED`), `roles/firebaseauth.admin` (custom claims; yoksa `FirebaseAuthError`), `roles/eventarc.eventReceiver` (`onMemberWrite`).
+- Rollerin kapsamı bilerek dar tutuldu (Editor yerine). Özel bir servis hesabına geçiş Faz 04 öncesi değerlendirilir. Adımlar `docs/DAGITIM.md` 4. bölümde.
+- Şema/domain değişen her PR'da web ve functions birlikte dağıtılır; aksi halde canlı web yeni alanı gönderir, eski fonksiyon `INVALID_ARGUMENT` ile reddeder.
+
+## K023 — Gemini (Vertex) bölgesi ve model
+Tarih: 2026-12-17 / Durum: kabul (spike); üretim bölgesi Faz 06 öncesi yeniden onaylanır
+- 2026-12-17'de `aala-1a8bb` projesinde `europe-west1`'de denenen hiçbir Gemini modeli yoktu (`gemini-3.8/3.5/2.5-flash`, `3.1-flash-lite`: 404). `europe-west3` (Frankfurt) yalnızca `gemini-3.5-flash`'i sundu; `global` uç noktası `3.8-flash` dahil çalıştı.
+- Karar: AI çağrıları `europe-west3` + `gemini-3.5-flash` ile yapılır. Firestore/Functions `europe-west1`'de kalır (K003). Bölge eşleşmesi gerekmez: model çağrısı Firestore üzerinden geçmez, istemci/Functions'tan Vertex'e gider; çıktı onay kartından sonra yazılır. Belçika–Frankfurt gecikme farkı model süresinin (medyan ~4,5 sn) yanında ihmal edilebilir; veri hacmi (kısa metin, birkaç yüz KB ses) nedeniyle bölgeler arası çıkış maliyeti ihmal edilebilir (ayrıca ölçülmedi).
+- `global` uç noktası veri konumu garantisi vermez; üretimde kullanılmaz (K011: aydınlatma metni). Model ve bölge koda gömülmez: `AI_MODEL`, `AI_LOCATION`, `AI_PROJECT` ortam değişkenleri / `config/`; sağlayıcı `AiProvider` arkasında (K002).
+- Model–bölge uygunluğu zamanla değişir; `europe-west1`'de model sunulursa yeniden değerlendirilir (aynı bölgede kalmanın tek getirisi sadelik).
+- Fiyat (2026-12-17 Vertex sayfası): Flash sınıfı 1M girdi/çıktı token'ı tanıtım döneminde 0,75/3,75 $, 2027-01-01'den 1,50/7,50 $ (3.5 Flash için sayfada 1,50 $ girdi görünüyor; doğrulanmadı). Eval koşusu (37 ifade × 2 tur, ~138 bin girdi token'ı) ~0,2–0,3 $.
+- Sınırlar: Claude API ses girdisi almaz; ses doğruluğu için ses alan model (Gemini) şarttır (K002). Çağrı gecikmesi: p50 ~4,5 sn, en yavaş 115 sn görüldü; Faz 06'da kullanıcı bekleme süresi ve zaman aşımı ölçülmeli.

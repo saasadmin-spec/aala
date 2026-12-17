@@ -44,6 +44,18 @@ Dağıtılacak: `createTenant`, `createInvite`, `acceptInvite`, `onMemberWrite` 
    ```
    - İlk dağıtımda API'leri etkinleştirmek için "evet" de. `onMemberWrite` (Firestore tetikleyicisi) ilk seferde **Eventarc izinleri** yüzünden hata verebilir: 2–3 dakika bekleyip aynı komutu tekrarla.
    - Başarıda 4 fonksiyon listelenir. Kontrol: Konsol > **Functions**.
+   - Yerelden de dağıtılabilir: `pnpm install`, `firebase login`, ardından aynı komut (`pnpm exec firebase …` ya da `./node_modules/.bin/firebase …`).
+5. **Servis hesabı rolleri (yeni projede bir kez; yoksa `createTenant` çalışmaz).** Fonksiyonlar varsayılan compute hesabıyla çalışır. Org politikası bu hesaba Editor vermediği için şu rolleri elle ver (`<PROJE_NO>` = Proje ayarları'ndaki proje numarası; `aala-1a8bb` için `1097814557893`):
+   ```bash
+   SA="serviceAccount:<PROJE_NO>-compute@developer.gserviceaccount.com"
+   gcloud projects add-iam-policy-binding aala-1a8bb --member="$SA" --role="roles/datastore.user" --condition=None
+   gcloud projects add-iam-policy-binding aala-1a8bb --member="$SA" --role="roles/firebaseauth.admin" --condition=None
+   ```
+   - `roles/datastore.user`: Firestore yazma (yoksa günlükte `7 PERMISSION_DENIED`).
+   - `roles/firebaseauth.admin`: custom claims (yoksa `FirebaseAuthError: insufficient permission`).
+   - `roles/eventarc.eventReceiver`: `onMemberWrite` tetikleyicisi için (4. adımdaki Eventarc notu).
+   - IAM değişikliği 1–3 dakikada yayılır; hemen denerseniz aynı hata görülebilir.
+6. **Sürüm uyumu:** istemci ile fonksiyon şeması birlikte değişir. Domain/zod şeması ya da callable girdisi değişen her PR'da web (Vercel, `main` birleşimi) ve `firebase deploy --only functions` **birlikte** yapılmalı. Aksi halde canlı web yeni alanı gönderir, eski fonksiyon `INVALID_ARGUMENT` ("Cevaplarda bir sorun var") ile reddeder.
 
 ## 5. Web yapılandırması
 Konsol > ⚙ Proje ayarları > **Genel > Uygulamalarınız**: web uygulaması yoksa ekle (`</>`); `firebaseConfig` değerlerini al.
@@ -79,4 +91,8 @@ Vercel `main` dalını yayınlar. Dev dalındaki kod `main`'e birleşince canlı
 
 ## Sorun giderme
 - **"Couldn't find firebase-functions package in your source code"**: `dist-functions` içinde `node_modules` yok. `firebase.json` `predeploy` artık `pnpm --filter @suru/functions build:deploy` çalıştırır (derler ve `dist-functions` içinde `npm install` yapar). Eski bir kopyada elle: `pnpm --filter @suru/functions build`, ardından `cd dist-functions && npm install --no-audit --no-fund && cd ..`, `firebase.json`'dan `predeploy` satırını kaldırıp `firebase deploy --only functions --project aala-1a8bb`.
+- **Günlükte `createTenant başarısız Error: 7 PERMISSION_DENIED`**: servis hesabında `roles/datastore.user` yok (4. bölüm, adım 5).
+- **Günlükte `FirebaseAuthError: … insufficient permission`**: servis hesabında `roles/firebaseauth.admin` yok (4. bölüm, adım 5).
+- **Onboarding sonunda "Cevaplarda bir sorun var" (`INVALID_ARGUMENT`)**: dağıtılmış fonksiyon web'den eski (4. bölüm, adım 6). Fonksiyonları güncel `main`'den yeniden dağıt.
+- **Dağıtımda "Unhandled error cleaning up build images"**: zararsız. Artifact Registry'de `gcf-artifacts` için temizlik politikası: `firebase functions:artifacts:setpolicy --location europe-west1 --days 1 -f` (`aala-1a8bb`'de zaten tanımlı). Uyarıdaki `gcr/images` bağlantısı artık çalışmaz (Container Registry kapatıldı).
 - **`corepack: command not found`** (Cloud Shell): `npm install -g pnpm@10.28.0` (gerekirse `sudo` ile).

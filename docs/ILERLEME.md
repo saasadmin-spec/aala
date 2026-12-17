@@ -9,8 +9,8 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 00 İskelet | ✅ | Telefonda "ana ekrana ekle" testi ve gerçek Firebase projeleri ürün sahibinde |
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
-| 01 Auth, tenant, onboarding | 🟨 | 01a ✅ (applyOnboarding); 01b ✅ kod+testler (dağıtım bekliyor); 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 ✅ (profil, davet, ekip, işletme değiştirici, logo; E2E 72/72) |
-| Ses eval spike | ⬜ | 02'den sonra; iOS PWA mikrofon testi dahil |
+| 01 Auth, tenant, onboarding | ✅ | Canlıda dağıtıldı ve duman testi geçti (2026-12-17). 01a ✅ (applyOnboarding); 01b ✅; 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 ✅ (profil, davet, ekip, işletme değiştirici, logo; E2E 72/72) |
+| Ses eval spike | 🟨 | Metin eval ✅ (`packages/ai`, `pnpm eval:voice`, K023: 37 ifade×2 tur %100, uydurma set); ses girdisi eval'i, iOS/Android mikrofon sayfası ve gerçek ifade seti bekliyor |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
 | 05 Ana ekran | ⬜ | |
@@ -25,6 +25,31 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-18 — Ses spike: mikrofon test sayfası
+- Yapılan: `/dev/mikrofon` (yalnızca `import.meta.env.DEV` veya `VITE_APP_ENV !== 'prod'` iken yönlendirilir; `dev/devTools.ts`). `MicButton` ile dokun-başlat/bitir, `AnalyserNode` seviye halkası, 30 sn otomatik durdurma, cihaz bilgisi (https, ana ekran uygulaması, MediaRecorder, desteklenen biçimler), kayıt listesi ve "Sonucu kopyala". Kayıt hiçbir yere gönderilmez ve saklanmaz. Yardımcılar `audio/recorder.ts` (saf: `pickMimeType` mp4/aac → webm/opus → ogg, `levelFromTimeDomain`, `formatDuration`, `buildReport`).
+  Öz-eleştiri düzeltmeleri: dinlerken seviye halkası etiketin üstüne biniyordu (`MicButton` aralığı `gap-3` → `gap-8`; Faz 05 ana ekranını da etkiler); bitirme ipucu eklendi (`micTest.stopHint`). Yeni metinler `tr.ts` `micTest.*`.
+- Testler: 10 yeni birim testi (web 112 yeşil); lint, typecheck, check-tokens temiz. Tarayıcı (Playwright Chromium, sahte mikrofon aygıtı bayraklarıyla gerçek `getUserMedia`, headless shell ve tam Chromium): kayıt → bitir → oynat `audio/mp4;codecs=mp4a.40.2`, ~3 sn, hata yok; mobil açık/koyu ve masaüstünde yatay taşma yok. Chromium `mp4` desteklediği için `webm/opus` yolu yalnızca birim testiyle doğrulandı.
+- Açık: gerçek iPhone (Safari + ana ekran PWA) ve Android Chrome denemesi ürün sahibinde. `getUserMedia` https ister; yerel ağ `http://` adresi çalışmaz. Test için dal `main`'e birleşip `aala-weld.vercel.app/dev/mikrofon` açılmalı (veya tünel). Sonuç "Sonucu kopyala" ile paylaşılır. `apps/web/.env.local` hâlâ yok (yerelde sayfa Firebase anahtarı olmadan `auth/invalid-api-key` verir).
+- Sonraki adım: telefon sonuçları; ardından ses girdisi eval'i, puanlayıcı sertleştirme; sonra `/faz 03`.
+
+### 2026-12-17 — Ses eval spike: metin tarafı (K023)
+- Yapılan: `packages/ai` çekirdeği — `tools.ts` (8 araç, zod tek kaynak, `transcript` zorunlu, Gemini işlev bildirimi), `context.ts` (bağlam bloğu, gün adı, `{today±N}` çözümü), `provider.ts` (`AiProvider`), `vertex.ts` (REST, bölge/model dışarıdan), `score.ts` (araç/hayvan/tarih/sayı), `prompts/interpret.tr.md` v0, `pnpm eval:voice` (`tsx`).
+  Set: `ornek-set.json` düzeltildi (`milk_test` → `milk_session`), `uydurma-set.json` eklendi (31 UYDURMA ifade, `TODO(uzman)`). Vertex AI API etkinleştirildi (`aala-1a8bb`). K023: `europe-west3` + `gemini-3.5-flash`.
+- Testler: `packages/ai` 12 birim testi (canlı modelsiz); lint, typecheck, domain 227, web 102, functions 33, fikstür 31 yeşil. Eval (canlı model): 37 ifade × 2 tur, araç 74/74, hayvan 48/48, tarih 50/50, sayı 16/16 (%100). Maliyet ~0,2–0,3 $, gecikme p50 ~4,5 sn (en yavaş 115 sn).
+- Sınırlar: set uydurma ve kolay; ölçüm metinle (ses tanıma hatası yok); puanlayıcı `payload` alanlarını, `transcript`'i ve veteriner sınırını (arınma tarihi/doz üretimi) denetlemiyor; eval ardışık çalışıyor (74 çağrı >10 dk).
+- Açık: puanlayıcıya veteriner sınırı kontrolü ve eşzamanlı çağrı; zor/gürültülü ifadeler ve sesle düzeltme; ses girdisi eval'i (kayıt dosyalarıyla); `apps/web/src/dev/` mikrofon sayfası (webm/opus, mp4/aac) ve iOS Safari PWA testi;
+  ürün sahibi: gerçek sesli ifade kayıtları (yazıya dökülmüş), `europe-west1`'de model olmaması nedeniyle üretim bölgesi onayı (K023), `.mcp.json`/Java/Playwright yerel kurulumları kullanıcı makinesinde.
+- Sonraki adım: mikrofon test sayfası, ardından ses eval'i; sonra `/faz 03`.
+
+### 2026-12-17 — Canlı dağıtım ve duman testi (Faz 01 kapanışı)
+- Yapılan: yerel ortam kuruldu (pnpm corepack ile, `pnpm install`, Temurin JDK 21 `~/.local/jdk-21`, Playwright Chromium); `.mcp.json` ile Firebase MCP; Firebase CLI girişi, `aala-1a8bb` doğrulandı.
+  Functions güncel `main`'den yeniden dağıtıldı (eski şema `INVALID_ARGUMENT` sorunu giderildi). Servis hesabına `roles/datastore.user` ve `roles/firebaseauth.admin` verildi (K022). `docs/DAGITIM.md`: rol adımı, web+functions birlikte dağıtım uyarısı, yeni sorun giderme maddeleri.
+- Canlı duman testi (`aala-weld.vercel.app`) geçti: Google girişi, onboarding (`every_milking`), ana ekran (yer tutucu), profil, logo (Storage'da `tenants/{id}/logo`), Veteriner daveti oluşturma ve ikinci hesapla kabul (Ekip listesinde Veteriner, `onMemberWrite` hatasız).
+- Testler: kural testleri 125/125, E2E 72/72 (yerelde yeniden çalıştırıldı); domain 227, web 102, functions 33, fikstür 31 yeşil; typecheck temiz.
+- Açık: Firebase web API anahtarını `aala-weld.vercel.app` alan adına kısıtla (repo public); canlıdaki test logosu ve ikinci test üyesi temizlenebilir; hata ekranında hangi cevabın reddedildiği gösterilmiyor (öneri); functions emulator'ı Node 26 ile çalışıyor, canlı Node 22 (yerel Node'u 22'ye sabitle); `firebase-functions` paketi eski uyarısı;
+  ürün sahibi: `herd-pilot.ts` gerçek sürü, KVKK aydınlatma metni (`taslak-0`), Vercel Pro, App Check (Faz 04 öncesi), 05a saha testi.
+- Sonraki adım: ses değerlendirme spike'ı (`pnpm eval:voice`, iOS PWA mikrofon testi), ardından `/faz 03`.
 
 ### 2026-12-14 — Sağım seansı modeli (K021)
 - Yapılan: `milking` (`morning|noon|evening|day`) alanı; `packages/domain/src/milk/milking.ts` (`allowedMilkings`, `isValidMilking`, `compareMilkings`); events şeması, doküman, sözlük, `tr.ts` etiketleri. Firestore maliyeti değişmedi.

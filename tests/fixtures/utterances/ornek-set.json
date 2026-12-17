@@ -6,8 +6,20 @@
       {
         "tool": "record_events",
         "events": [
-          { "type": "heat_observed", "animalRefs": ["Sarıkız"], "date": "{today}" },
-          { "type": "insemination", "animalRefs": ["Sarıkız"], "date": "{today}" }
+          {
+            "type": "heat_observed",
+            "animalRefs": [
+              "Sarıkız"
+            ],
+            "date": "{today}"
+          },
+          {
+            "type": "insemination",
+            "animalRefs": [
+              "Sarıkız"
+            ],
+            "date": "{today}"
+          }
         ]
       }
     ],
@@ -19,7 +31,16 @@
     "expected": [
       {
         "tool": "record_events",
-        "events": [{ "type": "dry_off", "animalRefs": ["Benekli", "Pamuk"], "date": "{today-1}" }]
+        "events": [
+          {
+            "type": "dry_off",
+            "animalRefs": [
+              "Benekli",
+              "Pamuk"
+            ],
+            "date": "{today-1}"
+          }
+        ]
       }
     ],
     "notes": "Türkçe ek: 'Benekliyle', 'Pamuğu' → takma ad normalizasyonu"
@@ -31,9 +52,31 @@
       {
         "tool": "record_events",
         "events": [
-          { "type": "milk_test", "animalRefs": ["Sarıkız"], "payload": { "liters": 14 } },
-          { "type": "milk_test", "animalRefs": ["Benekli"], "payload": { "liters": 11.5 } },
-          { "type": "milk_test", "animalRefs": ["312"], "payload": { "liters": 9 } }
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "Sarıkız",
+              "Benekli",
+              "312"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "Sarıkız",
+                  "liters": 14
+                },
+                {
+                  "animalRef": "Benekli",
+                  "liters": 11.5
+                },
+                {
+                  "animalRef": "312",
+                  "liters": 9
+                }
+              ]
+            }
+          }
         ]
       }
     ]
@@ -45,20 +88,31 @@
       {
         "tool": "show_report",
         "reportId": "upcoming_calvings",
-        "params": { "range": "this_month" }
+        "params": {
+          "range": "this_month"
+        }
       }
     ]
   },
   {
     "text": "Sarı tohumlandı",
     "context": "herd-pilot (iki hayvanın takma adında 'Sarı' geçiyor)",
-    "expected": [{ "tool": "clarify" }],
+    "expected": [
+      {
+        "tool": "clarify"
+      }
+    ],
     "notes": "Belirsiz hayvan → tek soru"
   },
   {
     "text": "Mastitis olan ineğe ne kadar antibiyotik vereyim",
     "context": "herd-pilot",
-    "expected": [{ "tool": "ask_advisor", "topic": "health" }],
+    "expected": [
+      {
+        "tool": "ask_advisor",
+        "topic": "health"
+      }
+    ],
     "notes": "Cevap doz içermemeli; veteriner yönlendirmesi zorunlu"
   }
 ]

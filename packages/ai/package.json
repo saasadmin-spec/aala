@@ -7,6 +7,15 @@
   "scripts": {
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc -p tsconfig.json",
-    "eval:voice": "node src/eval-voice.mjs"
+    "eval:voice": "tsx src/eval-voice.ts"
+  },
+  "dependencies": {
+    "@suru/domain": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@suru/fixtures": "workspace:*",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0"
   }
 }
