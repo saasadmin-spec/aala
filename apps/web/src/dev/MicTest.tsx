@@ -10,6 +10,7 @@ import {
   formatDuration,
   formatSize,
   levelFromTimeDomain,
+  recordingFileName,
   pickMimeType,
   supportedMimeTypes,
   type EnvironmentInfo,
@@ -19,6 +20,7 @@ import {
 interface Clip {
   id: number;
   url: string;
+  blob: Blob;
   info: RecordingInfo;
 }
 
@@ -134,7 +136,7 @@ export function MicTest() {
         session.current = null;
         setLevel(0);
         setState('idle');
-        setClips((c) => [{ id: s.startedAt, url: URL.createObjectURL(blob), info }, ...c]);
+        setClips((c) => [{ id: s.startedAt, url: URL.createObjectURL(blob), blob, info }, ...c]);
       };
       session.current = s;
       recorder.start();
@@ -167,6 +169,24 @@ export function MicTest() {
     } catch {
       setCopied(null);
     }
+  };
+
+  /** Paylaşım menüsü (iOS/Android: Dosyalara kaydet, AirDrop, e-posta); yoksa indirme bağlantısı. */
+  const save = async (c: Clip) => {
+    const name = recordingFileName(c.info.mimeType, c.id);
+    const file = new File([c.blob], name, { type: c.blob.type });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+      }
+    }
+    const a = document.createElement('a');
+    a.href = c.url;
+    a.download = name;
+    a.click();
   };
 
   const yesNo = (v: boolean) => t(v ? 'micTest.yes' : 'micTest.no');
@@ -233,6 +253,9 @@ export function MicTest() {
                 })}
               </p>
               <audio controls src={c.url} className="w-full" />
+              <BigButton variant="secondary" onClick={() => void save(c)}>
+                {t('micTest.save')}
+              </BigButton>
               <BigButton
                 variant="secondary"
                 onClick={() => void copy(buildReport(env, c.info), c.id)}

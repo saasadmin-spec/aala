@@ -26,6 +26,11 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-19 — Mikrofon sayfası: kaydı indir/paylaş
+- Yapılan: kayıt kartına "Kaydı indir veya paylaş" düğmesi: `navigator.share({ files })` varsa paylaşım menüsü (iOS/Android: Dosyalara kaydet, AirDrop, e-posta), yoksa `<a download>`. Dosya adı `kayit-YYYYMMDD-HHMMSS.m4a|webm|ogg` (`recorder.ts` `fileExtension`, `recordingFileName`, UTC). Amaç: ürün sahibinin gerçek ifade kayıtlarını eval'e vermesi. Kayıt yalnızca kullanıcı paylaşırsa cihazdan çıkar (KVKK: yalnızca kendi sesi, açık eylem); giriş metni buna göre düzeltildi.
+- Testler: 2 yeni birim test (web 114); lint, typecheck temiz. Tarayıcıda iki yol da denendi (indirme: `kayit-….m4a`; paylaşım taklidiyle dosya adı/türü/boyutu doğru). Gerçek iPhone paylaşım menüsü henüz denenmedi (özellikle ana ekran uygulamasında).
+- Sonraki adım: ürün sahibi 10–20 ifade kaydeder, her dosyanın söylenen metnini yazar (`tests/fixtures/utterances/` biçimi); `--audio` eval'i dosyalardan okuyacak şekilde genişletilir.
+
 ### 2026-12-19 — Ses girdisi eval'i (sentetik ses)
 - Yapılan: `pnpm eval:voice -- --audio`: ifadeler macOS `say` (Türkçe ses Yelda) + `afconvert` ile `audio/mp4` (AAC) üretilip Vertex'e `inlineData` olarak gider (`packages/ai/src/speak.ts`; çıktılar `tests/fixtures/utterances/audio/`, git'e girmez). Raporda transkript sözcük hata oranı (`wordErrorRate`, bilgi amaçlı), `--only <metin>` süzgeci, hata satırlarında "duyulan". 6 yeni birim test (ai 18).
 - Sonuç (gemini-3.5-flash, europe-west3, 37 ifade × 2 tur): araç 72/74 (%97,3), hayvan 48/48, tarih 48/50 (%96), sayı 16/16 (%100). Transkript WER ort. %22 (çoğu "12,5" ↔ "on iki buçuk" gibi rakam/yazı farkı), 40/74 birebir. Girdi 142k, çıktı 5k token (~0,3 $), gecikme p50 4,3 sn, en yavaş 7 sn.
