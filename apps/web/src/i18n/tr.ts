@@ -235,6 +235,9 @@ export const tr = {
   'mic.processing': 'İşleniyor',
   'mic.offline': 'Kaydediliyor, bağlantı gelince işlenecek',
 
+  'devTools.title': 'Geliştirici araçları',
+  'devTools.mic': 'Mikrofon denemesi',
+  'devTools.mic.desc': 'Telefonda kayıt ve cihaz desteğini deneyin.',
   'micTest.title': 'Mikrofon denemesi',
   'micTest.intro':
     'Telefonda kaydı deneyin, sonra sonucu kopyalayıp paylaşın. Kayıt yalnızca bu sayfada kalır, hiçbir yere gönderilmez.',

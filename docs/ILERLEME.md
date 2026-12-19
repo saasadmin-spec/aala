@@ -26,6 +26,12 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-19 — Mikrofon sayfasına Ayarlar'dan erişim
+- Bulgu: iPhone'da (Brave/WebKit, iOS 16.7) `/dev/mikrofon` https üzerinde çalıştı: `audio/mp4;codecs=mp4a.40.2`, 13 sn, 297 KB (~180 kbps; konuşma için fazla → gerçek kayıtta `audioBitsPerSecond` düşük verilecek, TODO). `webm` iOS'ta yok. Ana ekrana eklenen uygulamada sayfaya ulaşılamadı: manifest `start_url: '/'`, rotaya bağlantı yoktu, PWA'da adres çubuğu yok.
+- Yapılan: Ayarlar'ın altına yalnızca `DEV_TOOLS_ENABLED` iken "Geliştirici araçları → Mikrofon denemesi" bağlantısı; mikrofon sayfasında "Ayarlar" geri bağlantısı. `tr.ts` `devTools.*`. Üretimde (`VITE_APP_ENV=prod`) rota ve kayıt kodu pakete girmiyor (build'de `/dev/mikrofon` ve `MediaRecorder` dizgeleri yok; dev build'de var).
+- Testler: lint, typecheck, check-tokens temiz; web 112 yeşil. Yeni birim testi yok (web'de bileşen test altyapısı yok; görünürlük tek `DEV_TOOLS_ENABLED` kapısı, build çıktısıyla doğrulandı). Mikrofon sayfası tarayıcıda yeniden denendi (kayıt, taşma yok, hata yok). Ayarlar ekranının kendisi oturum gerektirdiği için ekran görüntüsü alınmadı; mevcut satır stilini yeniden kullanıyor.
+- Açık: PWA (ana ekran) modunda mikrofon izni ve Android Chrome (`webm/opus`) denemesi ürün sahibinde. Düşük bitrate ayarı, ses girdisi eval'i.
+
 ### 2026-12-18 — Ses spike: mikrofon test sayfası
 - Yapılan: `/dev/mikrofon` (yalnızca `import.meta.env.DEV` veya `VITE_APP_ENV !== 'prod'` iken yönlendirilir; `dev/devTools.ts`). `MicButton` ile dokun-başlat/bitir, `AnalyserNode` seviye halkası, 30 sn otomatik durdurma, cihaz bilgisi (https, ana ekran uygulaması, MediaRecorder, desteklenen biçimler), kayıt listesi ve "Sonucu kopyala". Kayıt hiçbir yere gönderilmez ve saklanmaz. Yardımcılar `audio/recorder.ts` (saf: `pickMimeType` mp4/aac → webm/opus → ogg, `levelFromTimeDomain`, `formatDuration`, `buildReport`).
   Öz-eleştiri düzeltmeleri: dinlerken seviye halkası etiketin üstüne biniyordu (`MicButton` aralığı `gap-3` → `gap-8`; Faz 05 ana ekranını da etkiler); bitirme ipucu eklendi (`micTest.stopHint`). Yeni metinler `tr.ts` `micTest.*`.
