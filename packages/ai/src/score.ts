@@ -98,3 +98,43 @@ export function scoreCase(
 
   return { tool, animals, date, numbers };
 }
+
+/** Karşılaştırma için normalleştirme: Türkçe küçük harf, noktalama yok, boşlukla bölünmüş sözcükler. */
+const words = (t: string): string[] =>
+  t
+    .toLocaleLowerCase('tr')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+
+/**
+ * Sözcük hata oranı (Levenshtein / referans sözcük sayısı). 0 = aynı. Sayılar rakam mı yazı mı
+ * yazıldığına duyarlıdır ("12,5" ≠ "on iki buçuk"): bilgi amaçlıdır, geçti/kaldı ölçütü değildir.
+ */
+export function wordErrorRate(reference: string, hypothesis: string): number {
+  const r = words(reference);
+  const h = words(hypothesis);
+  if (r.length === 0) return h.length === 0 ? 0 : 1;
+  let prev = Array.from({ length: h.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= r.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= h.length; j++) {
+      cur[j] = Math.min(
+        (prev[j] ?? 0) + 1,
+        (cur[j - 1] ?? 0) + 1,
+        (prev[j - 1] ?? 0) + (r[i - 1] === h[j - 1] ? 0 : 1),
+      );
+    }
+    prev = cur;
+  }
+  return (prev[h.length] ?? 0) / r.length;
+}
+
+/** Modelin duyduğu ifade: ilk aracın `transcript` alanı (K011: her araçta zorunlu). */
+export function transcriptOf(calls: ToolCall[]): string | undefined {
+  for (const c of calls) {
+    const t = (c.args as Loose).transcript;
+    if (typeof t === 'string' && t.length > 0) return t;
+  }
+  return undefined;
+}
