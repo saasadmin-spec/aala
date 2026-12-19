@@ -3,12 +3,13 @@
  * doğruluğunu ayrı raporlar (docs/04). Canlı model çağırır (ücretli); birim test değildir.
  *
  * Kullanım: pnpm eval:voice -- [--runs 3] [--model gemini-3.5-flash] [--location europe-west3]
- *           [--project aala-1a8bb] [--limit 10] [--audio] [--only metin] [--strict] [--out sonuc.json]
+ *           [--project aala-1a8bb] [--limit 10] [--audio | --real] [--only metin] [--strict] [--out sonuc.json]
+ *           --real: tests/fixtures/utterances/gercek/gercek.local.json + o klasördeki gerçek kayıtlar (git'e girmez).
  *           --audio: ifadeleri sentetik sesle (macOS `say`, Türkçe ses) modele ses olarak verir.
  * Ortam: AI_MODEL, AI_LOCATION, AI_PROJECT (bayraklar önceliklidir). Kimlik: `gcloud auth print-access-token`.
  */
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildAliasIndex } from '@suru/domain';
@@ -30,11 +31,14 @@ const model = flag('model') ?? process.env.AI_MODEL ?? 'gemini-3.5-flash';
 const only = flag('only');
 const runs = Number(flag('runs') ?? 1);
 const limit = Number(flag('limit') ?? Infinity);
-const audioMode = process.argv.includes('--audio');
+const realMode = process.argv.includes('--real');
+const audioMode = realMode || process.argv.includes('--audio');
 const audioDir = join(here, '../../../tests/fixtures/utterances/audio');
 const THRESHOLD = 0.95; // faz-06 ilk hedef; gerçek setle yeniden belirlenir
 
 interface Utterance {
+  /** Yalnızca --real: `gercek/` klasöründeki kayıt dosyası. */
+  file?: string;
   text: string;
   context: string;
   expected: ExpectedCall[];
@@ -42,12 +46,53 @@ interface Utterance {
 }
 
 const dir = join(here, '../../../tests/fixtures/utterances');
-const all: Utterance[] = readdirSync(dir)
-  .filter((f) => f.endsWith('.json'))
-  .flatMap((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as Utterance[])
-  .filter((u) => u.context.startsWith('herd-pilot'))
+const realDir = join(dir, 'gercek');
+const MIME_BY_EXT: Record<string, string> = {
+  m4a: 'audio/mp4',
+  mp4: 'audio/mp4',
+  webm: 'audio/webm',
+  ogg: 'audio/ogg',
+};
+
+function loadUtterances(): Utterance[] {
+  if (realMode) {
+    const manifest = join(realDir, 'gercek.local.json');
+    if (!existsSync(manifest)) {
+      console.error(
+        `--real: ${manifest} yok. Biçim için tests/fixtures/utterances/README.md "Gerçek kayıtlar" bölümüne bakın.`,
+      );
+      process.exit(2);
+    }
+    const items = JSON.parse(readFileSync(manifest, 'utf8')) as Utterance[];
+    const present = items.filter((u) => u.file && existsSync(join(realDir, u.file)));
+    const missing = items.length - present.length;
+    if (missing > 0)
+      console.warn(`--real: ${missing}/${items.length} kayıt dosyası henüz yok, atlanıyor.`);
+    if (present.length === 0) {
+      console.error('--real: hiç kayıt dosyası bulunamadı.');
+      process.exit(2);
+    }
+    return present.map((u) => ({ ...u, context: u.context ?? 'herd-pilot' }));
+  }
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .flatMap((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as Utterance[])
+    .filter((u) => u.context.startsWith('herd-pilot'));
+}
+
+const all: Utterance[] = loadUtterances()
   .filter((u) => (only === undefined ? true : u.text.includes(only)))
   .slice(0, limit);
+
+function audioFor(u: Utterance): { mimeType: string; dataBase64: string } {
+  if (realMode && u.file) {
+    const ext = (u.file.split('.').pop() ?? '').toLowerCase();
+    const mimeType = MIME_BY_EXT[ext];
+    if (!mimeType) throw new Error(`--real: bilinmeyen uzantı: ${u.file}`);
+    return { mimeType, dataBase64: readFileSync(join(realDir, u.file)).toString('base64') };
+  }
+  return synthesize(u.text, audioDir);
+}
 
 const today = HERD_PILOT_TODAY;
 const idx = buildAliasIndex(herdPilotAnimals.map((a) => ({ ...a, active: true })));
@@ -81,7 +126,7 @@ const latencies: number[] = [];
 const wers: number[] = [];
 
 console.log(
-  `eval:voice — model=${model} bölge=${location} proje=${project} ifade=${all.length} tur=${runs} girdi=${audioMode ? 'ses (sentetik)' : 'metin'}`,
+  `eval:voice — model=${model} bölge=${location} proje=${project} ifade=${all.length} tur=${runs} girdi=${realMode ? 'ses (gerçek kayıt)' : audioMode ? 'ses (sentetik)' : 'metin'}`,
 );
 
 for (const u of all) {
@@ -92,7 +137,7 @@ for (const u of all) {
     let heard: string | undefined;
     try {
       const res = await provider.interpret({
-        ...(audioMode ? { audio: synthesize(u.text, audioDir) } : { text: u.text }),
+        ...(audioMode ? { audio: audioFor(u) } : { text: u.text }),
         context: { today, animals },
       });
       heard = transcriptOf(res.toolCalls);
@@ -117,7 +162,7 @@ for (const u of all) {
     const bad = dims.filter((d) => score[d] === false);
     if (bad.length > 0)
       failures.push(
-        `✗ [${bad.join(',')}] "${u.text}" (tur ${r + 1})${audioMode ? `\n    duyulan:  ${heard ?? '(transcript yok)'}` : ''}\n    beklenen: ${JSON.stringify(expected)}\n    gelen:    ${got}`,
+        `✗ [${bad.join(',')}] "${u.text}"${u.file ? ` (${u.file})` : ''} (tur ${r + 1})${audioMode ? `\n    duyulan:  ${heard ?? '(transcript yok)'}` : ''}\n    beklenen: ${JSON.stringify(expected)}\n    gelen:    ${got}`,
       );
   }
 }
@@ -151,7 +196,7 @@ if (out)
   writeFileSync(
     out,
     JSON.stringify(
-      { model, location, runs, audioMode, tally, wers, inTok, outTok, failures },
+      { model, location, runs, audioMode, realMode, tally, wers, inTok, outTok, failures },
       null,
       2,
     ),

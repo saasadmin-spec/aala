@@ -14,3 +14,4 @@ dist-functions
 
 # sentetik eval sesleri (yeniden üretilir)
 tests/fixtures/utterances/audio/
+tests/fixtures/utterances/gercek/

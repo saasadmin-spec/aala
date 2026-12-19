@@ -26,6 +26,12 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-19 — Eval: gerçek kayıt modu (`--real`)
+- Yapılan: `pnpm eval:voice -- --real` `tests/fixtures/utterances/gercek/` altındaki gerçek kayıtları (`gercek.local.json` + `.m4a/.webm/.ogg`) modele ses olarak verir; eksik dosyalar uyarıyla atlanır (kademeli kayıt). Klasör `.gitignore`'da (repo herkese açık, ses kişisel veri). README'ye biçim ve 16 okunacak cümle (12 normal + 4 gürültülü tekrar) yazıldı; beklenen çağrılar `herd-pilot` fikstür adlarıyla.
+- Testler: yükleyici geçici bir kayıtla uçtan uca denendi (geçici dosya silindi); ai 18 yeşil, lint, typecheck temiz.
+- Not: `calving`/`abortion` beklenenleri `TODO(uzman)` ile terim doğrulaması bekliyor.
+- Sonraki adım: ürün sahibi 16 cümleyi okuyup `gercek/` içine koyar; `--real --runs 2` ve `--audio` sonuçları karşılaştırılır.
+
 ### 2026-12-19 — Mikrofon sayfası: kaydı indir/paylaş
 - Yapılan: kayıt kartına "Kaydı indir veya paylaş" düğmesi: `navigator.share({ files })` varsa paylaşım menüsü (iOS/Android: Dosyalara kaydet, AirDrop, e-posta), yoksa `<a download>`. Dosya adı `kayit-YYYYMMDD-HHMMSS.m4a|webm|ogg` (`recorder.ts` `fileExtension`, `recordingFileName`, UTC). Amaç: ürün sahibinin gerçek ifade kayıtlarını eval'e vermesi. Kayıt yalnızca kullanıcı paylaşırsa cihazdan çıkar (KVKK: yalnızca kendi sesi, açık eylem); giriş metni buna göre düzeltildi.
 - Testler: 2 yeni birim test (web 114); lint, typecheck temiz. Tarayıcıda iki yol da denendi (indirme: `kayit-….m4a`; paylaşım taklidiyle dosya adı/türü/boyutu doğru). Gerçek iPhone paylaşım menüsü henüz denenmedi (özellikle ana ekran uygulamasında).
