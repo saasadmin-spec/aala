@@ -10,7 +10,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 05a Tasarım sistemi | 🟨 | Kod bitti; ürün sahibi saha testi (güneş, eldiven) bekliyor |
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
 | 01 Auth, tenant, onboarding | ✅ | Canlıda dağıtıldı ve duman testi geçti (2026-12-17). 01a ✅ (applyOnboarding); 01b ✅; 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 ✅ (profil, davet, ekip, işletme değiştirici, logo; E2E 72/72) |
-| Ses eval spike | 🟨 | Metin eval ✅ (`packages/ai`, `pnpm eval:voice`, K023: 37 ifade×2 tur %100, uydurma set); ses girdisi eval'i, iOS/Android mikrofon sayfası ve gerçek ifade seti bekliyor |
+| Ses eval spike | 🟨 | Metin eval ✅ (K023: 37 ifade×2 tur %100, uydurma set). Sentetik-ses eval ✅ (araç %97,3 / hayvan %100 / tarih %96 / sayı %100). iOS Safari+PWA mikrofon ✅. Bekleyen: gerçek konuşma kayıtları ve gerçek ifade seti, Android Chrome |
 | 03 Kural motoru | ⬜ | |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
 | 05 Ana ekran | ⬜ | |
@@ -25,6 +25,14 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-19 — Ses girdisi eval'i (sentetik ses)
+- Yapılan: `pnpm eval:voice -- --audio`: ifadeler macOS `say` (Türkçe ses Yelda) + `afconvert` ile `audio/mp4` (AAC) üretilip Vertex'e `inlineData` olarak gider (`packages/ai/src/speak.ts`; çıktılar `tests/fixtures/utterances/audio/`, git'e girmez). Raporda transkript sözcük hata oranı (`wordErrorRate`, bilgi amaçlı), `--only <metin>` süzgeci, hata satırlarında "duyulan". 6 yeni birim test (ai 18).
+- Sonuç (gemini-3.5-flash, europe-west3, 37 ifade × 2 tur): araç 72/74 (%97,3), hayvan 48/48, tarih 48/50 (%96), sayı 16/16 (%100). Transkript WER ort. %22 (çoğu "12,5" ↔ "on iki buçuk" gibi rakam/yazı farkı), 40/74 birebir. Girdi 142k, çıktı 5k token (~0,3 $), gecikme p50 4,3 sn, en yavaş 7 sn.
+- Hata: "Boncuk üç gün önce yavru attı" (beklenen `abortion`) iki turda da "yavruladı" duyuldu → `calving`. Metin girdisiyle doğruydu. Sentetik sesin mi modelin mi hatası olduğu ayrılamıyor; güvenlik açısından önemli (düşük ↔ doğum karışıyor): onay kartında duyulan transkript gösterilmeli, bu olay tipi için gerçek kayıtla ayrıca sınanmalı.
+- Sınırlar: ses temiz, şivesiz, gürültüsüz → gerçek ahır kaydı için üst alt sınır; ifade seti uydurma; puanlayıcı yine veteriner sınırını (arınma/doz) denetlemiyor.
+- Açık: gerçek konuşma kayıtları (mikrofon sayfasına "kaydı indir" düğmesi), gürültülü/şiveli kayıtlarla eval, `abortion`/`calving` ayrımı için ek ifadeler, puanlayıcıya veteriner sınırı kontrolü, eşzamanlı çağrı, düşük bitrate + IndexedDB kuyruğu (Faz 06), Android Chrome denemesi.
+- Sonraki adım: ürün sahibinin gerçek ifade kayıtları; sonra `/faz 03`.
 
 ### 2026-12-19 — Mikrofon sayfasına Ayarlar'dan erişim
 - Bulgu: iPhone'da (Brave/WebKit, iOS 16.7) `/dev/mikrofon` https üzerinde çalıştı: `audio/mp4;codecs=mp4a.40.2`, 13 sn, 297 KB (~180 kbps; konuşma için fazla → gerçek kayıtta `audioBitsPerSecond` düşük verilecek, TODO). `webm` iOS'ta yok. Ana ekrana eklenen uygulamada sayfaya ulaşılamadı: manifest `start_url: '/'`, rotaya bağlantı yoktu, PWA'da adres çubuğu yok.
