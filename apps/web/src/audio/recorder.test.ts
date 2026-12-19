@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildReport,
+  fileExtension,
   formatDuration,
   formatSize,
   levelFromTimeDomain,
   pickMimeType,
+  recordingFileName,
   supportedMimeTypes,
   type EnvironmentInfo,
 } from './recorder';
@@ -81,5 +83,19 @@ describe('buildReport', () => {
 
   it('desteklenen biçim yoksa açıkça yazar', () => {
     expect(buildReport({ ...env, supported: [] }, null)).toContain('hiçbiri');
+  });
+});
+
+describe('fileExtension / recordingFileName', () => {
+  it('mime türünden uzantı seçer (codecs eki yok sayılır)', () => {
+    expect(fileExtension('audio/mp4;codecs=mp4a.40.2')).toBe('m4a');
+    expect(fileExtension('audio/webm;codecs=opus')).toBe('webm');
+    expect(fileExtension('audio/ogg')).toBe('ogg');
+    expect(fileExtension('')).toBe('bin');
+  });
+  it('dosya adı zaman damgası ve uzantı içerir', () => {
+    expect(recordingFileName('audio/mp4', Date.UTC(2026, 11, 19, 18, 0, 1, 500))).toBe(
+      'kayit-20261219-180001.m4a',
+    );
   });
 });

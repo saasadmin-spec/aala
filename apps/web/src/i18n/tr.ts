@@ -240,7 +240,7 @@ export const tr = {
   'devTools.mic.desc': 'Telefonda kayıt ve cihaz desteğini deneyin.',
   'micTest.title': 'Mikrofon denemesi',
   'micTest.intro':
-    'Telefonda kaydı deneyin, sonra sonucu kopyalayıp paylaşın. Kayıt yalnızca bu sayfada kalır, hiçbir yere gönderilmez.',
+    'Telefonda kaydı deneyin, sonra sonucu kopyalayın. Kayıt siz paylaşmadıkça bu sayfada kalır, hiçbir yere gönderilmez.',
   'micTest.stopHint': 'Bitirmek için mikrofona tekrar dokunun.',
   'micTest.env.title': 'Cihaz',
   'micTest.env.secure': 'Güvenli bağlantı (https)',
@@ -258,6 +258,7 @@ export const tr = {
   'micTest.recordings': 'Denemeler',
   'micTest.empty': 'Henüz kayıt yok. Mikrofona dokunup konuşun.',
   'micTest.clip': '{type}, {duration}, {size}',
+  'micTest.save': 'Kaydı indir veya paylaş',
   'micTest.copy': 'Sonucu kopyala',
   'micTest.copyEnv': 'Cihaz bilgisini kopyala',
   'micTest.copied': 'Kopyalandı',

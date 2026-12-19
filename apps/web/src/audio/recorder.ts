@@ -75,3 +75,22 @@ export function buildReport(env: EnvironmentInfo, rec: RecordingInfo | null): st
   }
   return lines.join('\n');
 }
+
+/** Dosya uzantısı: iOS `audio/mp4` → m4a, Android `audio/webm` → webm, `audio/ogg` → ogg. */
+export function fileExtension(mimeType: string): string {
+  const base = (mimeType.split(';')[0] ?? '').trim().toLowerCase();
+  if (base === 'audio/mp4' || base === 'audio/aac' || base === 'audio/x-m4a') return 'm4a';
+  if (base === 'audio/webm') return 'webm';
+  if (base === 'audio/ogg') return 'ogg';
+  return 'bin';
+}
+
+/** `kayit-20261219-180001.m4a` (UTC; yalnızca dosya adı, iş verisi değildir). */
+export function recordingFileName(mimeType: string, startedAtMs: number): string {
+  const stamp = new Date(startedAtMs)
+    .toISOString()
+    .replace(/\.\d+Z$/, '')
+    .replace(/[-:]/g, '')
+    .replace('T', '-');
+  return `kayit-${stamp}.${fileExtension(mimeType)}`;
+}
