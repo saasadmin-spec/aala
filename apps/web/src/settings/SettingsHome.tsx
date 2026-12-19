@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { can } from '@suru/domain';
 import { useAuth } from '../auth';
 import { BigButton } from '../components/BigButton';
+import { DEV_TOOLS_ENABLED } from '../dev/devTools';
 import { t } from '../i18n/t';
 
 /** Ayarlar listesi. Satırlar rolüne göre görünür (docs/02 yetki tablosu). */
@@ -32,6 +33,15 @@ export function SettingsHome() {
           </li>
         )}
       </ul>
+      {DEV_TOOLS_ENABLED && (
+        <section className="flex flex-col gap-3">
+          <h2 className="t-title text-steel-text">{t('devTools.title')}</h2>
+          <Link to="/dev/mikrofon" className="block min-h-primary rounded-row bg-surface p-4">
+            <span className="t-title block">{t('devTools.mic')}</span>
+            <span className="t-meta block text-steel-text">{t('devTools.mic.desc')}</span>
+          </Link>
+        </section>
+      )}
       <BigButton variant="secondary" onClick={() => void signOut()}>
         {t('auth.signOut')}
       </BigButton>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { BigButton } from '../components/BigButton';
 import { MicButton, type MicState } from '../components/MicButton';
 import { t } from '../i18n/t';
@@ -182,6 +183,9 @@ export function MicTest() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-8 p-gutter">
       <header className="flex flex-col gap-2">
+        <Link to="/ayarlar" className="t-title min-h-touch underline">
+          {t('settings.back')}
+        </Link>
         <h1 className="t-display">{t('micTest.title')}</h1>
         <p className="t-body text-steel-text">{t('micTest.intro')}</p>
       </header>
