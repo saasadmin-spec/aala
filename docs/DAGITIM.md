@@ -65,13 +65,21 @@ Vercel > Project > **Settings > Environment Variables** (Production ve Preview):
 | Ad | Değer |
 |---|---|
 | `VITE_FIREBASE_API_KEY` | `apiKey` |
-| `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` (`aala-1a8bb.firebaseapp.com`) |
+| `VITE_FIREBASE_AUTH_DOMAIN` | Production: uygulamanın kendi alan adı (`aala-weld.vercel.app`); aşağıdaki nota bakın |
 | `VITE_FIREBASE_PROJECT_ID` | `aala-1a8bb` |
 | `VITE_FIREBASE_STORAGE_BUCKET` | 2. adımdaki kova adı |
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
 | `VITE_FIREBASE_APP_ID` | `appId` |
 | `VITE_APP_ENV` | `dev` |
 | `VITE_USE_EMULATORS` | `false` (**`true` bırakılırsa canlı uygulama emulator'a bağlanır ve çalışmaz**) |
+
+**Giriş alan adı (iPhone için gerekli).** Safari üçüncü taraf depolamayı engellediği için giriş yardımcıları uygulamayla aynı adresten sunulur: `vercel.json` `/__/*` isteklerini `aala-1a8bb.firebaseapp.com`'a vekiller. Sıra önemlidir:
+1. Vekil canlıda olsun (`https://aala-weld.vercel.app/__/auth/handler` boş bir Firebase sayfası vermeli, uygulamayı değil).
+2. Google Cloud Console > APIs & Services > Credentials > "Web client (auto created by Google Service)" > **Authorized redirect URIs**: `https://aala-weld.vercel.app/__/auth/handler` ekle (eskisini silme).
+3. Firebase > Authentication > Settings > Authorized domains: `aala-weld.vercel.app` var mı bak.
+4. Vercel'de Production için `VITE_FIREBASE_AUTH_DOMAIN=aala-weld.vercel.app` yap ve **yeniden dağıt**. 2. adım yapılmadan yapılırsa Google girişi her cihazda `redirect_uri_mismatch` ile bozulur.
+
+Kaynak: Firebase "redirect best practices", seçenek 3. Alan adı değişirse 2–4 tekrarlanır.
 
 Bu değişkenler derleme anında gömülür: değiştirince **yeniden dağıtım** gerekir. `VITE_APP_CHECK_SITE_KEY` şimdilik gerekmez (App Check Faz 04 öncesi).
 
