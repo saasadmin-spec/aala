@@ -8,6 +8,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
+      // `/__/` Firebase giriş yardımcılarıdır (vercel.json vekili); service worker index.html vermemeli.
+      workbox: { navigateFallbackDenylist: [/^\/__\//] },
       manifest: {
         name: 'Sürü Asistanı',
         short_name: 'Sürü',

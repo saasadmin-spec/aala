@@ -6,6 +6,10 @@
   "outputDirectory": "apps/web/dist",
   "rewrites": [
     {
+      "source": "/__/:path*",
+      "destination": "https://aala-1a8bb.firebaseapp.com/__/:path*"
+    },
+    {
       "source": "/((?!assets/|sw\\.js|registerSW\\.js|workbox-.*\\.js|manifest\\.webmanifest|icon.*\\.(?:png|svg)).*)",
       "destination": "/index.html"
     }
