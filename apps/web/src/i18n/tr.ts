@@ -3,6 +3,7 @@ export const tr = {
   'app.name': 'Sürü Asistanı',
   'app.tagline': 'Konuşarak veya fotoğraf çekerek kayıt girin.',
   'shell.desktop.nav.today': 'Bugün',
+  'shell.desktop.placeholder': 'Özet grafikler ve raporlar burada görünecek.',
   'auth.error.popupBlocked': 'Giriş penceresi engellendi. Tarayıcıda açılır pencereye izin verin.',
   'auth.error.network': 'Bağlantı yok. İnternete bağlanınca tekrar deneyin.',
   'auth.error.invalidEmail': 'E-posta adresi geçersiz görünüyor.',

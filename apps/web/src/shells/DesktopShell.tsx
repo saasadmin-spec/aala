@@ -1,18 +1,37 @@
-import { Outlet } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { t } from '../i18n/t';
 import { TenantSwitcher } from '../tenants/TenantSwitcher';
+import { SCREENS } from './AllScreens';
 
+const LINKS = [{ to: '/', key: 'shell.desktop.nav.today' as const }, ...SCREENS];
+
+/** Masaüstü: sol menü + içerik. */
 export function DesktopShell() {
   return (
     <div className="flex h-full">
-      <nav className="w-56 p-4">
-        <h1>{t('app.name')}</h1>
+      <nav
+        aria-label={t('today.allScreens')}
+        className="flex w-56 shrink-0 flex-col gap-3 overflow-y-auto border-r border-line p-4"
+      >
+        <p className="t-title">{t('app.name')}</p>
         <TenantSwitcher />
-        <ul>
-          <li>{t('shell.desktop.nav.today')}</li>
+        <ul className="flex flex-col gap-1">
+          {LINKS.map((l) => (
+            <li key={l.to}>
+              <NavLink
+                to={l.to}
+                end
+                className={({ isActive }) =>
+                  `t-body flex min-h-touch items-center rounded-row px-3 ${isActive ? 'bg-surface font-bold' : ''}`
+                }
+              >
+                {t(l.key)}
+              </NavLink>
+            </li>
+          ))}
         </ul>
       </nav>
-      <main className="flex-1 p-8">
+      <main className="min-w-0 flex-1 overflow-y-auto">
         <Outlet />
       </main>
     </div>
