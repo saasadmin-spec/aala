@@ -43,7 +43,7 @@ Dağıtılacak: `createTenant`, `createInvite`, `acceptInvite`, `onMemberWrite` 
    firebase deploy --only functions --project aala-1a8bb
    ```
    - İlk dağıtımda API'leri etkinleştirmek için "evet" de. `onMemberWrite` (Firestore tetikleyicisi) ilk seferde **Eventarc izinleri** yüzünden hata verebilir: 2–3 dakika bekleyip aynı komutu tekrarla.
-   - Başarıda 4 fonksiyon listelenir. Kontrol: Konsol > **Functions**.
+   - Başarıda 5 fonksiyon listelenir. Kontrol: Konsol > **Functions**.
    - Yerelden de dağıtılabilir: `pnpm install`, `firebase login`, ardından aynı komut (`pnpm exec firebase …` ya da `./node_modules/.bin/firebase …`).
 5. **Servis hesabı rolleri (yeni projede bir kez; yoksa `createTenant` çalışmaz).** Fonksiyonlar varsayılan compute hesabıyla çalışır. Org politikası bu hesaba Editor vermediği için şu rolleri elle ver (`<PROJE_NO>` = Proje ayarları'ndaki proje numarası; `aala-1a8bb` için `1097814557893`):
    ```bash
@@ -54,6 +54,7 @@ Dağıtılacak: `createTenant`, `createInvite`, `acceptInvite`, `onMemberWrite` 
    - `roles/datastore.user`: Firestore yazma (yoksa günlükte `7 PERMISSION_DENIED`).
    - `roles/firebaseauth.admin`: custom claims (yoksa `FirebaseAuthError: insufficient permission`).
    - `roles/eventarc.eventReceiver`: `onMemberWrite` tetikleyicisi için (4. adımdaki Eventarc notu).
+   - `roles/aiplatform.user`: sesli giriş (`interpretVoice`, Faz 06). Vertex AI API açık olmalı.
    - IAM değişikliği 1–3 dakikada yayılır; hemen denerseniz aynı hata görülebilir.
 6. **Sürüm uyumu:** istemci ile fonksiyon şeması birlikte değişir. Domain/zod şeması ya da callable girdisi değişen her PR'da web (Vercel, `main` birleşimi) ve `firebase deploy --only functions` **birlikte** yapılmalı. Kural veya indeks değiştiyse `--only functions,firestore:rules,firestore:indexes`. Aksi halde canlı web yeni alanı gönderir, eski fonksiyon `INVALID_ARGUMENT` ("Cevaplarda bir sorun var") ile reddeder.
 

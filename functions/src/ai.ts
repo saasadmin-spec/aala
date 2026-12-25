@@ -3,6 +3,7 @@ import type { AiProvider } from '@suru/ai';
 import { applicationDefault } from 'firebase-admin/app';
 import aiConfig from '../../config/ai.json';
 import systemPrompt from '../../packages/ai/prompts/interpret.tr.md';
+import followUpPrompt from '../../packages/ai/prompts/interpret-followup.tr.md';
 import { emulatorProvider } from './fakeAi';
 
 export const dailyLimit = aiConfig.dailyLimitPerTenant;
@@ -16,6 +17,7 @@ export function aiProvider(): AiProvider {
     model: aiConfig.model,
     timeoutMs: aiConfig.timeoutMs,
     systemPrompt,
+    followUpPrompt,
     getToken: async () => (await credential.getAccessToken()).access_token,
   });
 }

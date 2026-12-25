@@ -8,6 +8,8 @@ export interface VertexConfig {
   location: string;
   model: string;
   systemPrompt: string;
+  /** Yalnızca ekran notu olan isteklerde sistem talimatına eklenir. */
+  followUpPrompt?: string;
   /** OAuth erişim belirteci. Eval'de `gcloud auth print-access-token`; üretimde sunucu kimliği. */
   getToken: () => Promise<string>;
   temperature?: number;
@@ -46,7 +48,14 @@ export class VertexProvider implements AiProvider {
     });
 
     const body = {
-      systemInstruction: { parts: [{ text: this.cfg.systemPrompt }] },
+      systemInstruction: {
+        parts: [
+          { text: this.cfg.systemPrompt },
+          ...(input.context.notes?.length && this.cfg.followUpPrompt
+            ? [{ text: this.cfg.followUpPrompt }]
+            : []),
+        ],
+      },
       contents: [{ role: 'user', parts }],
       tools: [{ functionDeclarations: functionDeclarations() }],
       toolConfig: { functionCallingConfig: { mode: 'ANY' } },
