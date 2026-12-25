@@ -7,7 +7,15 @@ const pending = idbStore<{ id: string; image: Blob }>('suru-upload', 'uploads');
 
 export const photoUrl = (path: string) => getDownloadURL(ref(getStorageInstance(), path));
 
-export async function flushUploads(): Promise<void> {
+let running: Promise<void> | undefined;
+
+/** Aynı anda tek yükleme turu: aynı dosya iki kez gönderilmez. */
+export function flushUploads(): Promise<void> {
+  running ??= flush().finally(() => (running = undefined));
+  return running;
+}
+
+async function flush(): Promise<void> {
   for (const item of await pending.all()) {
     if (!navigator.onLine) return;
     try {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { withDate } from '../actions';
 import { PhotoRequestSchema } from '../api';
 import { toPhotoAction } from './actions';
+import { scorePhoto } from './score';
 import { PHOTO_KINDS, PHOTO_TOOLS, photoDeclarations, type PhotoCall } from './tools';
 
 const animals = [{ id: 'a1', tag: '0001', name: 'Sarıkız' }];
@@ -78,5 +79,15 @@ describe('PhotoRequestSchema', () => {
       PhotoRequestSchema.safeParse({ ...base, image: { mimeType: 'image/png', dataBase64: 'A' } })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('scorePhoto', () => {
+  const call: PhotoCall = { tool: 'read_ear_tag', args: { earTag: 'TR 340000000001' } };
+  it('küpeyi biçimden bağımsız karşılaştırır; yanlış araç sıfır alan', () => {
+    const expected = { earTag: 'TR340000000001' };
+    expect(scorePhoto(call, 'read_ear_tag', expected)).toMatchObject({ tool: true, matched: 1 });
+    expect(scorePhoto(call, 'read_invoice', expected)).toMatchObject({ tool: false, matched: 0 });
+    expect(scorePhoto(undefined, 'read_ear_tag', expected).matched).toBe(0);
   });
 });

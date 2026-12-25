@@ -56,7 +56,7 @@ Dağıtılacak: `createTenant`, `createInvite`, `acceptInvite`, `onMemberWrite` 
    - `roles/eventarc.eventReceiver`: `onMemberWrite` tetikleyicisi için (4. adımdaki Eventarc notu).
    - `roles/aiplatform.user`: sesli giriş (`interpretVoice`, Faz 06). Vertex AI API açık olmalı.
    - IAM değişikliği 1–3 dakikada yayılır; hemen denerseniz aynı hata görülebilir.
-6. **Sürüm uyumu:** istemci ile fonksiyon şeması birlikte değişir. Domain/zod şeması ya da callable girdisi değişen her PR'da web (Vercel, `main` birleşimi) ve `firebase deploy --only functions` **birlikte** yapılmalı. Kural veya indeks değiştiyse `--only functions,firestore:rules,firestore:indexes`. Aksi halde canlı web yeni alanı gönderir, eski fonksiyon `INVALID_ARGUMENT` ("Cevaplarda bir sorun var") ile reddeder.
+6. **Sürüm uyumu:** istemci ile fonksiyon şeması birlikte değişir. Domain/zod şeması ya da callable girdisi değişen her PR'da web (Vercel, `main` birleşimi) ve `firebase deploy --only functions` **birlikte** yapılmalı. Kural veya indeks değiştiyse `--only functions,firestore:rules,firestore:indexes`. `storage.rules` değiştiyse listeye `storage` eklenir (Faz 07). Aksi halde canlı web yeni alanı gönderir, eski fonksiyon `INVALID_ARGUMENT` ("Cevaplarda bir sorun var") ile reddeder.
 
 ## 5. Web yapılandırması
 Konsol > ⚙ Proje ayarları > **Genel > Uygulamalarınız**: web uygulaması yoksa ekle (`</>`); `firebaseConfig` değerlerini al.

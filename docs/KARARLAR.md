@@ -192,3 +192,12 @@ Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
 - **Çözüm:** `permission-denied` gelince `commitMarker` ile seçilen olay dokümanı sunucudan okunur: yeni olay varsa ya da iptal alanları bizimkiyse başarı; değilse ilk hata. Bağlantı yoksa 1→30 sn aralıkla yeniden denenir, uyarı gösterilmez.
 - **Kurallar gevşetilmedi:** kopyayı reddetmeleri `stats` artışlarının iki kez uygulanmasını önler. Olaysız batch'ler (erteleme vb.) iki kez uygulanır; `version` dışında aynı sonucu verir.
 - **Sınır:** uygulama onaydan önce kapanırsa kopyanın reddi (gerçek retler gibi) kimseye gösterilmez.
+
+## K029 — Fotoğraf girişi (Faz 07)
+Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
+- **Ayrı yol:** `interpretPhoto` callable, ayrı araç şemaları ve talimat (`prompts/photo.tr.md`); ses araçları ve talimatı değişmedi. Günlük sınır tenant başına 100 fotoğraf (`usage.photoCalls`).
+- **Sağlık fotoğrafında teşhis yapısal olarak yok:** `health_photo` aracının hiçbir alanı yoktur; fazladan dönen alan atılır. Fotoğraf yalnızca onaylanan yeni `note` kaydına eklenir (`events.photos`). Var olan kayda sonradan ekleme yok (kural yalnızca iptal alanlarını değiştirir).
+- **Küpe:** model yalnızca okur; biçim ve yineleme denetimi kodda (`checkEarTag`, `toBulkAnimals`). Özet son 4 haneyi tuttuğu için eşleşen hayvanların dokümanı okunur.
+- **Toplu kurulum:** doğum tarihi uydurulmaz. Sağmal/kuru → `priorLactations: 1` (en az bir; gerçek sayı bilinmiyor, KPI'larda dikkat), kuru → yeni `priorDry` alanı. Buzağıda doğum tarihi zorunlu.
+- **Fatura ve plaka:** yalnızca `drafts/{id}` (fatura owner/manager). `transactions`/`equipment` Faz 12/11'de.
+- **Saklama:** yalnızca sağlık fotoğrafı Storage'a gider (≤ 500 KB). Toplu kurulum ve çevrimdışı fotoğraflar onaylanana ya da silinene kadar telefonda (IndexedDB) durur. İz `rawInputs`'ta (`kind: photo`, 90 gün).

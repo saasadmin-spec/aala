@@ -61,6 +61,9 @@ Yeni bir alan terimi gerektiğinde önce buraya bakın; yoksa ekleyin ve aynı P
 | Gelir / gider | `transaction` (`income` / `expense`) | |
 | Ham girdi (ses/foto) | `rawInput` | |
 | Onay kartı | `confirmationCard` | |
+| Taslak (fatura, ekipman plakası) | `draft` | `drafts/{id}`; muhasebe/ekipman modülüne kadar saklanır |
+| Olay fotoğrafı | `photos` | olaya eklenen Storage yolu |
+| Toplu kurulum | `bulkSetup` | küpe fotoğraflarından hayvan ekleme |
 | İlk kurulum | `onboarding` | |
 | Kurulum kartı | `setupCard` | `setup.*` görevleri |
 | Üretim yönü: süt / besi | `production: dairy / beef` | |

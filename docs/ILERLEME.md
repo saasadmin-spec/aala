@@ -15,7 +15,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 04 Veri katmanı | ✅ | K025; emülatörde çevrimdışı birleşme ve günlük bütçe testi (80 okuma / 42 yazma). Dağıtıldı (2026-12-25) |
 | 05 Ana ekran | 🟨 | Kod bitti, E2E 83/83 (K026); ürün sahibinin canlıda ve sahada denemesi bekliyor |
 | 06 Ses girişi | ✅ | Kod bitti, E2E 88/88 (K027); canlıda (PR 16) ve ürün sahibinin ilk denemesi başarılı. Telefonda uçak modu denemesi geçti; sahada kullanım geri bildirimi beklenecek |
-| 07 Fotoğraf girişi | ⬜ | |
+| 07 Fotoğraf girişi | 🟨 | Kod bitti, E2E 94/94 (K029). Bekleyen: dağıtım (functions, firestore ve storage kuralları), gerçek fotoğraflarla `eval:photo`, 20 hayvan / 10 dk saha testi |
 | 08 Sağım modu | ⬜ | |
 | 09 Bildirimler | ⬜ | |
 | 10 Raporlar ve KPI | ⬜ | |
@@ -25,6 +25,15 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-26 — Faz 07 fotoğraf girişi (K029)
+- Yapılan: kamera düğmesi, istemcide küçültme, küpe / fatura / plaka / sağlık / defter akışları (hepsi onaydan geçer), toplu kurulum ekranı, fotoğraf kuyruğu.
+- Testler: birim, kurallar 152 (Firestore + Storage), E2E 94/94 (taklit model; `docs/screenshots/07/`).
+- Canlı model: fotoğraf araç şemaları kabul edildi (3 deneme çağrısı, uygulama ekran görüntüsüyle; 5–9 sn, ~1,5–2,2 bin girdi token). **Gerçek fotoğrafla doğruluk ölçülmedi.** Ses metin eval'i tekrar %100 (37/37).
+- Firestore: toplu kurulumda hayvan başına ~3–4 yazma; kurulum günü 80 yazma hedefi aşılabilir (bir kerelik).
+- Öz-eleştiri: toplu onay listesinde satırlar uzun (20 hayvanda çok kaydırma); 10 dk ölçütü sahada zorlanırsa satır sıkılaştırılmalı. "Küpeyi çek" düğmesi ekranın üstünde; tek elle kullanımda alta alınabilir.
+- Eksik: iOS/Android'de kamera denenmedi; KVKK metnine fotoğrafların yurt dışında işlenmesi eklenmeli (K011).
+- Sonraki adım: gerçek küpe/fatura/defter fotoğrafları, dağıtım, telefonda deneme.
 
 ### 2026-12-26 — Yanlış "kaydedilemedi" uyarısı (K028)
 - Faz 06 notundaki bilinen risk giderildi: onayı kaybolan batch'in kopyası reddedilince sunucudan olay dokümanı doğrulanır. Kurallar değişmedi; ek okuma yalnızca ret durumunda (1).
