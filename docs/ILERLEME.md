@@ -14,7 +14,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 03 Kural motoru | ✅ | `packages/domain/src/rules` (kapsam %99,9); görev listesi ürün sahibince gözden geçirildi (fikstür tarihleri uydurma, gerçek sürü verisiyle yeniden bakılacak) |
 | 04 Veri katmanı | ✅ | K025; emülatörde çevrimdışı birleşme ve günlük bütçe testi (80 okuma / 42 yazma). Dağıtıldı (2026-12-25) |
 | 05 Ana ekran | 🟨 | Kod bitti, E2E 83/83 (K026); ürün sahibinin canlıda ve sahada denemesi bekliyor |
-| 06 Ses girişi | 🟨 | Kod bitti, E2E 88/88 (K027). Bekleyen: IAM rolü + dağıtım, telefonda ve sahada deneme |
+| 06 Ses girişi | ✅ | Kod bitti, E2E 88/88 (K027); canlıda (PR 16) ve ürün sahibinin ilk denemesi başarılı. Telefonda uçak modu denemesi geçti; sahada kullanım geri bildirimi beklenecek |
 | 07 Fotoğraf girişi | ⬜ | |
 | 08 Sağım modu | ⬜ | |
 | 09 Bildirimler | ⬜ | |
@@ -32,8 +32,9 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 - Eval: metin 37 ifade ×1 tur ve gerçek kayıt 16 ×1 tur, tümü %100 (araç, hayvan, tarih, sayı); gecikme p50 ≈4 sn. Ana talimat v0'da kaldı. Açık kart/soru kuralları `prompts/interpret-followup.tr.md`'de ve yalnızca ekran notu varken eklenir: ana talimata eklendiklerinde iki gerçek kayıtta doğruluk düşmüştü (5'er tekrarla doğrulandı). Takip talimatı 3 metin örneğiyle denendi (hayvan düzeltme, tarih düzeltme, soru yanıtı).
 - Firestore: sesli kayıt başına +1 yazma (`rawInputs`), sunucuda 1 okuma + 1 yazma (`usage`).
 - **Bilinen risk (Faz 04'ten):** sunucu onayı gelmeden bağlantı koparsa SDK yazmayı yineleyebilir; kurallar ikinci kopyayı reddeder ve kullanıcı yanlışlıkla "kaydedilemedi" uyarısı görebilir. E2E'de bir kez görüldü.
-- Eksik: App Check; düzeltme/soru ifadeleri eval setinde yok; Android Chrome ve iOS'ta yeni ekran denenmedi; KVKK metninde sesin yurt dışında işlenmesi uzman onayı bekliyor (K011).
-- Sonraki adım: dağıtım ve telefonda deneme.
+- Eksik: App Check; düzeltme/soru ifadeleri eval setinde yok; Android Chrome ve iOS ayrı ayrı doğrulanmadı (denenen cihaz not edilmedi); KVKK metninde sesin yurt dışında işlenmesi uzman onayı bekliyor (K011).
+- Sonraki adım: sahada kullanım; Faz 05'in açık kalan saha denemesi.
+- **Canlı (2026-12-25):** `roles/aiplatform.user` verildi, işlevler ve Firestore kuralları/indeksleri dağıtıldı, PR 16 birleştirildi. Ürün sahibi canlıda sesli girişi denedi: çalıştı (cihaz ve tarayıcı not edilmedi). Ürün sahibi telefonda uçak modu → kayıt → bağlantı → onay kartı akışını da denedi: kart geldi. Faz 06 kabul ölçütleri tamam.
 
 ### 2026-12-25 — iPhone'da Google girişi (açık sorun)
 - Sorun: ana ekrana eklenen uygulamada Google girişi "missing initial state" ile duruyordu.
