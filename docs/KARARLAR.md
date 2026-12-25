@@ -165,3 +165,13 @@ Tarih: 2026-12-25 / Durum: kabul (K005 sürüm kuralının ve K006 gece işinin 
 - **Görevler:** yalnızca vadesi 30 gün içindekiler yazılır. Hayvandaki kopya sayesinde `diffTasks` ek okuma yapmaz; kullanıcının kapattığı anahtar koşul sürdükçe saklanır.
 - **Zamanlanmış fonksiyon yok** (ürün sahibi: ek maliyet olasılığı istenmiyor; Cloud Scheduler hesap başına 3 işten sonra ücretli). Günün ilk açılışında istemci: aktif hayvanları okur, zamana bağlı görevleri üretir, özeti hayvan dokümanlarıyla uzlaştırır (olaylardan değil `recent`'ten), süresi dolan `rawInputs`'u (`expiresAt`) siler. Bedel: kimse açmazsa o gün görev güncellenmez; Faz 09 bildirimlerinde yeniden bakılacak.
 - **Bilinen sınırlar:** hayvan yerel önbellekte yoksa yalnızca olay ve zaman çizgisi yazılır, durum sonraki bakımda (en geç ertesi gün) hesaplanır. Bakım her cihazda günde bir N okuma yapar; 300 başta bütçeye yeniden bakılmalı. İki çevrimdışı cihaz aynı hayvanı değiştirirse türetilmiş alanlarda son yazan kazanır, bakım düzeltir.
+
+## K026 — Ana ekran (Faz 05)
+Tarih: 2026-12-25 / Durum: kabul
+- **"Yapıldı" eşlemesi** (`completionFor`, ürün sahibi onayı): kuruya ayır, yakın kuru grup, ağız sütü, sütten kesme → ön-doldurulmuş tek kayıt; gebelik muayenesi → sonuç seçimi; kızgınlık takipleri → "görüldü" ya da yalnızca kapat; doğum kaydı yok → dişi/erkek buzağı seçimi; diğerleri kayıtsız kapanır. Kayıt ve görev kapatma tek batch'tir.
+- Kayıt koşulu görevi zaten kaldırıyorsa görev `rule_resolved` ile kapanır (kayıt geri alınınca görev geri gelir); aksi halde `user`.
+- Her kayıt (form dahil) onay kartından geçer. Erkeğe dişi kaydı ve gelecek tarih engellenir; gebeye tohumlama/kızgınlık yalnızca uyarır.
+- **Elle hayvan ekleme** eklendi (Faz 07'deki küpe fotoğrafı gelene kadar tek yol): son doğum, tohumlama ve gebelik tarihi gerçek olay olarak yazılır. Gebelik için tohumlama tarihi zorunlu.
+- Özet, oturum boyunca tek dinleyiciyle okunur (`SummaryProvider`); hayvan listesi ek okuma yapmaz, hayvan kartı yalnızca son 10 olayı sorgular.
+- Ses gelene kadar mikrofon elle kayıt formunu açar.
+- Kızıl tarih bloğu en fazla iki kartta (önce uyarılar); diğer gecikenler "Gecikmiş" yazısıyla.

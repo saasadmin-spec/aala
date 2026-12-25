@@ -1,0 +1,156 @@
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { todayIstanbul, viewSummary, type DomainEvent, type TaskView } from '@suru/domain';
+import { BigButton } from '../components/BigButton';
+import { MicButton } from '../components/MicButton';
+import type { EventDraft } from '../data/records';
+import { reportFailure, useRecordError, useRecords } from '../data/useRecords';
+import { useSummaryState } from '../data/SummaryProvider';
+import { t } from '../i18n/t';
+import { ConfirmRecord } from '../record/ConfirmRecord';
+import { completionCard, type CompletionCard } from '../record/completionCard';
+import { SnoozeSheet } from './SnoozeSheet';
+import { taskTitle } from './taskText';
+import { TodayList } from './TodayList';
+import { UndoBar } from './UndoBar';
+
+export interface Done {
+  message: string;
+  events?: DomainEvent[];
+}
+
+/** Ana ekran: bugünün işleri ve büyük kayıt düğmesi. Tek okuma: özet dokümanı. */
+export function TodayScreen() {
+  const navigate = useNavigate();
+  const state = useSummaryState();
+  const records = useRecords();
+  const failed = useRecordError((s) => s.failed);
+  const today = todayIstanbul(new Date());
+  const summary = state.status === 'ready' ? state.summary : undefined;
+  const view = useMemo(() => summary && viewSummary(summary, today), [summary, today]);
+
+  const [pending, setPending] = useState<CompletionCard & { task: TaskView }>();
+  const [snoozing, setSnoozing] = useState<TaskView>();
+  const [done, setDone] = useState<Done>();
+
+  /** Arayüz sunucu onayını beklemez (çevrimdışı); red gelirse uyarı gösterilir. */
+  const track = (work: Promise<{ server: Promise<void> }>) =>
+    work.then((r) => r.server).catch(reportFailure);
+
+  const closeTask = (task: TaskView) => {
+    if (!records) return;
+    useRecordError.getState().set(false);
+    setPending(undefined);
+    setDone({ message: t('toast.closed') });
+    void track(records.actOnTask(task.id, { type: 'done' }));
+  };
+
+  const onDone = async (task: TaskView) => {
+    if (!records) return;
+    try {
+      const card = completionCard(task, today, await records.settings());
+      if (!card) return closeTask(task);
+      setDone(undefined);
+      setPending({ ...card, task });
+    } catch (e) {
+      reportFailure(e);
+    }
+  };
+
+  const save = (drafts: EventDraft[], taskIds: string[]) => {
+    if (!records) return;
+    useRecordError.getState().set(false);
+    void track(
+      records.commitRecord(drafts, taskIds).then((committed) => {
+        setPending(undefined);
+        setDone({ message: t('toast.saved'), events: committed.events });
+        return committed;
+      }),
+    );
+  };
+
+  const animals = new Map(view?.animals.map((a) => [a.id, a]));
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4">
+        {failed && (
+          <p role="alert" className="t-body font-bold">
+            {t('record.failed')}
+          </p>
+        )}
+        {state.status === 'loading' && <p className="t-title">{t('today.loading')}</p>}
+        {state.status === 'outdated' && <p className="t-title">{t('today.preparing')}</p>}
+        {state.status === 'error' && <p className="t-title">{t('today.error')}</p>}
+        {view && view.animals.length === 0 && (
+          <div className="flex flex-col gap-3">
+            <p className="t-title">{t('today.noAnimals')}</p>
+            <BigButton onClick={() => navigate('/hayvan-ekle')}>{t('today.addAnimal')}</BigButton>
+          </div>
+        )}
+        {view && (
+          <TodayList
+            view={view}
+            today={today}
+            onDone={(task) => void onDone(task)}
+            onSnooze={setSnoozing}
+            onOpenAnimal={(id) => navigate(`/hayvan/${id}`)}
+          />
+        )}
+      </div>
+
+      {done && (
+        <UndoBar
+          message={done.message}
+          onClose={() => setDone(undefined)}
+          {...(done.events &&
+            records && {
+              onUndo: () => {
+                const events = done.events!;
+                setDone({ message: t('toast.undone') });
+                void track(records.undo(events));
+              },
+            })}
+        />
+      )}
+
+      <div className="flex shrink-0 items-center justify-center gap-6 pt-2">
+        <span className="w-24" aria-hidden="true" />
+        <MicButton idleLabel={t('today.record')} onPress={() => navigate('/kayit')} />
+        <BigButton
+          variant="secondary"
+          className="w-24 px-2"
+          onClick={() => navigate('/hayvan-ekle')}
+        >
+          <span className="t-meta">{t('today.addAnimal')}</span>
+        </BigButton>
+      </div>
+
+      {pending && (
+        <ConfirmRecord
+          drafts={pending.drafts}
+          animals={animals}
+          today={today}
+          {...(pending.choices && { choices: pending.choices })}
+          {...(pending.closable && {
+            secondary: { label: t('sheet.closeOnly'), onPick: () => closeTask(pending.task) },
+          })}
+          onConfirm={(drafts) => save(drafts, [pending.task.id])}
+          onCancel={() => setPending(undefined)}
+        />
+      )}
+      {snoozing && records && (
+        <SnoozeSheet
+          title={taskTitle(snoozing)}
+          today={today}
+          onClose={() => setSnoozing(undefined)}
+          onPick={(until) => {
+            setSnoozing(undefined);
+            setDone({ message: t('toast.snoozed') });
+            void track(records.actOnTask(snoozing.id, { type: 'snooze', until }));
+          }}
+        />
+      )}
+    </div>
+  );
+}

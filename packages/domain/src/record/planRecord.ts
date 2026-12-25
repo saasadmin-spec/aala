@@ -106,6 +106,7 @@ export function planRecord(
   context: RecordContext,
   input: readonly DomainEvent[],
   voided: readonly DomainEvent[] = [],
+  completeTaskIds: readonly string[] = [],
 ): RecordPlan {
   // Boş bırakılan alan (`undefined`) Firestore'da tüm batch'i düşürür; olay JSON'dur.
   const events = input.map(
@@ -151,7 +152,11 @@ export function planRecord(
       if (change.identity?.active === false) summary.push({ field: ['animals', id], remove: true });
       continue;
     }
-    const plan = replanAnimal(record, change, context);
+    const plan = replanAnimal(
+      record,
+      { ...change, completeTaskIds, userId: context.userId },
+      context,
+    );
     ops.push(...plan.ops);
     summary.push(...plan.summary);
     warnings.push(...plan.warnings.map((w) => ({ ...w, animalId: id })));

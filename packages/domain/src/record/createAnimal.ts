@@ -1,6 +1,6 @@
 import { addDays } from '../date';
 import { deriveAnimal } from '../rules/deriveAnimal';
-import type { Animal, AnimalIdentity } from '../schemas/animal';
+import type { Animal, AnimalIdentity, RecentEvent } from '../schemas/animal';
 import { animalToDoc, toAnimalTask, type AnimalRecord } from '../schemas/animalDoc';
 import type { EventOf } from '../schemas/events';
 import type { Task } from '../schemas/task';
@@ -20,9 +20,10 @@ export function createAnimal(
   identity: AnimalIdentity,
   clock: PlanClock,
   createdByEventId?: string,
+  recent: readonly RecentEvent[] = [],
 ): { ops: WriteOp[]; summary: FieldWrite[] } {
-  const { state, tasks: drafts } = deriveAnimal(identity, [], clock.settings, clock.today);
-  const animal = { ...identity, ...state, recent: [] } as Animal;
+  const { state, tasks: drafts } = deriveAnimal(identity, recent, clock.settings, clock.today);
+  const animal = { ...identity, ...state, recent: [...recent] } as Animal;
   const horizon = addDays(clock.today, TASK_HORIZON_DAYS);
   const tasks: Task[] = drafts
     .filter((d) => d.dueDate <= horizon)

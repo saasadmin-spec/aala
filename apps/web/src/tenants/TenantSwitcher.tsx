@@ -11,7 +11,8 @@ export function TenantSwitcher() {
   const key = useMemo(() => memberships.map((m) => m.tenantId).join(','), [memberships]);
 
   useEffect(() => {
-    if (key) void tenantNamesStore.getState().load(key.split(','));
+    // Tek işletmede değiştirici görünmez; ad okumaya da gerek yok.
+    if (key.includes(',')) void tenantNamesStore.getState().load(key.split(','));
   }, [key]);
 
   if (memberships.length < 2) return null;

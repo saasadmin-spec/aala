@@ -5,6 +5,7 @@
 import { spawn, execSync } from 'node:child_process';
 import { mkdirSync, symlinkSync, existsSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { homeChecks } from './e2e-home.mjs';
 
 const PORT = 5197;
 const ORIGIN = `http://localhost:${PORT}`;
@@ -220,7 +221,7 @@ try {
     );
 
     // Ana ekran: claim'ler çalıştı mı (AuthGate geçti mi)?
-    const settingsLink = page.getByRole('link', { name: 'Ayarlar' });
+    const settingsLink = page.getByRole('link', { name: 'Tüm ekranlar' });
     await page.getByRole('button', { name: 'Ana ekrana geç' }).click();
     await settingsLink.waitFor({ timeout: 10000 });
     check('ana ekrana geçildi (claim ile yetkilendi)', page.url() === ORIGIN + '/');
@@ -243,6 +244,7 @@ try {
 
     // Ayarlar > İşletme profili (01c-2): ölçer değişikliği, onay cümlesi, kayıt
     await settingsLink.click();
+    await page.getByRole('link', { name: 'Ayarlar' }).click();
     await page.getByRole('heading', { name: 'Ayarlar' }).waitFor();
     await shot(page, 'mobil-light', '10-settings');
     await page.getByRole('link', { name: /İşletme profili/ }).click();
@@ -448,6 +450,7 @@ try {
     await owner.getByRole('heading', { name: 'Uygulamanız hazır' }).waitFor({ timeout: 20000 });
     await next(owner, 'Ana ekrana geç');
     const tid = (await tenantIds()).find((x) => !before.has(x));
+    await owner.getByRole('link', { name: 'Tüm ekranlar' }).click();
     await owner.getByRole('link', { name: 'Ayarlar' }).click();
     await owner.getByRole('link', { name: /Ekip/ }).click();
     await owner.getByRole('heading', { name: 'Üyeler' }).waitFor({ timeout: 10000 });
@@ -499,7 +502,7 @@ try {
     );
     await shot(vet, 'mobil-light', '16-invite-signedin');
     await vet.getByRole('button', { name: 'Daveti kabul et' }).click();
-    await vet.getByRole('link', { name: 'Ayarlar' }).waitFor({ timeout: 20000 });
+    await vet.getByRole('link', { name: 'Tüm ekranlar' }).waitFor({ timeout: 20000 });
     check('davetli ana ekrana geçti (kurulum yok)', vet.url() === ORIGIN + '/');
     const members = ((await fsGet(`tenants/${tid}/members`))?.documents ?? []).map(doc);
     check(
@@ -510,6 +513,7 @@ try {
       'davet kullanıldıktan sonra silindi',
       ((await fsGet(`tenants/${tid}/invites`))?.documents ?? []).length === 0,
     );
+    await vet.getByRole('link', { name: 'Tüm ekranlar' }).click();
     await vet.getByRole('link', { name: 'Ayarlar' }).click();
     await vet.getByRole('heading', { name: 'Ayarlar' }).waitFor();
     check(
@@ -676,6 +680,7 @@ try {
       await owner.getByRole('heading', { name: 'Uygulamanız hazır' }).waitFor({ timeout: 20000 });
       await next(owner, 'Ana ekrana geç');
       const id = (await tenantIds()).find((x) => !before.has(x));
+      await owner.getByRole('link', { name: 'Tüm ekranlar' }).click();
       await owner.getByRole('link', { name: 'Ayarlar' }).click();
       await owner.getByRole('link', { name: /Ekip/ }).click();
       await owner.getByRole('radio', { name: /^Veteriner/ }).click();
@@ -692,7 +697,7 @@ try {
     await vet.waitForURL('**/kurulum'); // önceki üyeliği çıkarılmış: işletmesi yok
     await vet.goto(inv2.link);
     await vet.getByRole('button', { name: 'Daveti kabul et' }).click();
-    await vet.getByRole('link', { name: 'Ayarlar' }).waitFor({ timeout: 20000 });
+    await vet.getByRole('link', { name: 'Tüm ekranlar' }).waitFor({ timeout: 20000 });
     check(
       'tek işletmede değiştirici görünmez',
       (await vet.getByRole('combobox', { name: 'İşletme' }).count()) === 0,
@@ -734,6 +739,9 @@ try {
     );
     await vetCtx.close();
   }
+
+  // ── Faz 05: ana ekran (herd-pilot) ──
+  await homeChecks({ browser, origin: ORIGIN, check, signIn });
 } finally {
   await browser.close();
   stop();
