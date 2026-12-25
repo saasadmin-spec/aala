@@ -26,6 +26,9 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-26 — Yanlış "kaydedilemedi" uyarısı (K028)
+- Faz 06 notundaki bilinen risk giderildi: onayı kaybolan batch'in kopyası reddedilince sunucudan olay dokümanı doğrulanır. Kurallar değişmedi; ek okuma yalnızca ret durumunda (1).
+
 ### 2026-12-25 — Faz 06 sesli giriş (K027)
 - Yapılan: büyük mikrofon → `interpretVoice` → onay kartı (duyulan cümle, ayrıntılar); belirsiz hayvan sorusu; sesle düzeltme, geri alma, görev kapatma, soru yanıtlama; çevrimdışı kuyruk; `rawInputs` izi; günlük sınır.
 - Testler: birim testleri, kurallar 137, E2E 88/88 (sahte mikrofon ve emulator model taklidi; `docs/screenshots/06/`).

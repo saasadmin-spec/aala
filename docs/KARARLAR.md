@@ -185,3 +185,10 @@ Tarih: 2026-12-25 / Durum: kabul (ürün sahibi planı onayladı; K002'deki "ilk
 - **Sonraya:** rapor (Faz 10), danışman (Faz 14), ekipman/stok/tarla kayıtlarının sesle girişi.
 - **App Check işlevde henüz zorunlu değil** (diğer callable'lar gibi). Giriş + üyelik + günlük sınır var; pilot dışına açılmadan önce eklenmeli.
 
+
+## K028 — Yinelenen yazmanın reddi (K025 eki)
+Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
+- **Sorun:** sunucu batch'i uyguladıktan sonra onay kaybolursa SDK aynı batch'i yeniden gönderir (yazma akışı sürdürülmez). Olay içeren kopyayı `events` kuralı reddeder; veri doğru olduğu halde "kaydedilemedi" çıkar ve kullanıcı kaydı ikinci kez girebilir.
+- **Çözüm:** `permission-denied` gelince `commitMarker` ile seçilen olay dokümanı sunucudan okunur: yeni olay varsa ya da iptal alanları bizimkiyse başarı; değilse ilk hata. Bağlantı yoksa 1→30 sn aralıkla yeniden denenir, uyarı gösterilmez.
+- **Kurallar gevşetilmedi:** kopyayı reddetmeleri `stats` artışlarının iki kez uygulanmasını önler. Olaysız batch'ler (erteleme vb.) iki kez uygulanır; `version` dışında aynı sonucu verir.
+- **Sınır:** uygulama onaydan önce kapanırsa kopyanın reddi (gerçek retler gibi) kimseye gösterilmez.

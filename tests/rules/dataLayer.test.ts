@@ -23,9 +23,12 @@ import {
   SummarySchema,
   todayIstanbul,
   viewSummary,
+  planRecord,
   type AnimalIdentity,
+  type DomainEvent,
   type RecentEvent,
 } from '@suru/domain';
+import { applyOps } from '../../apps/web/src/data/applyOps';
 import { runDailyMaintenance } from '../../apps/web/src/data/dailyMaintenance';
 import { animalEvents, eventsByType } from '../../apps/web/src/data/queries';
 import { createRecordService, type EventDraft } from '../../apps/web/src/data/records';
@@ -145,6 +148,96 @@ describe('çevrimdışı kayıt ve senkron', () => {
     await made.server;
     const view = viewSummary(await summaryOf(db), TODAY);
     expect(view.animals).toHaveLength(21);
+  });
+});
+
+// SDK, onayı kaybolan batch'i aynen yineler; aynı planı ikinci kez yazmak bunu taklit eder (K028).
+describe('yinelenen batch', () => {
+  const clock = { settings: defaultSettings, today: TODAY, now: NOW.toISOString(), userId: 'u1' };
+  const milk = (id: string, createdBy = 'u1'): DomainEvent =>
+    ({
+      id,
+      type: 'herd_milk_total',
+      date: TODAY,
+      payload: { liters: 100, milking: 'morning' },
+      source: 'manual',
+      createdBy,
+      createdAt: NOW.toISOString(),
+    }) as DomainEvent;
+  const context = (userId = 'u1') => ({ ...clock, userId, animals: new Map() });
+  /** Sayaçları işçi okuyamaz; denetim kurallar kapalı yapılır. */
+  async function server() {
+    let state = { version: 0, liters: 0 };
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      const summary = (await getDoc(doc(db, `tenants/${T}/summary/current`))).data()!;
+      const stats = (await getDoc(doc(db, `tenants/${T}/stats/${TODAY.slice(0, 7)}`))).data();
+      state = { version: summary.version, liters: stats?.herdMilkLiters ?? 0 };
+    });
+    return state;
+  }
+  const batchOf = (event: DomainEvent) => [
+    ...planRecord(context(event.createdBy), [event]).ops,
+    {
+      op: 'update' as const,
+      path: 'summary/current',
+      fields: [{ field: ['version'], increment: 1 }],
+    },
+  ];
+
+  it('yeni olay: kopya hata vermez, sayaç ve sürüm bir kez artar', async () => {
+    const db = client('u1');
+    const ops = batchOf(milk('e1'));
+    await applyOps(db, T, ops);
+    const once = await server();
+    await expect(applyOps(db, T, ops)).resolves.toBeUndefined();
+    expect(await server()).toEqual(once);
+    expect(once.liters).toBe(100);
+  });
+
+  it('geri alma: kopya hata vermez; başkasının geri alması hata verir', async () => {
+    const [a, b] = [client('u1'), client('u2')];
+    const event = milk('e2');
+    await applyOps(a, T, batchOf(event));
+    const undo = planRecord(context('u1'), [], [event]).ops;
+    await applyOps(a, T, undo);
+    const once = await server();
+    await expect(applyOps(a, T, undo)).resolves.toBeUndefined();
+    await expect(applyOps(b, T, planRecord(context('u2'), [], [event]).ops)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(await server()).toEqual(once);
+  });
+
+  it('gerçek ret hata olarak kalır', async () => {
+    const vet = env
+      .authenticatedContext('v1', { t: { [T]: 'vet' } })
+      .firestore() as unknown as Firestore;
+    await expect(applyOps(vet, T, batchOf(milk('e3', 'v1')))).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+  });
+
+  it('üye olmayan doğrulama okuması yapamaz ve reddi alır', async () => {
+    const ops = batchOf(milk('e4'));
+    await applyOps(client('u1'), T, ops);
+    const stranger = env
+      .authenticatedContext('x', { t: { baska: 'owner' } })
+      .firestore() as unknown as Firestore;
+    await expect(getDoc(doc(stranger, `tenants/${T}/events/e4`))).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    await expect(applyOps(stranger, T, ops)).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('olaysız batch iki kez kabul edilir ve veri aynı kalır', async () => {
+    const db = client('u1');
+    const ops = [{ op: 'set' as const, path: 'rawInputs/r1', data: { transcript: 'x' } }];
+    await applyOps(db, T, ops);
+    await applyOps(db, T, ops);
+    expect((await getDoc(doc(db, `tenants/${T}/rawInputs/r1`))).data()).toEqual({
+      transcript: 'x',
+    });
   });
 });
 
