@@ -13,6 +13,8 @@ import { BusinessProfile } from './settings/BusinessProfile';
 import { SettingsHome } from './settings/SettingsHome';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
 import { DesktopShell } from './shells/DesktopShell';
+import { AddAnimalScreen } from './animals/AddAnimalScreen';
+import { RecordScreen } from './record/RecordScreen';
 import { TodayScreen } from './today/TodayScreen';
 import { MobileShell } from './shells/MobileShell';
 import { useIsDesktop } from './shells/useIsDesktop';
@@ -34,6 +36,8 @@ export function App() {
           <Route path="/ayarlar" element={<SettingsHome />} />
           <Route path="/ayarlar/ekip" element={<TeamScreen />} />
           <Route path="/ayarlar/isletme" element={<BusinessProfile />} />
+          <Route path="/kayit" element={<RecordScreen />} />
+          <Route path="/hayvan-ekle" element={<AddAnimalScreen />} />
           <Route element={<Shell />}>
             <Route index element={<TodayScreen />} />
           </Route>

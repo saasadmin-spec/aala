@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom';
+import { SummaryProvider } from '../data/SummaryProvider';
 import { useDailyMaintenance } from '../data/useDailyMaintenance';
 import { t } from '../i18n/t';
 import { useAuth } from './index';
@@ -19,5 +20,9 @@ export function AuthGate() {
   }
   if (status === 'signedOut') return <Navigate to="/giris" replace />;
   if (!hasTenant) return <Navigate to="/kurulum" replace />;
-  return <Outlet />;
+  return (
+    <SummaryProvider tenantId={tenantId ?? undefined}>
+      <Outlet />
+    </SummaryProvider>
+  );
 }

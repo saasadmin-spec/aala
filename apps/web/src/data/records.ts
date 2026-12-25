@@ -1,10 +1,12 @@
 import { collection, doc, type Firestore } from 'firebase/firestore';
 import {
   affectedAnimalIds,
+  planNewAnimal,
   planRecord,
   planTaskAction,
   timestampIstanbul,
   todayIstanbul,
+  type AnimalIdentity,
   type AnimalRecord,
   type DomainEvent,
   type RecordPlan,
@@ -107,5 +109,22 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
         [await mustReadEvent(eventId)],
       ),
     actOnTask: closeTask,
+    /** Elle hayvan ekleme: hayvan, geçmiş kayıtlar, görevler ve özet tek batch'te. */
+    async addAnimal(identity: Omit<AnimalIdentity, 'id'>, history: readonly EventDraft[]) {
+      const time = await clock();
+      const id = doc(collection(db, `tenants/${tenantId}/animals`)).id;
+      const events = history.map(
+        (d) =>
+          ({
+            ...d,
+            animalIds: [id],
+            id: doc(collection(db, `tenants/${tenantId}/events`)).id,
+            createdBy: userId,
+            createdAt: time.now,
+          }) as DomainEvent,
+      );
+      const ops = planNewAnimal({ ...identity, id }, events, time);
+      return { animalId: id, server: applyOps(db, tenantId, ops) };
+    },
   };
 }

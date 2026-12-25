@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { todayIstanbul, viewSummary, type DomainEvent, type TaskView } from '@suru/domain';
-import { useAuth } from '../auth';
 import { BigButton } from '../components/BigButton';
 import { MicButton } from '../components/MicButton';
 import type { EventDraft } from '../data/records';
 import { reportFailure, useRecordError, useRecords } from '../data/useRecords';
-import { useSummary } from '../data/useSummary';
+import { useSummaryState } from '../data/SummaryProvider';
 import { t } from '../i18n/t';
 import { ConfirmRecord } from '../record/ConfirmRecord';
 import { completionCard, type CompletionCard } from '../record/completionCard';
@@ -23,8 +22,7 @@ export interface Done {
 /** Ana ekran: bugünün işleri ve büyük kayıt düğmesi. Tek okuma: özet dokümanı. */
 export function TodayScreen() {
   const navigate = useNavigate();
-  const tenantId = useAuth((s) => s.activeTenantId);
-  const state = useSummary(tenantId ?? undefined);
+  const state = useSummaryState();
   const records = useRecords();
   const failed = useRecordError((s) => s.failed);
   const today = todayIstanbul(new Date());
