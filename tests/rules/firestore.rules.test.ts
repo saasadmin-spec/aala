@@ -6,7 +6,15 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  deleteDoc,
+  doc,
+  getDoc,
+  increment,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import {
   ACTIONS,
   EVENT_TYPES,
@@ -81,7 +89,9 @@ const as = (role: Role | null, tenant = A, uid = 'u1') =>
 const anon = () => env.unauthenticatedContext().firestore();
 const ok = (p: Promise<unknown>, expected: boolean) =>
   expected ? assertSucceeds(p) : assertFails(p);
-const ev = (type: string, extra: Record<string, unknown> = {}) => ({
+const ev = (type: string, extra: Record<string, unknown> = {}, id = 'e1') => ({
+  id,
+  source: 'manual',
   type,
   date: '2026-12-09',
   createdBy: 'u1',
@@ -267,14 +277,18 @@ describe('davetler', () => {
   });
 });
 
-describe('özet (K005 toleranslı sürüm kuralı)', () => {
+describe('özet (sürüm tam bir artar)', () => {
   const path = `tenants/${A}/summary/current`;
-  it('sürüm artışı ve eşitlik kabul, geri gitme red', async () => {
+  it('yalnızca +1 kabul; eşit, atlayan ve geri giden red', async () => {
     const db = as('worker');
-    await assertSucceeds(updateDoc(doc(db, path), { version: 6 }));
-    await assertSucceeds(updateDoc(doc(db, path), { version: 6 }));
-    await assertSucceeds(updateDoc(doc(db, path), { version: 9 }));
+    await assertFails(updateDoc(doc(db, path), { version: 5 }));
+    await assertFails(updateDoc(doc(db, path), { version: 9 }));
     await assertFails(updateDoc(doc(db, path), { version: 3 }));
+    await assertSucceeds(updateDoc(doc(db, path), { version: 6 }));
+  });
+  it('increment(1) sunucuda uygulanır: eski önbellekli istemci de geçer', async () => {
+    await assertSucceeds(updateDoc(doc(as('worker'), path), { version: increment(1) }));
+    await assertSucceeds(updateDoc(doc(as('worker'), path), { version: increment(1) }));
   });
   it('sürüm sayı olmalı; yalnızca "current" dokümanı yazılabilir; silinemez', async () => {
     const db = as('manager');
@@ -295,8 +309,9 @@ describe('olaylar', () => {
     let i = 0;
     for (const role of ROLES) {
       for (const type of all) {
+        const id = `ev${i++}`;
         await ok(
-          setDoc(doc(as(role), `tenants/${A}/events/ev${i++}`), ev(type)),
+          setDoc(doc(as(role), `tenants/${A}/events/${id}`), ev(type, {}, id)),
           canWriteEventType(role, type),
         );
       }
@@ -321,12 +336,17 @@ describe('olaylar', () => {
   it('crop: false iken crop olayları reddedilir, diğerleri kabul (C işletmesi)', async () => {
     const db = as('owner', C);
     for (const type of EVENT_TYPES.crop)
-      await assertFails(setDoc(doc(db, `tenants/${C}/events/c-${type}`), ev(type)));
-    await assertSucceeds(setDoc(doc(db, `tenants/${C}/events/ok1`), ev('calving')));
+      await assertFails(
+        setDoc(doc(db, `tenants/${C}/events/c-${type}`), ev(type, {}, `c-${type}`)),
+      );
+    await assertSucceeds(setDoc(doc(db, `tenants/${C}/events/ok1`), ev('calving', {}, 'ok1')));
   });
   it('createdBy başkası adına yazılamaz', async () => {
     await assertFails(
-      setDoc(doc(as('worker'), `tenants/${A}/events/e9`), ev('note', { createdBy: 'baskasi' })),
+      setDoc(
+        doc(as('worker'), `tenants/${A}/events/e9`),
+        ev('note', { createdBy: 'baskasi' }, 'e9'),
+      ),
     );
   });
   it('olay silinemez; yalnızca iptal alanları eklenebilir', async () => {
@@ -341,6 +361,76 @@ describe('olaylar', () => {
     await assertFails(
       updateDoc(doc(as('advisor'), `tenants/${A}/events/x1`), { voidedAt: NOW, voidedBy: 'u1' }),
     );
+  });
+});
+
+describe('olay şekli', () => {
+  const put = (id: string, data: Record<string, unknown>) =>
+    setDoc(doc(as('worker'), `tenants/${A}/events/${id}`), data);
+  it('zorunlu alan, tarih biçimi, tür, kaynak, kimlik ve fazla alan denetlenir', async () => {
+    const base = ev('note', {}, 's1');
+    const { source: _source, ...noSource } = base;
+    await assertFails(put('s1', noSource));
+    for (const bad of [
+      { date: '09.12.2026' },
+      { date: '2026-13-01' },
+      { type: 'uydurma' },
+      { source: 'bot' },
+      { id: 'baska' },
+      { voidedAt: NOW, voidedBy: 'u1' },
+      { extra: 1 },
+      { payload: 'x' },
+    ])
+      await assertFails(put('s1', { ...base, ...bad }));
+    await assertSucceeds(put('s1', { ...base, time: '07:30', animalIds: ['a1'] }));
+  });
+  it('tür listesi kural dosyasıyla aynı', () => {
+    const m = RULES.match(/function eventTypes\(\) \{\s*return \[([^\]]+)\]/);
+    const fromRules = m?.[1]
+      ?.split(',')
+      .map((s) => s.trim().replace(/'/g, ''))
+      .sort();
+    expect(fromRules).toEqual(Object.values(EVENT_TYPES).flat().sort());
+  });
+  it('iptal yalnızca bir kez ve iptal edenin adıyla', async () => {
+    const ref = doc(as('worker'), `tenants/${A}/events/x1`);
+    await assertFails(updateDoc(ref, { voidedAt: NOW, voidedBy: 'baskasi' }));
+    await assertSucceeds(updateDoc(ref, { voidedAt: NOW, voidedBy: 'u1' }));
+    await assertFails(updateDoc(ref, { voidedAt: NOW, voidedBy: 'u1' }));
+  });
+});
+
+describe('buzağı oluşturma', () => {
+  const calf = { createdByEventId: 'dogum1', shortTag: '0001' };
+  const birth = (type: string) => ev(type, {}, 'dogum1');
+  it('işçi ve vet dışı roller: doğum kaydıyla aynı batch içinde oluşturur', async () => {
+    const db = as('worker');
+    const batch = writeBatch(db);
+    batch.set(doc(db, `tenants/${A}/events/dogum1`), birth('calving'));
+    batch.set(doc(db, `tenants/${A}/animals/calf1`), calf);
+    await assertSucceeds(batch.commit());
+  });
+  it('doğum olmayan ya da eski bir olayla oluşturamaz', async () => {
+    const db = as('worker');
+    await assertFails(setDoc(doc(db, `tenants/${A}/animals/calf1`), calf));
+    const wrong = writeBatch(db);
+    wrong.set(doc(db, `tenants/${A}/events/dogum1`), birth('note'));
+    wrong.set(doc(db, `tenants/${A}/animals/calf1`), calf);
+    await assertFails(wrong.commit());
+    await assertSucceeds(setDoc(doc(db, `tenants/${A}/events/dogum1`), birth('calving')));
+    await assertFails(setDoc(doc(db, `tenants/${A}/animals/calf2`), calf));
+  });
+  it('başka işletmede ve advisor olarak oluşturamaz', async () => {
+    for (const [role, tenant] of [
+      ['advisor', A],
+      ['worker', B],
+    ] as const) {
+      const db = as(role, A);
+      const batch = writeBatch(db);
+      batch.set(doc(db, `tenants/${tenant}/events/dogum1`), birth('calving'));
+      batch.set(doc(db, `tenants/${tenant}/animals/calf1`), calf);
+      await assertFails(batch.commit());
+    }
   });
 });
 

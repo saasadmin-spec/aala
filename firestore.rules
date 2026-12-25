@@ -1,6 +1,6 @@
 rules_version = '2';
 // Çok kiracılı güvenlik kuralları (Faz 01b). Rol matrisi `packages/domain/src/tenant/permissions.ts` ile
-// birebir eşleşir; `tests/rules` her hücreyi sınar. Alan şekli doğrulaması Faz 04'te eklenecek.
+// birebir eşleşir; `tests/rules` her hücreyi sınar. Olay şekli doğrulanır; diğer alanlar istemcide zod ile (K025).
 // Rol claim'i: request.auth.token.t = { [tenantId]: role }  (Cloud Function yazar).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -25,16 +25,47 @@ service cloud.firestore {
     function cropEventTypes() {
       return ['tillage', 'sowing', 'fertilizing', 'spraying', 'irrigation', 'mowing', 'harvest', 'service_purchase'];
     }
-    function validEventCreate(t) {
+    // schemas/events.ts EVENT_TYPES ile aynı.
+    function eventTypes() {
+      return ['calving', 'heat_observed', 'insemination', 'natural_service', 'pregnancy_check', 'abortion', 'dry_off',
+        'group_move', 'weaning', 'milk_session', 'herd_milk_total', 'treatment', 'vaccination', 'hoof_trim',
+        'body_condition', 'weight', 'colostrum_given', 'death', 'sale', 'purchase', 'note',
+        'maintenance_done', 'breakdown', 'hour_meter', 'feed_purchase', 'feed_stock_count', 'ration_change',
+        'tillage', 'sowing', 'fertilizing', 'spraying', 'irrigation', 'mowing', 'harvest', 'service_purchase'];
+    }
+    function validEventShape(d, id) {
+      return d.keys().hasAll(['id', 'type', 'date', 'payload', 'source', 'createdBy', 'createdAt'])
+        && d.keys().hasOnly(['id', 'type', 'date', 'time', 'animalIds', 'equipmentId', 'parcelId', 'seasonId',
+             'payload', 'source', 'rawInputId', 'createdBy', 'createdAt', 'replacesEventId'])
+        && d.id == id
+        && d.type in eventTypes()
+        && d.date is string && d.date.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+        && d.payload is map
+        && d.source in ['voice', 'photo', 'manual', 'device', 'import']
+        && d.createdAt is string;
+    }
+    function validEventCreate(t, id) {
       let d = request.resource.data;
       return canWriteEvents(t)
         && d.createdBy == request.auth.uid
+        && validEventShape(d, id)
         && (role(t) != 'vet' || d.type in vetEventTypes())
         && (!(d.type in cropEventTypes()) || cropEnabled(t));
     }
-    // Olaylar silinmez; yalnızca iptal alanları eklenebilir.
-    function onlyVoidFields() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voidedAt', 'voidedBy']);
+    // Olaylar silinmez; iptal alanları yalnızca bir kez, iptal eden kendi adıyla eklenir.
+    function validVoid() {
+      return resource.data.get('voidedAt', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voidedAt', 'voidedBy'])
+        && request.resource.data.voidedAt is string
+        && request.resource.data.voidedBy == request.auth.uid;
+    }
+    // Buzağıyı yalnızca aynı batch'te yazılan doğum kaydı oluşturabilir (olay yazabilen her rol).
+    function createdByNewCalving(t) {
+      let eventId = request.resource.data.get('createdByEventId', null);
+      return eventId is string
+        && canWriteEvents(t)
+        && !exists(/databases/$(database)/documents/tenants/$(t)/events/$(eventId))
+        && getAfter(/databases/$(database)/documents/tenants/$(t)/events/$(eventId)).data.type == 'calving';
     }
 
     // ── Kullanıcı profili ────────────────────────────────────────────────────
@@ -71,25 +102,27 @@ service cloud.firestore {
         allow read, delete: if isOwner(t);
       }
 
-      // Ana ekran dokümanı. K005: toleranslı sürüm kuralı (version ≥ mevcut).
+      // Ana ekran dokümanı. Sürüm `increment(1)` ile yazılır: sunucu uyguladığı için çevrimdışı
+      // bekleyen yazma da "tam bir artış" kuralından geçer ve olayla birlikte reddedilmez (K025).
       match /summary/{id} {
         allow read: if isMember(t);
         allow create: if id == 'current' && canWriteEvents(t) && request.resource.data.version is int;
         allow update: if id == 'current' && canWriteEvents(t)
           && request.resource.data.version is int
-          && request.resource.data.version >= resource.data.version;
+          && request.resource.data.version == resource.data.version + 1;
       }
 
       match /animals/{id} {
         allow read: if isMember(t);
-        allow create, delete: if canManage(t);
+        allow create: if canManage(t) || createdByNewCalving(t);
+        allow delete: if canManage(t);
         allow update: if canWriteEvents(t);
       }
 
       match /events/{id} {
         allow read: if isMember(t);
-        allow create: if validEventCreate(t);
-        allow update: if canWriteEvents(t) && onlyVoidFields();
+        allow create: if validEventCreate(t, id);
+        allow update: if canWriteEvents(t) && validVoid();
         // silme yok (append-only)
       }
 
