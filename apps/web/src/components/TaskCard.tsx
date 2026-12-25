@@ -14,7 +14,7 @@ interface Props {
   onSnooze?: () => void;
 }
 
-/** Görev kartı: solda tarih bloğu, ortada iş cümlesi, sağda tek dokunuş "Yapıldı" (docs/09). */
+/** Görev kartı: solda tarih bloğu, yanında iş cümlesi; altta "Ertele" ve sağda tek dokunuş "Yapıldı". */
 export function TaskCard({
   day,
   monthLabel,
@@ -29,37 +29,44 @@ export function TaskCard({
   const overdue = status === 'overdue';
   return (
     <div
-      className={`flex items-start gap-4 rounded-row bg-surface p-3 ${status === 'snoozed' ? 'opacity-70' : ''}`}
+      className={`flex flex-col gap-2 rounded-row bg-surface p-3 ${status === 'snoozed' ? 'opacity-70' : ''}`}
+      data-card="task"
     >
-      <div
-        className={`flex w-16 shrink-0 flex-col items-center rounded-row py-2 ${urgent ? 'bg-alarm text-surface' : 'bg-ground text-ink'}`}
-      >
-        <span className="t-num-lg">{day}</span>
-        <span className="t-meta">{monthLabel}</span>
+      <div className="flex items-start gap-3">
+        <div
+          className={`flex w-16 shrink-0 flex-col items-center rounded-row py-1 ${urgent ? 'bg-alarm text-surface' : 'bg-ground text-ink'}`}
+        >
+          <span className="t-num-lg">{day}</span>
+          <span className="t-meta">{monthLabel}</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="t-body break-words font-bold">{title}</p>
+          <p className="t-meta flex flex-wrap items-center gap-x-3">
+            {animalLabel &&
+              (onOpen ? (
+                <button
+                  type="button"
+                  onClick={onOpen}
+                  className="min-h-touch text-left text-steel-text underline"
+                >
+                  {animalLabel}
+                </button>
+              ) : (
+                <span className="text-steel-text">{animalLabel}</span>
+              ))}
+            {overdue && <strong>{t('task.overdue')}</strong>}
+            {status === 'snoozed' && <span className="text-steel-text">{t('task.snoozed')}</span>}
+          </p>
+        </div>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="t-body break-words font-bold">{title}</p>
-        {animalLabel &&
-          (onOpen ? (
-            <button
-              type="button"
-              onClick={onOpen}
-              className="t-meta min-h-touch text-left text-steel-text underline"
-            >
-              {animalLabel}
-            </button>
-          ) : (
-            <p className="t-meta text-steel-text">{animalLabel}</p>
-          ))}
-        {overdue && <p className="t-meta font-bold">{t('task.overdue')}</p>}
-        {status === 'snoozed' && <p className="t-meta text-steel-text">{t('task.snoozed')}</p>}
-        <BigButton variant="text" onClick={onSnooze} className="-ml-6">
+      <div className="flex items-center justify-between gap-3">
+        <button type="button" onClick={onSnooze} className="t-body min-h-touch px-2 underline">
           {t('task.snooze')}
+        </button>
+        <BigButton onClick={onDone} className="shrink-0">
+          {t('task.done')}
         </BigButton>
       </div>
-      <BigButton onClick={onDone} className="shrink-0">
-        {t('task.done')}
-      </BigButton>
     </div>
   );
 }
