@@ -23,3 +23,5 @@ export * from './rules/types';
 export * from './rules/timeline';
 export * from './rules/deriveAnimal';
 export * from './rules/equipment';
+export * from './rules/diffTasks';
+export * from './rules/titleKeys';
