@@ -1,5 +1,6 @@
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import {
+  AUDIO_TYPES,
   toPhotoAction,
   type PhotoAction,
   type PhotoCall,
@@ -15,6 +16,8 @@ export interface PhotoCapture {
   image: Blob;
   recordedOn: ISODate;
   kind?: PhotoKind | undefined;
+  /** Toplu kurulumda söylenen ad. */
+  audio?: Blob | undefined;
 }
 
 /** Fotoğrafı sunucuda okutur ve öneriye çevirir. Hiçbir şey yazmaz. */
@@ -28,11 +31,17 @@ export async function interpretCapture(
     'interpretPhoto',
     { timeout: 45_000 },
   );
+  const mimeType = capture.audio?.type.split(';')[0] as (typeof AUDIO_TYPES)[number] | undefined;
+  const audio =
+    capture.audio && mimeType && AUDIO_TYPES.includes(mimeType)
+      ? { mimeType, dataBase64: await toBase64(capture.audio) }
+      : undefined;
   const { data } = await call({
     tenantId,
     recordedOn: capture.recordedOn,
     image: { mimeType: 'image/jpeg', dataBase64: await toBase64(capture.image) },
     ...(capture.kind && { kind: capture.kind }),
+    ...(audio && { audio }),
     animals: toRequestAnimals(animals),
   });
   const toolCalls = data.toolCalls as PhotoCall[];

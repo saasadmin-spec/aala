@@ -95,7 +95,12 @@ export function TodayScreen() {
         {view && view.animals.length === 0 && (
           <div className="flex flex-col gap-3">
             <p className="t-title">{t('today.noAnimals')}</p>
-            <BigButton onClick={() => navigate('/hayvan-ekle')}>{t('today.addAnimal')}</BigButton>
+            <BigButton onClick={() => navigate('/toplu-kurulum')}>
+              {t('photo.bulk.title')}
+            </BigButton>
+            <BigButton variant="secondary" onClick={() => navigate('/hayvan-ekle')}>
+              {t('today.addAnimal')}
+            </BigButton>
           </div>
         )}
         {view && (
@@ -117,7 +122,7 @@ export function TodayScreen() {
         />
       )}
 
-      <div className="flex shrink-0 items-center justify-center gap-6 pt-2">
+      <div className="relative flex shrink-0 items-center justify-center gap-6 pt-2">
         <BigButton variant="secondary" className="w-24 px-2" onClick={() => navigate('/kayit')}>
           <span className="t-meta">{t('today.manual')}</span>
         </BigButton>

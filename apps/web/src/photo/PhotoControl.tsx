@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { animalIndex, PHOTO_KINDS, type PhotoCall, type PhotoKind } from '@suru/ai';
-import { checkEarTag, type AnimalView, type BulkRow, type ISODate } from '@suru/domain';
+import { can, checkEarTag, type AnimalView, type BulkRow, type ISODate } from '@suru/domain';
 import { useAuth } from '../auth';
 import { BigButton } from '../components/BigButton';
 import { Sheet } from '../components/Sheet';
@@ -11,6 +12,8 @@ import { animalLabel } from '../today/taskText';
 import { newRow, type RowFields } from './AnimalRows';
 import { AnimalsCard } from './AnimalsCard';
 import { interpretCapture, type PhotoCapture } from './interpret';
+import { lookupEarTags } from './lookupEarTags';
+import { usePhotoQueue } from './usePhotoQueue';
 import { resizeImage } from './resize';
 
 interface Props {
@@ -47,17 +50,20 @@ export function PhotoControl(props: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
   const [view, setView] = useState<View>();
+  const userId = useAuth((s) => s.user?.uid);
+  const role = useAuth((s) => s.memberships.find((m) => m.tenantId === s.activeTenantId)?.role);
+  const queue = usePhotoQueue(tenantId ?? undefined, userId);
 
-  /** Küpenin son 4 hanesi eşleşen hayvanlar okunur; tam küpe karşılaştırması onlarla yapılır. */
-  const knownFor = (tags: readonly string[]) => {
-    const shortTags = new Set(tags.map((tag) => tag.replace(/\D/g, '').slice(-4)));
-    const ids = [...animals.values()].filter((a) => a.tag && shortTags.has(a.tag)).map((a) => a.id);
-    return ids.length ? props.earTags(ids) : Promise.resolve({});
-  };
+  const knownFor = (tags: readonly string[]) => lookupEarTags(tags, animals, props.earTags);
 
   const read = async (capture: PhotoCapture) => {
     if (!tenantId) return;
     setView(undefined);
+    // Çevrimdışıyken fotoğraf kuyruğa girer; toplu kurulum ekranında okunur.
+    if (!navigator.onLine) {
+      await queue.add(capture);
+      return;
+    }
     setReading(true);
     try {
       const { action, toolCalls } = await interpretCapture(tenantId, capture, [
@@ -69,6 +75,8 @@ export function PhotoControl(props: Props) {
         Object.assign(idx.byEarTag, await knownFor([action.earTag]));
         const check = checkEarTag(action.earTag, action.confidence, idx);
         if (check.kind === 'known') setView({ ...base, kind: 'known', animalId: check.animalId });
+        else if (role && !can(role, 'animal.createDelete'))
+          setView({ ...base, kind: 'message', text: 'form.animal.notAllowed' });
         else
           setView({
             ...base,
@@ -143,6 +151,11 @@ export function PhotoControl(props: Props) {
           e.target.value = '';
         }}
       />
+      {queue.items.length > 0 && (
+        <Link to="/toplu-kurulum" className="t-meta absolute -top-6 right-0 underline">
+          {t('photo.queue.waiting', { n: queue.items.length })}
+        </Link>
+      )}
       <BigButton
         variant="secondary"
         className="w-24 px-2"
@@ -189,6 +202,9 @@ export function PhotoControl(props: Props) {
       {view?.kind === 'message' && (
         <Sheet title={t(view.text)} onClose={() => setView(undefined)}>
           {kinds(view)}
+          <Link to="/toplu-kurulum" className="t-body underline">
+            {t('photo.bulk.title')}
+          </Link>
           <BigButton variant="text" onClick={props.onManualAnimal}>
             {t('photo.manual')}
           </BigButton>

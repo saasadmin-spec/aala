@@ -19,6 +19,7 @@ import { AnimalListScreen } from './animals/AnimalListScreen';
 import { AnimalScreen } from './animals/AnimalScreen';
 import { AllScreens } from './shells/AllScreens';
 import { RecordScreen } from './record/RecordScreen';
+import { BulkSetupScreen } from './photo/BulkSetupScreen';
 import { TodayScreen } from './today/TodayScreen';
 import { MobileShell } from './shells/MobileShell';
 import { useIsDesktop } from './shells/useIsDesktop';
@@ -47,6 +48,7 @@ export function App() {
             <Route path="/hayvan/:id" element={<AnimalScreen />} />
             <Route path="/kayit" element={<RecordScreen />} />
             <Route path="/hayvan-ekle" element={<AddAnimalScreen />} />
+            <Route path="/toplu-kurulum" element={<BulkSetupScreen />} />
             {isDesktop ? (
               <Route index element={<DesktopHome />} />
             ) : (

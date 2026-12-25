@@ -7,6 +7,7 @@ export const SCREENS: { to: string; key: TrKey }[] = [
   { to: '/hayvanlar', key: 'screens.animals' },
   { to: '/kayit', key: 'today.record' },
   { to: '/hayvan-ekle', key: 'today.addAnimal' },
+  { to: '/toplu-kurulum', key: 'photo.bulk.title' },
   { to: '/ayarlar', key: 'home.settings' },
 ];
 
