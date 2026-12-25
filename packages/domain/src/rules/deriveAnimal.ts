@@ -6,8 +6,9 @@ import { dryRules } from './dry';
 import { reproRules } from './repro';
 import { deriveState } from './state';
 import type { DerivedState, RuleContext, TaskRule, Warning } from './types';
+import { youngstockRules } from './youngstock';
 
-const RULES: readonly TaskRule[] = [...reproRules, ...dryRules];
+const RULES: readonly TaskRule[] = [...reproRules, ...dryRules, ...youngstockRules];
 
 export interface DeriveResult {
   state: DerivedState;
