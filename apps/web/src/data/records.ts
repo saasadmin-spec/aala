@@ -1,6 +1,7 @@
 import { collection, doc, type Firestore } from 'firebase/firestore';
 import {
   affectedAnimalIds,
+  planBulkAnimals,
   planNewAnimal,
   planRawInput,
   planRecord,
@@ -9,6 +10,8 @@ import {
   todayIstanbul,
   type AnimalIdentity,
   type AnimalRecord,
+  type BulkRow,
+  toBulkAnimals,
   type DomainEvent,
   type RecordPlan,
   type Settings,
@@ -133,6 +136,35 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
         [await mustReadEvent(eventId)],
       ),
     actOnTask: closeTask,
+    /** Verilen hayvanların tam küpeleri → kimlik (özet yalnızca son 4 haneyi tutar). */
+    async earTags(animalIds: string[]): Promise<Record<string, string>> {
+      const found = await readAnimals(animalIds);
+      return Object.fromEntries(
+        [...found.values()].flatMap(({ animal }) =>
+          animal.earTag ? [[animal.earTag, animal.id]] : [],
+        ),
+      );
+    },
+    /** Fotoğraftan hayvan ekleme: tümü ve izi tek batch'te. Geçersiz satırda hiçbir şey yazılmaz. */
+    async addAnimals(
+      rows: readonly Omit<BulkRow, 'id'>[],
+      knownEarTags: Readonly<Record<string, string>>,
+      source?: VoiceSource,
+    ) {
+      const time = await clock();
+      const withIds = rows.map((r) => ({
+        ...r,
+        id: doc(collection(db, `tenants/${tenantId}/animals`)).id,
+      }));
+      const result = toBulkAnimals(withIds, knownEarTags, time.today);
+      if (!result.ok) throw new Error(`Geçersiz satır: ${result.errors[0]!.error}`);
+      const ops = planBulkAnimals(result.animals, time);
+      if (source) {
+        const id = doc(collection(db, `tenants/${tenantId}/rawInputs`)).id;
+        ops.push(planRawInput(id, source.trace, source, { ...time, userId }));
+      }
+      return { server: applyOps(db, tenantId, ops) };
+    },
     /** Elle hayvan ekleme: hayvan, geçmiş kayıtlar, görevler ve özet tek batch'te. */
     async addAnimal(identity: Omit<AnimalIdentity, 'id'>, history: readonly EventDraft[]) {
       const time = await clock();

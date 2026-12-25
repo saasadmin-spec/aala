@@ -13,6 +13,7 @@ import { taskTitle } from './taskText';
 import { TodayList } from './TodayList';
 import { UndoBar } from './UndoBar';
 import { VoiceControl } from '../voice/VoiceControl';
+import { PhotoControl } from '../photo/PhotoControl';
 
 export interface Done {
   message: string;
@@ -131,13 +132,24 @@ export function TodayScreen() {
           onTask={(task) => void onDone(task)}
           onOpenAnimal={(id) => navigate(`/hayvan/${id}`)}
         />
-        <BigButton
-          variant="secondary"
-          className="w-24 px-2"
-          onClick={() => navigate('/hayvan-ekle')}
-        >
-          <span className="t-meta">{t('today.addAnimal')}</span>
-        </BigButton>
+        <PhotoControl
+          animals={animals}
+          today={today}
+          ready={!!view && !!records}
+          earTags={(ids) => (records ? records.earTags(ids) : Promise.resolve({}))}
+          onAddAnimals={(rows, known, source) => {
+            if (!records) return;
+            useRecordError.getState().set(false);
+            void track(
+              records.addAnimals(rows, known, source).then((r) => {
+                setDone({ message: t('photo.saved', { n: rows.length }) });
+                return r;
+              }),
+            );
+          }}
+          onOpenAnimal={(id) => navigate(`/hayvan/${id}`)}
+          onManualAnimal={() => navigate('/hayvan-ekle')}
+        />
       </div>
 
       {pending && (

@@ -1,0 +1,199 @@
+import { useRef, useState } from 'react';
+import { animalIndex, PHOTO_KINDS, type PhotoCall, type PhotoKind } from '@suru/ai';
+import { checkEarTag, type AnimalView, type BulkRow, type ISODate } from '@suru/domain';
+import { useAuth } from '../auth';
+import { BigButton } from '../components/BigButton';
+import { Sheet } from '../components/Sheet';
+import type { VoiceSource } from '../data/records';
+import { t } from '../i18n/t';
+import type { TrKey } from '../i18n/tr';
+import { animalLabel } from '../today/taskText';
+import { newRow, type RowFields } from './AnimalRows';
+import { AnimalsCard } from './AnimalsCard';
+import { interpretCapture, type PhotoCapture } from './interpret';
+import { resizeImage } from './resize';
+
+interface Props {
+  animals: ReadonlyMap<string, AnimalView>;
+  today: ISODate;
+  ready: boolean;
+  earTags: (animalIds: string[]) => Promise<Record<string, string>>;
+  onAddAnimals: (
+    rows: Omit<BulkRow, 'id'>[],
+    known: Record<string, string>,
+    source: VoiceSource,
+  ) => void;
+  onOpenAnimal: (id: string) => void;
+  onManualAnimal: () => void;
+}
+
+type View = { capture: PhotoCapture; toolCalls: PhotoCall[] } & (
+  | { kind: 'animals'; rows: RowFields[] }
+  | { kind: 'known'; animalId: string }
+  | { kind: 'message'; text: TrKey }
+);
+
+const errorKey = (e: unknown): TrKey =>
+  !navigator.onLine
+    ? 'photo.error.offline'
+    : (e as { code?: string }).code === 'functions/resource-exhausted'
+      ? 'photo.error.limit'
+      : 'photo.error.failed';
+
+/** Kamera düğmesi: çek ya da seç → model okur → onay. Bu bileşen hiçbir şeyi kendisi yazmaz. */
+export function PhotoControl(props: Props) {
+  const { animals, today } = props;
+  const tenantId = useAuth((s) => s.activeTenantId);
+  const input = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  const [view, setView] = useState<View>();
+
+  /** Küpenin son 4 hanesi eşleşen hayvanlar okunur; tam küpe karşılaştırması onlarla yapılır. */
+  const knownFor = (tags: readonly string[]) => {
+    const shortTags = new Set(tags.map((tag) => tag.replace(/\D/g, '').slice(-4)));
+    const ids = [...animals.values()].filter((a) => a.tag && shortTags.has(a.tag)).map((a) => a.id);
+    return ids.length ? props.earTags(ids) : Promise.resolve({});
+  };
+
+  const read = async (capture: PhotoCapture) => {
+    if (!tenantId) return;
+    setView(undefined);
+    setReading(true);
+    try {
+      const { action, toolCalls } = await interpretCapture(tenantId, capture, [
+        ...animals.values(),
+      ]);
+      const base = { capture, toolCalls };
+      if (action.kind === 'ear_tag') {
+        const idx = animalIndex([]);
+        Object.assign(idx.byEarTag, await knownFor([action.earTag]));
+        const check = checkEarTag(action.earTag, action.confidence, idx);
+        if (check.kind === 'known') setView({ ...base, kind: 'known', animalId: check.animalId });
+        else
+          setView({
+            ...base,
+            kind: 'animals',
+            rows: [
+              newRow({
+                key: crypto.randomUUID(),
+                earTag: check.kind === 'new' ? check.earTag : check.raw,
+                name: action.name ?? '',
+                lowConfidence: check.kind === 'invalid' || check.lowConfidence,
+              }),
+            ],
+          });
+      } else
+        setView({
+          ...base,
+          kind: 'message',
+          text: action.kind === 'unreadable' ? 'photo.unreadable' : 'photo.notYet',
+        });
+    } catch (e) {
+      console.error('[foto]', e);
+      setView({ capture, toolCalls: [], kind: 'message', text: errorKey(e) });
+    } finally {
+      setReading(false);
+    }
+  };
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      await read({ image: await resizeImage(file), recordedOn: today });
+    } catch (e) {
+      console.error('[foto]', e);
+      setView({
+        capture: { image: file, recordedOn: today },
+        toolCalls: [],
+        kind: 'message',
+        text: 'photo.unreadable',
+      });
+    }
+  };
+
+  const kinds = (current: View) => (
+    <div className="flex flex-col gap-1">
+      <p className="t-meta text-steel-text">{t('photo.wrongKind')}</p>
+      <div className="flex flex-wrap gap-3">
+        {PHOTO_KINDS.map((kind: PhotoKind) => (
+          <BigButton
+            key={kind}
+            variant="secondary"
+            className="px-4"
+            onClick={() => void read({ ...current.capture, kind })}
+          >
+            <span className="t-meta">{t(`photo.kind.${kind}`)}</span>
+          </BigButton>
+        ))}
+      </div>
+    </div>
+  );
+
+  const known = view?.kind === 'known' ? animals.get(view.animalId) : undefined;
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        data-testid="photo-input"
+        onChange={(e) => {
+          void pick(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+      <BigButton
+        variant="secondary"
+        className="w-24 px-2"
+        disabled={!props.ready || reading}
+        onClick={() => input.current?.click()}
+      >
+        <span className="t-meta">{t(reading ? 'photo.reading' : 'photo.button')}</span>
+      </BigButton>
+      {view?.kind === 'animals' && (
+        <Sheet title={t('photo.title.animals')} onClose={() => setView(undefined)}>
+          <AnimalsCard
+            key={view.rows[0]!.key}
+            initial={view.rows}
+            today={today}
+            knownEarTags={(rows) => knownFor(rows.map((r) => r.earTag))}
+            onConfirm={(rows, knownTags) => {
+              const read = view.rows[0]!;
+              const changed = rows[0]!.earTag !== read.earTag;
+              setView(undefined);
+              props.onAddAnimals(rows, knownTags, {
+                trace: { kind: 'photo', transcript: '', toolCalls: view.toolCalls },
+                outcome: changed ? 'corrected' : 'confirmed',
+                correctedFields: changed ? ['earTag'] : [],
+              });
+            }}
+          />
+          {kinds(view)}
+        </Sheet>
+      )}
+      {view?.kind === 'known' && (
+        <Sheet title={t('photo.title.known')} onClose={() => setView(undefined)}>
+          <BigButton
+            fullWidth
+            onClick={() => {
+              setView(undefined);
+              props.onOpenAnimal(view.animalId);
+            }}
+          >
+            {t('photo.openAnimal', { name: known ? animalLabel(known) : '' })}
+          </BigButton>
+          {kinds(view)}
+        </Sheet>
+      )}
+      {view?.kind === 'message' && (
+        <Sheet title={t(view.text)} onClose={() => setView(undefined)}>
+          {kinds(view)}
+          <BigButton variant="text" onClick={props.onManualAnimal}>
+            {t('photo.manual')}
+          </BigButton>
+        </Sheet>
+      )}
+    </>
+  );
+}
