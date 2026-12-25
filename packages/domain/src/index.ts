@@ -33,3 +33,4 @@ export * from './record/replanAnimal';
 export * from './record/planRecord';
 export * from './record/createAnimal';
 export * from './record/taskAction';
+export * from './record/maintenance';
