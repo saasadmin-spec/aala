@@ -2,5 +2,6 @@
   "location": "europe-west3",
   "model": "gemini-3.5-flash",
   "dailyLimitPerTenant": 100,
+  "dailyPhotoLimitPerTenant": 100,
   "timeoutMs": 30000
 }

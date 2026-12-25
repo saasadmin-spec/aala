@@ -26,7 +26,7 @@ describe('interpretVoiceCore', () => {
     const d = deps();
     await interpretVoiceCore(d.value, caller('worker'), request);
     expect(d.interpret.mock.calls[0]![0].context.today).toBe('2026-10-14');
-    expect(d.reserve).toHaveBeenCalledWith('t1', '2026-10-15', 5);
+    expect(d.reserve).toHaveBeenCalledWith('t1', '2026-10-15', 5, 'voiceCalls');
   });
   it('yetkisiz, bozuk ya da sınırı aşan istek modele gitmez', async () => {
     const d = deps(false);

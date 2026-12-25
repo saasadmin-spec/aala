@@ -5,6 +5,8 @@ import type { WriteOp } from './ops';
 export const RAW_INPUT_TTL_DAYS = 90;
 
 export interface VoiceTrace {
+  /** Fotoğraf izinde döküm yoktur. */
+  kind?: 'voice' | 'photo';
   transcript: string;
   toolCalls: readonly { tool: string; args: Record<string, unknown> }[];
 }
@@ -40,7 +42,7 @@ export function planRawInput(
     op: 'set',
     path: `rawInputs/${id}`,
     data: {
-      kind: 'voice',
+      kind: trace.kind ?? 'voice',
       transcript: trace.transcript,
       // Firestore iç içe dizileri kabul etmez; araç çağrıları metin olarak saklanır.
       toolCalls: JSON.stringify(trace.toolCalls),

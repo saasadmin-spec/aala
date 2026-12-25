@@ -167,6 +167,16 @@ service cloud.firestore {
         allow read, write: if canWriteEvents(t);
       }
 
+      // Fotoğraftan taslaklar (Faz 07): fatura yalnızca owner/manager; değiştirilmez.
+      match /drafts/{id} {
+        allow read: if resource.data.kind == 'invoice' ? canManage(t) : isMember(t);
+        allow create: if request.resource.data.id == id
+          && request.resource.data.createdBy == request.auth.uid
+          && ((request.resource.data.kind == 'invoice' && canManage(t))
+              || (request.resource.data.kind == 'equipment' && canWriteEvents(t)));
+        allow delete: if canManage(t);
+      }
+
       // Bitkisel üretim: modül kapalıyken yazma reddedilir; eski veri okunabilir.
       match /parcels/{id} {
         allow read: if isMember(t);

@@ -43,7 +43,7 @@ Dağıtılacak: `createTenant`, `createInvite`, `acceptInvite`, `onMemberWrite` 
    firebase deploy --only functions --project aala-1a8bb
    ```
    - İlk dağıtımda API'leri etkinleştirmek için "evet" de. `onMemberWrite` (Firestore tetikleyicisi) ilk seferde **Eventarc izinleri** yüzünden hata verebilir: 2–3 dakika bekleyip aynı komutu tekrarla.
-   - Başarıda 5 fonksiyon listelenir. Kontrol: Konsol > **Functions**.
+   - Başarıda 6 fonksiyon listelenir. Kontrol: Konsol > **Functions**.
    - Yerelden de dağıtılabilir: `pnpm install`, `firebase login`, ardından aynı komut (`pnpm exec firebase …` ya da `./node_modules/.bin/firebase …`).
 5. **Servis hesabı rolleri (yeni projede bir kez; yoksa `createTenant` çalışmaz).** Fonksiyonlar varsayılan compute hesabıyla çalışır. Org politikası bu hesaba Editor vermediği için şu rolleri elle ver (`<PROJE_NO>` = Proje ayarları'ndaki proje numarası; `aala-1a8bb` için `1097814557893`):
    ```bash
