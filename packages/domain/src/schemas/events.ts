@@ -214,6 +214,9 @@ export const PAYLOADS = {
     .strict(),
 } satisfies Record<EventType, z.ZodType>;
 
+export const eventPhotoPath = (tenantId: string, eventId: string, n = 1) =>
+  `tenants/${tenantId}/events/${eventId}/${n}.jpg`;
+
 const BaseEvent = z.object({
   id: NonEmptyString,
   date: ISODateSchema,
@@ -224,6 +227,11 @@ const BaseEvent = z.object({
   seasonId: NonEmptyString.optional(),
   source: z.enum(['voice', 'photo', 'manual', 'device', 'import']),
   rawInputId: NonEmptyString.optional(),
+  /** Olaya eklenen görsellerin Storage yolları (`eventPhotoPath`). Teşhis değil, yalnızca ek. */
+  photos: z
+    .array(z.string().regex(/^tenants\/[\w-]+\/events\/[\w-]+\/[1-4]\.jpg$/))
+    .max(4)
+    .optional(),
   createdBy: NonEmptyString,
   createdAt: TimestampSchema,
   voidedAt: TimestampSchema.optional(),

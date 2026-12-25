@@ -1,6 +1,6 @@
 rules_version = '2';
 // Varsayılan: her şey kapalı. Rol claim'den okunur (`t: { [tenantId]: role }`); Firestore çağrısı yok.
-// Şimdilik yalnızca işletme logosu açık; fotoğraf/ses yolları Faz 07'de eklenecek.
+// Açık yollar: işletme logosu ve olay fotoğrafları. Ses ve okutulan diğer fotoğraflar yüklenmez.
 service firebase.storage {
   match /b/{bucket}/o {
     function role(t) {
@@ -19,6 +19,17 @@ service firebase.storage {
         && request.resource.contentType in ['image/webp', 'image/jpeg']
         && request.resource.size <= 200 * 1024;
       allow delete: if role(t) == 'owner';
+    }
+
+    // Olay eki (sağlık fotoğrafı): yalnızca bir kez yazılır; istemci küçültür (≤ 500 KB).
+    match /tenants/{t}/events/{eventId}/{file} {
+      allow read: if isMember(t);
+      allow create: if role(t) in ['owner', 'manager', 'worker', 'vet']
+        && resource == null
+        && file.matches('[1-4][.]jpg')
+        && request.resource.contentType == 'image/jpeg'
+        && request.resource.size <= 500 * 1024;
+      allow delete: if role(t) in ['owner', 'manager'];
     }
 
     match /{allPaths=**} {

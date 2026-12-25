@@ -32,6 +32,7 @@ export function TodayScreen() {
 
   const [pending, setPending] = useState<CompletionCard & { task: TaskView }>();
   const [snoozing, setSnoozing] = useState<TaskView>();
+  const [health, setHealth] = useState<{ draft: EventDraft; source: VoiceSource; photo: Blob }>();
   const [done, setDone] = useState<Done>();
 
   /** Arayüz sunucu onayını beklemez (çevrimdışı); red gelirse uyarı gösterilir. */
@@ -58,11 +59,11 @@ export function TodayScreen() {
     }
   };
 
-  const save = (drafts: EventDraft[], taskIds: string[], voice?: VoiceSource) => {
+  const save = (drafts: EventDraft[], taskIds: string[], voice?: VoiceSource, photo?: Blob) => {
     if (!records) return;
     useRecordError.getState().set(false);
     void track(
-      records.commitRecord(drafts, taskIds, voice).then((committed) => {
+      records.commitRecord(drafts, taskIds, voice, photo).then((committed) => {
         setPending(undefined);
         setDone({ message: t('toast.saved'), events: committed.events });
         return committed;
@@ -153,6 +154,17 @@ export function TodayScreen() {
             );
           }}
           onOpenAnimal={(id) => navigate(`/hayvan/${id}`)}
+          onSaveDraft={(draft, source) => {
+            if (!records) return;
+            useRecordError.getState().set(false);
+            void track(
+              records.saveDraft(draft, source).then((r) => {
+                setDone({ message: t('photo.draft.saved') });
+                return r;
+              }),
+            );
+          }}
+          onHealth={(draft, source, photo) => setHealth({ draft, source, photo })}
           onManualAnimal={() => navigate('/hayvan-ekle')}
         />
       </div>
@@ -168,6 +180,19 @@ export function TodayScreen() {
           })}
           onConfirm={(drafts) => save(drafts, [pending.task.id])}
           onCancel={() => setPending(undefined)}
+        />
+      )}
+      {health && (
+        <ConfirmRecord
+          drafts={[health.draft]}
+          animals={animals}
+          today={today}
+          extraNotes={[t('photo.health.attached')]}
+          onConfirm={(drafts) => {
+            setHealth(undefined);
+            save(drafts, [], health.source, health.photo);
+          }}
+          onCancel={() => setHealth(undefined)}
         />
       )}
       {snoozing && records && (

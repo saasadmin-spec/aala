@@ -1,6 +1,9 @@
 import { collection, doc, type Firestore } from 'firebase/firestore';
 import {
   affectedAnimalIds,
+  eventPhotoPath,
+  planPhotoDraft,
+  type PhotoDraft,
   planBulkAnimals,
   planNewAnimal,
   planRawInput,
@@ -37,6 +40,8 @@ export interface RecordDeps {
   tenantId: string;
   userId: string;
   now?: () => Date;
+  /** Olay fotoğrafını yükleme kuyruğuna koyar (çevrimdışı bekler). */
+  upload?: (path: string, image: Blob) => Promise<void>;
 }
 
 export interface Committed {
@@ -51,7 +56,8 @@ export interface Committed {
   server: Promise<void>;
 }
 
-export function createRecordService({ db, tenantId, userId, now = () => new Date() }: RecordDeps) {
+export function createRecordService(deps: RecordDeps) {
+  const { db, tenantId, userId, now = () => new Date(), upload } = deps;
   let settings: Promise<Settings> | undefined;
   const clock = async () => {
     settings ??= readSettings(db, tenantId);
@@ -76,6 +82,7 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
     voided: readonly DomainEvent[],
     completeTaskIds: readonly string[] = [],
     voice?: VoiceSource,
+    photo?: Blob,
   ): Promise<Committed> {
     const time = await clock();
     const rawInputId = voice && doc(collection(db, `tenants/${tenantId}/rawInputs`)).id;
@@ -89,6 +96,11 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
           createdAt: time.now,
         }) as DomainEvent,
     );
+    const first = events[0];
+    if (photo && first && upload) {
+      first.photos = [eventPhotoPath(tenantId, first.id)];
+      await upload(first.photos[0]!, photo);
+    }
     const animals = await readAnimals(affectedAnimalIds(events, voided));
     const plan = planRecord({ ...time, userId, animals }, events, voided, completeTaskIds);
     const trace = voice && planRawInput(rawInputId!, voice.trace, voice, { ...time, userId });
@@ -117,7 +129,18 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
       drafts: readonly EventDraft[],
       completeTaskIds: readonly string[] = [],
       voice?: VoiceSource,
-    ) => commit(drafts, [], completeTaskIds, voice),
+      photo?: Blob,
+    ) => commit(drafts, [], completeTaskIds, voice, photo),
+    /** Onaylanan fatura/plaka taslağı ve izi tek batch'te; muhasebeye yazılmaz. */
+    async saveDraft(draft: PhotoDraft, source: VoiceSource) {
+      const time = await clock();
+      const next = (name: string) => doc(collection(db, `tenants/${tenantId}/${name}`)).id;
+      const ops = [
+        planPhotoDraft(draft, { id: next('drafts'), createdBy: userId, createdAt: time.now }),
+        planRawInput(next('rawInputs'), source.trace, source, { ...time, userId }),
+      ];
+      return { server: applyOps(db, tenantId, ops) };
+    },
     /** Onaylanmayan sesli öneri: yalnızca izi yazılır. */
     async rejectVoice(trace: VoiceTrace) {
       const time = await clock();

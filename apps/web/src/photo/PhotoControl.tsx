@@ -1,18 +1,28 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { animalIndex, PHOTO_KINDS, type PhotoCall, type PhotoKind } from '@suru/ai';
-import { can, checkEarTag, type AnimalView, type BulkRow, type ISODate } from '@suru/domain';
+import {
+  can,
+  checkEarTag,
+  type AnimalView,
+  type BulkRow,
+  type ISODate,
+  type PhotoDraft,
+} from '@suru/domain';
 import { useAuth } from '../auth';
 import { BigButton } from '../components/BigButton';
 import { Sheet } from '../components/Sheet';
-import type { VoiceSource } from '../data/records';
+import type { EventDraft, VoiceSource } from '../data/records';
 import { t } from '../i18n/t';
 import type { TrKey } from '../i18n/tr';
 import { animalLabel } from '../today/taskText';
 import { newRow, type RowFields } from './AnimalRows';
 import { AnimalsCard } from './AnimalsCard';
+import { DraftCard } from './DraftCard';
+import { HealthForm } from './HealthForm';
 import { interpretCapture, type PhotoCapture } from './interpret';
 import { lookupEarTags } from './lookupEarTags';
+import { flushUploads } from './uploads';
 import { usePhotoQueue } from './usePhotoQueue';
 import { resizeImage } from './resize';
 
@@ -27,12 +37,17 @@ interface Props {
     source: VoiceSource,
   ) => void;
   onOpenAnimal: (id: string) => void;
+  onSaveDraft: (draft: PhotoDraft, source: VoiceSource) => void;
+  /** Sağlık fotoğrafı: kayıt ana ekranın onay kartından geçer, görsel onunla eklenir. */
+  onHealth: (draft: EventDraft, source: VoiceSource, photo: Blob) => void;
   onManualAnimal: () => void;
 }
 
 type View = { capture: PhotoCapture; toolCalls: PhotoCall[] } & (
   | { kind: 'animals'; rows: RowFields[] }
   | { kind: 'known'; animalId: string }
+  | { kind: 'draft'; draft: PhotoDraft; lowConfidence: string[] }
+  | { kind: 'health' }
   | { kind: 'message'; text: TrKey }
 );
 
@@ -53,6 +68,14 @@ export function PhotoControl(props: Props) {
   const userId = useAuth((s) => s.user?.uid);
   const role = useAuth((s) => s.memberships.find((m) => m.tenantId === s.activeTenantId)?.role);
   const queue = usePhotoQueue(tenantId ?? undefined, userId);
+  useEffect(() => {
+    if (queue.online) void flushUploads().catch((e) => console.error('[fotoğraf yükleme]', e));
+  }, [queue.online]);
+  const source = (toolCalls: PhotoCall[], changed: string[] = []): VoiceSource => ({
+    trace: { kind: 'photo', transcript: '', toolCalls },
+    outcome: changed.length ? 'corrected' : 'confirmed',
+    correctedFields: changed,
+  });
 
   const knownFor = (tags: readonly string[]) => lookupEarTags(tags, animals, props.earTags);
 
@@ -90,6 +113,15 @@ export function PhotoControl(props: Props) {
               }),
             ],
           });
+      } else if (action.kind === 'health') setView({ ...base, kind: 'health' });
+      else if (action.kind === 'draft') {
+        const allowed =
+          !role || can(role, action.draft.kind === 'invoice' ? 'finance.write' : 'event.write');
+        setView(
+          allowed
+            ? { ...base, ...action }
+            : { ...base, kind: 'message', text: 'photo.draft.notAllowed' },
+        );
       } else
         setView({
           ...base,
@@ -172,14 +204,9 @@ export function PhotoControl(props: Props) {
             today={today}
             knownEarTags={(rows) => knownFor(rows.map((r) => r.earTag))}
             onConfirm={(rows, knownTags) => {
-              const read = view.rows[0]!;
-              const changed = rows[0]!.earTag !== read.earTag;
+              const changed = rows[0]!.earTag !== view.rows[0]!.earTag ? ['earTag'] : [];
               setView(undefined);
-              props.onAddAnimals(rows, knownTags, {
-                trace: { kind: 'photo', transcript: '', toolCalls: view.toolCalls },
-                outcome: changed ? 'corrected' : 'confirmed',
-                correctedFields: changed ? ['earTag'] : [],
-              });
+              props.onAddAnimals(rows, knownTags, source(view.toolCalls, changed));
             }}
           />
           {kinds(view)}
@@ -196,6 +223,32 @@ export function PhotoControl(props: Props) {
           >
             {t('photo.openAnimal', { name: known ? animalLabel(known) : '' })}
           </BigButton>
+          {kinds(view)}
+        </Sheet>
+      )}
+      {view?.kind === 'draft' && (
+        <Sheet title={t(`photo.title.${view.draft.kind}`)} onClose={() => setView(undefined)}>
+          <DraftCard
+            draft={view.draft}
+            lowConfidence={view.lowConfidence}
+            onConfirm={(draft, changed) => {
+              setView(undefined);
+              props.onSaveDraft(draft, source(view.toolCalls, changed));
+            }}
+          />
+          {kinds(view)}
+        </Sheet>
+      )}
+      {view?.kind === 'health' && (
+        <Sheet title={t('photo.title.health')} onClose={() => setView(undefined)}>
+          <HealthForm
+            animals={animals}
+            today={today}
+            onNext={(draft) => {
+              setView(undefined);
+              props.onHealth(draft, source(view.toolCalls), view.capture.image);
+            }}
+          />
           {kinds(view)}
         </Sheet>
       )}

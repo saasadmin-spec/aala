@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildAliasIndex } from '../identity';
-import { context, fieldsOf, NOW, opAt } from '../record/testkit';
+import { context, event, fieldsOf, NOW, opAt } from '../record/testkit';
 import { animalFromDoc } from '../schemas/animalDoc';
+import { DomainEventSchema, eventPhotoPath } from '../schemas/events';
 import { BULK_LIMIT, planBulkAnimals, toBulkAnimals, type BulkRow } from './bulkAnimals';
 import { planPhotoDraft } from './draft';
 import { checkEarTag } from './earTag';
@@ -108,5 +109,16 @@ describe('planPhotoDraft', () => {
   });
   it('geçersiz tutarı reddeder', () => {
     expect(() => planPhotoDraft({ kind: 'invoice', total: -1, lines: [] }, meta)).toThrow();
+  });
+});
+
+describe('olay fotoğrafı yolu', () => {
+  const base = event('e1', 'note', '2026-03-01', { text: 'x' });
+  it('kendi yolunu kabul eder, başka yolu reddeder', () => {
+    const ok = { ...base, photos: [eventPhotoPath('t1', 'e1')] };
+    expect(DomainEventSchema.safeParse(ok).success).toBe(true);
+    expect(DomainEventSchema.safeParse({ ...base, photos: ['http://x/y.jpg'] }).success).toBe(
+      false,
+    );
   });
 });
