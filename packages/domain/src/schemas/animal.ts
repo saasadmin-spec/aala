@@ -47,9 +47,13 @@ const FEMALE_ONLY_STAGES = new Set(['heifer', 'pregnant_heifer', 'lactating_cow'
 
 const IdentityShape = {
   id: NonEmptyString,
-  earTag: EarTagSchema,
+  /** Yeni doğan buzağıda küpe takılana kadar boş. */
+  earTag: EarTagSchema.optional(),
   /** Günlük kullanılan son 4 hane (`earTag`'den türetilir). */
-  shortTag: z.string().regex(/^\d{4}$/),
+  shortTag: z
+    .string()
+    .regex(/^\d{4}$/)
+    .optional(),
   name: NonEmptyString.optional(),
   /** Ses için takma adlar (normalize edilmemiş, kullanıcının yazdığı biçim). */
   aliases: z.array(NonEmptyString),
@@ -81,9 +85,9 @@ const DerivedShape = {
   recent: z.array(RecentEventSchema).max(RECENT_EVENT_LIMIT),
 };
 
-type IdentityLike = { earTag: string; shortTag: string };
+type IdentityLike = { earTag?: string | undefined; shortTag?: string | undefined };
 function checkShortTag(a: IdentityLike, ctx: z.RefinementCtx) {
-  if (a.shortTag !== a.earTag.slice(-4)) {
+  if (a.shortTag !== a.earTag?.slice(-4)) {
     ctx.addIssue({
       code: 'custom',
       path: ['shortTag'],

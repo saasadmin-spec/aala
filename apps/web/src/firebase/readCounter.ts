@@ -8,11 +8,31 @@ export interface Counts {
   writes: number;
 }
 
-const counts: Counts = { reads: 0, writes: 0 };
-const listeners = new Set<Listener>();
 const enabled = import.meta.env.DEV;
+/** Günlük toplam sayfa yenilemede kaybolmasın (yalnızca geliştirme sayacı; iş verisi değil). */
+const STORAGE_KEY = 'suru.dev.counter';
+const day = () => new Date().toDateString();
+
+function load(): Counts {
+  try {
+    const saved = JSON.parse(globalThis.localStorage?.getItem(STORAGE_KEY) ?? 'null') as
+      (Counts & { day: string }) | null;
+    if (saved?.day === day()) return { reads: saved.reads, writes: saved.writes };
+  } catch {
+    /* depolama yok/bozuk: sıfırdan */
+  }
+  return { reads: 0, writes: 0 };
+}
+
+const counts: Counts = enabled ? load() : { reads: 0, writes: 0 };
+const listeners = new Set<Listener>();
 
 function notify() {
+  try {
+    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify({ ...counts, day: day() }));
+  } catch {
+    /* sayaç yalnızca bellekte kalır */
+  }
   for (const l of listeners) l({ ...counts });
 }
 

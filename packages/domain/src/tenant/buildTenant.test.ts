@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { OnboardingAnswers } from '../schemas/onboarding';
 import { SummarySchema } from '../schemas/summary';
 import { TenantDocSchema } from '../schemas/tenant';
-import { buildTenant, setupTaskId } from './buildTenant';
+import { taskIdFor } from '../record/taskId';
+import { buildTenant } from './buildTenant';
 
 const consent = { kvkkAccepted: true, textVersion: 'v0', audioStorage: false } as const;
 const base = {
@@ -50,7 +51,7 @@ describe('buildTenant', () => {
     expect(r.tenant.createdBy).toBe('u1');
     expect(r.tenant.plan).toBe('pilot');
     expect(r.summary.version).toBe(1);
-    expect(r.summary.animals).toEqual([]);
+    expect(r.summary.animals).toEqual({});
   });
 
   it('görev ve ekipman kimlikleri deterministik ve benzersiz; kurulumu tekrar etmek aynı kimlikleri üretir', () => {
@@ -64,7 +65,7 @@ describe('buildTenant', () => {
 
   it('özet açık kurulum görevlerini içerir; 10 dokümandan fazla görev üretilmez', () => {
     const r = build({});
-    expect(r.summary.openTasks.length).toBe(r.tasks.length);
+    expect(Object.keys(r.summary.tasks).length).toBe(r.tasks.length);
     expect(r.tasks.length).toBeLessThanOrEqual(10);
     expect(r.tasks.every((t) => t.status === 'open')).toBe(true);
   });
@@ -98,7 +99,7 @@ describe('buildTenant', () => {
     expect(build({}).tenant.consent.audioStorage).toBe(false);
   });
 
-  it('setupTaskId özel karakterleri temizler', () => {
-    expect(setupTaskId('R-SETUP-01:tenant:setup.feed')).toBe('R-SETUP-01_tenant_setup_feed');
+  it('taskIdFor özel karakterleri temizler', () => {
+    expect(taskIdFor('R-SETUP-01:tenant:setup.feed')).toBe('R-SETUP-01_tenant_setup_feed');
   });
 });

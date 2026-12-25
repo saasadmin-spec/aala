@@ -97,7 +97,7 @@ function audioFor(u: Utterance): { mimeType: string; dataBase64: string } {
 const today = HERD_PILOT_TODAY;
 const idx = buildAliasIndex(herdPilotAnimals.map((a) => ({ ...a, active: true })));
 const animals = herdPilotAnimals.map((a) => ({
-  shortTag: a.shortTag,
+  shortTag: a.shortTag!,
   ...(a.name !== undefined && { name: a.name }),
   aliases: a.aliases,
 }));

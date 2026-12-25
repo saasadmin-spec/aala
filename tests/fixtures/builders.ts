@@ -30,7 +30,10 @@ export interface AnimalInput {
   active?: boolean;
 }
 
-export function makeAnimal(i: AnimalInput): AnimalIdentity {
+/** Fikstür hayvanlarının küpesi her zaman vardır. */
+export type TaggedAnimal = AnimalIdentity & { earTag: string; shortTag: string };
+
+export function makeAnimal(i: AnimalInput): TaggedAnimal {
   const earTag = fakeEarTag(i.shortNo);
   return {
     id: i.slug,

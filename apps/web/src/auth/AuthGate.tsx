@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom';
+import { useDailyMaintenance } from '../data/useDailyMaintenance';
 import { t } from '../i18n/t';
 import { useAuth } from './index';
 
@@ -6,6 +7,9 @@ import { useAuth } from './index';
 export function AuthGate() {
   const status = useAuth((s) => s.status);
   const hasTenant = useAuth((s) => s.memberships.length > 0);
+  const tenantId = useAuth((s) => s.activeTenantId);
+  const role = useAuth((s) => s.memberships.find((m) => m.tenantId === s.activeTenantId)?.role);
+  useDailyMaintenance(tenantId, role);
   if (status === 'loading') {
     return (
       <div className="flex h-full items-center justify-center">

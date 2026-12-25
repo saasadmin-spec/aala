@@ -12,7 +12,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 01 Auth, tenant, onboarding | ✅ | Canlıda dağıtıldı ve duman testi geçti (2026-12-17). 01a ✅ (applyOnboarding); 01b ✅; 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 ✅ (profil, davet, ekip, işletme değiştirici, logo; E2E 72/72) |
 | Ses eval spike | 🟨 | Metin eval ✅ (K023: 37 ifade×2 tur %100, uydurma set). Sentetik-ses eval ✅ (araç %97,3 / hayvan %100 / tarih %96 / sayı %100). Gerçek kayıt eval ✅ (16 kayıt×2 tur %100, tek konuşmacı, okunmuş cümle). iOS Safari+PWA mikrofon ✅. Bekleyen: sahadan gerçek ifade seti (serbest konuşma, farklı kişiler), Android Chrome |
 | 03 Kural motoru | ✅ | `packages/domain/src/rules` (kapsam %99,9); görev listesi ürün sahibince gözden geçirildi (fikstür tarihleri uydurma, gerçek sürü verisiyle yeniden bakılacak) |
-| 04 Veri katmanı | ⬜ | K005–K008'e göre |
+| 04 Veri katmanı | ✅ | K025; emülatörde çevrimdışı birleşme ve günlük bütçe testi (80 okuma / 42 yazma). Dağıtım bekliyor |
 | 05 Ana ekran | ⬜ | |
 | 06 Ses girişi | ⬜ | |
 | 07 Fotoğraf girişi | ⬜ | |
@@ -25,6 +25,13 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-25 — Faz 04 veri katmanı (K025)
+- Yapılan: saf yazma planı (kayıt, doğum, satış/ölüm, iptal/düzeltme, görev işlemleri, bakım), web `data/` katmanı (`createRecordService`, sayfalı sorgular, `useSummary`, günlük bakım), olay şekli / sürüm +1 / buzağı kuralları, indeksler, geliştirme modunda okuma/yazma sayacı, `onSnapshot` ESLint yasağı.
+- Testler: domain 307, fikstür 52, web 115, functions 33 + 5 emülatör, ai 18, kural ve veri katmanı 136, E2E 73/73.
+- 20 baş gün simülasyonu: 80 okuma, 42 yazma.
+- Henüz hiçbir ekran `commitRecord` çağırmıyor (Faz 05/06).
+- Dağıtım: web + functions + kurallar + indeksler **birlikte**. Zamanlanmış fonksiyon ve yeni API yok.
 
 ### 2026-12-25 — Faz 03 kural motoru (K024)
 - Yapılan: `deriveAnimal` (R-REPRO-01..09, R-DRY-01..04, R-CALF-01..03, R-HEIFER-01..04, R-BULL-01, R-HEALTH-01), `deriveEquipment` (R-EQ-01, R-EQ-03), `diffTasks`, `toRecentEvents`; görev başlıkları `tr.ts` `task.*`; herd-pilot anlık görüntüsü (`tests/fixtures`).

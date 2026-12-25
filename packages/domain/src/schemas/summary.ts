@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import {
   ISODateSchema,
-  LIFECYCLE_STAGES,
   LifecycleStageSchema,
   NonEmptyString,
   ReproStatusSchema,
@@ -10,31 +9,35 @@ import {
 import { TaskFields } from './task';
 
 /**
- * Ana ekran dokümanı `tenants/{t}/summary/current` (tek canlı dinleyici). Firestore iç içe diziyi
- * desteklemediğinden kompakt hayvan bir tuple değil, kısa alanlı nesnedir.
+ * Ana ekran dokümanı `tenants/{t}/summary/current` (tek canlı dinleyici), sürüm 2.
+ * Hayvan ve görevler kimlikle anahtarlanan haritalardır: yazar yalnızca değişen anahtarı günceller,
+ * böylece çevrimdışı iki cihazın kayıtları birbirini ezmeden birleşir (K025).
+ * Sayaçlar ve takma ad dizini saklanmaz; okuma anında `viewSummary` hesaplar.
  * Boyut bütçesi: hayvan başına ≤ 400 bayt, 300 hayvan < 150 KB (`size.ts`).
  */
-export const ANIMAL_FLAGS = ['closeUp', 'withdrawal'] as const;
+export const SUMMARY_SCHEMA_VERSION = 2;
 
 export const CompactAnimalSchema = z
   .object({
-    id: NonEmptyString,
-    /** shortTag */
-    tag: z.string().regex(/^\d{4}$/),
+    /** shortTag; küpesiz buzağıda yok. */
+    tag: z
+      .string()
+      .regex(/^\d{4}$/)
+      .optional(),
     name: NonEmptyString.optional(),
+    /** Boşsa alan hiç yazılmaz. */
+    aliases: z.array(NonEmptyString).min(1).optional(),
     stage: LifecycleStageSchema,
     repro: ReproStatusSchema,
-    /** Boşsa alan hiç yazılmaz. */
-    flags: z.array(z.enum(ANIMAL_FLAGS)).min(1).optional(),
-    /** Hayvanın en yakın açık görev tarihi. */
-    next: ISODateSchema.optional(),
+    closeUp: z.literal(true).optional(),
+    /** Süt/et arınmasının geç olanı; işaret okuma anında hesaplanır. */
+    withdrawalUntil: ISODateSchema.optional(),
   })
   .strict();
 export type CompactAnimal = z.infer<typeof CompactAnimalSchema>;
 
 export const CompactTaskSchema = z
   .object({
-    id: NonEmptyString,
     ruleId: TaskFields.ruleId,
     kind: TaskFields.kind,
     dueDate: TaskFields.dueDate,
@@ -45,30 +48,27 @@ export const CompactTaskSchema = z
     leaseId: TaskFields.leaseId,
     titleKey: TaskFields.titleKey,
     params: TaskFields.params,
+    /** Ertelenmiş görev bu tarihe kadar gösterilmez. */
+    snoozedUntil: ISODateSchema.optional(),
   })
   .strict();
 export type CompactTask = z.infer<typeof CompactTaskSchema>;
 
-/** Özette tutulan en yakın açık görev sayısı (docs/03). */
+/** Ekranda gösterilen en yakın açık görev sayısı (docs/03). */
 export const SUMMARY_OPEN_TASK_LIMIT = 50;
-
-const StageCounts = z.object(
-  Object.fromEntries(LIFECYCLE_STAGES.map((s) => [s, z.number().int().nonnegative()])) as Record<
-    (typeof LIFECYCLE_STAGES)[number],
-    z.ZodNumber
-  >,
-);
 
 export const SummarySchema = z
   .object({
-    /** Her yazmada artar; çakışmada toleranslı (K005). */
+    schema: z.literal(SUMMARY_SCHEMA_VERSION),
+    /** Her yazmada `increment(1)` ile artar. */
     version: z.number().int().nonnegative(),
     updatedAt: TimestampSchema,
-    counts: StageCounts,
-    animals: z.array(CompactAnimalSchema),
-    /** Normalize edilmiş takma ad → hayvan kimliği (yalnızca çakışmasız anahtarlar). */
-    aliasIndex: z.record(z.string(), NonEmptyString),
-    openTasks: z.array(CompactTaskSchema).max(SUMMARY_OPEN_TASK_LIMIT),
+    /** Günlük bakımın son çalıştığı gün. */
+    maintainedOn: ISODateSchema.optional(),
+    /** Hayvan kimliği → kompakt hayvan (yalnızca aktifler). */
+    animals: z.record(z.string(), CompactAnimalSchema),
+    /** Görev kimliği → açık veya ertelenmiş görev. */
+    tasks: z.record(z.string(), CompactTaskSchema),
     kpi: z
       .object({
         asOf: ISODateSchema,
@@ -77,7 +77,6 @@ export const SummarySchema = z
       })
       .strict()
       .optional(),
-    equipmentDue: z.array(CompactTaskSchema).max(SUMMARY_OPEN_TASK_LIMIT),
     parcels: z
       .array(
         z

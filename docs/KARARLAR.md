@@ -155,3 +155,13 @@ Tarih: 2026-12-25 / Durum: kabul
 - Ürün sahibi kararı (2026-12-25): grubu `closeUpGroups` içinde olan hayvana "yakın kuru gruba al" görevi çıkmaz (grup serbest metin; eşleşme büyük/küçük harf ve aksan duyarsız; grup güncellenmezse sonraki gebelikte de atlanır). Eski uyarılar kullanıcı kapatana kadar açık kalır. Doğum hazırlığı 7 ve 1 gün kala iki kez hatırlatılır.
 - Kapsam dışı: R-HEALTH-02 (onaylı protokol şeması yok, Faz 14), R-EQ-02 (Faz 11), `deriveLeases` (Faz 13).
 - TODO(uzman): yavru atma sonrası durum (şimdilik `open_problem`), belirsiz muayene yeniden kontrol süresi (7 gün), yenidoğan bakım penceresi (1 gün), buzağı yasal bildirim süresi (varsayılan yok), tekrarlayan tohumlamada `open_problem`.
+
+## K025 — Veri katmanı (Faz 04)
+Tarih: 2026-12-25 / Durum: kabul (K005 sürüm kuralının ve K006 gece işinin yerine geçer)
+- **Yazma planı saf:** `planRecord` / `planMaintenance` / `planTaskAction` (`packages/domain/src/record`) Firestore'suz işlem listesi üretir; web `applyOps` bunu tek `writeBatch` yapar.
+- **Haritalar:** özet (`schema: 2`) `animals` ve `tasks`, hayvan dokümanı `recent` ve `tasks` kimlikle anahtarlı haritadır. Çevrimdışı iki cihaz aynı dokümana anahtar bazında yazar. `counts`, `aliasIndex`, `next` okuma anında (`viewSummary`).
+- **Sürüm:** `version` `increment(1)` ile yazılır, kural tam +1 ister. Sunucu artışı uyguladığı için eski önbellekli yazma reddedilmez (K005'teki `≥` kuralı bunu reddederdi).
+- **Buzağı:** işçi/vet buzağıyı yalnızca aynı batch'teki yeni `calving` olayıyla oluşturabilir (`createdByEventId`). `earTag`/`shortTag` isteğe bağlı.
+- **Görevler:** yalnızca vadesi 30 gün içindekiler yazılır. Hayvandaki kopya sayesinde `diffTasks` ek okuma yapmaz; kullanıcının kapattığı anahtar koşul sürdükçe saklanır.
+- **Zamanlanmış fonksiyon yok** (ürün sahibi: ek maliyet olasılığı istenmiyor; Cloud Scheduler hesap başına 3 işten sonra ücretli). Günün ilk açılışında istemci: aktif hayvanları okur, zamana bağlı görevleri üretir, özeti hayvan dokümanlarıyla uzlaştırır (olaylardan değil `recent`'ten), süresi dolan `rawInputs`'u (`expiresAt`) siler. Bedel: kimse açmazsa o gün görev güncellenmez; Faz 09 bildirimlerinde yeniden bakılacak.
+- **Bilinen sınırlar:** hayvan yerel önbellekte yoksa yalnızca olay ve zaman çizgisi yazılır, durum sonraki bakımda (en geç ertesi gün) hesaplanır. Bakım her cihazda günde bir N okuma yapar; 300 başta bütçeye yeniden bakılmalı. İki çevrimdışı cihaz aynı hayvanı değiştirirse türetilmiş alanlarda son yazan kazanır, bakım düzeltir.
