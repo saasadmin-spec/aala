@@ -8,9 +8,13 @@ export interface VertexConfig {
   location: string;
   model: string;
   systemPrompt: string;
+  /** Yalnızca ekran notu olan isteklerde sistem talimatına eklenir. */
+  followUpPrompt?: string;
   /** OAuth erişim belirteci. Eval'de `gcloud auth print-access-token`; üretimde sunucu kimliği. */
   getToken: () => Promise<string>;
   temperature?: number;
+  /** Tek istek için üst süre; aşılırsa hata. */
+  timeoutMs?: number;
 }
 
 interface GeminiPart {
@@ -44,7 +48,14 @@ export class VertexProvider implements AiProvider {
     });
 
     const body = {
-      systemInstruction: { parts: [{ text: this.cfg.systemPrompt }] },
+      systemInstruction: {
+        parts: [
+          { text: this.cfg.systemPrompt },
+          ...(input.context.notes?.length && this.cfg.followUpPrompt
+            ? [{ text: this.cfg.followUpPrompt }]
+            : []),
+        ],
+      },
       contents: [{ role: 'user', parts }],
       tools: [{ functionDeclarations: functionDeclarations() }],
       toolConfig: { functionCallingConfig: { mode: 'ANY' } },
@@ -56,6 +67,7 @@ export class VertexProvider implements AiProvider {
     for (let attempt = 0; attempt < 4; attempt++) {
       const res = await fetch(url, {
         method: 'POST',
+        ...(this.cfg.timeoutMs && { signal: AbortSignal.timeout(this.cfg.timeoutMs) }),
         headers: {
           Authorization: `Bearer ${await this.cfg.getToken()}`,
           'Content-Type': 'application/json',

@@ -38,3 +38,4 @@ export * from './record/newAnimal';
 export * from './record/todayList';
 export * from './record/completion';
 export * from './record/validate';
+export * from './record/rawInput';

@@ -14,7 +14,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 03 Kural motoru | ✅ | `packages/domain/src/rules` (kapsam %99,9); görev listesi ürün sahibince gözden geçirildi (fikstür tarihleri uydurma, gerçek sürü verisiyle yeniden bakılacak) |
 | 04 Veri katmanı | ✅ | K025; emülatörde çevrimdışı birleşme ve günlük bütçe testi (80 okuma / 42 yazma). Dağıtıldı (2026-12-25) |
 | 05 Ana ekran | 🟨 | Kod bitti, E2E 83/83 (K026); ürün sahibinin canlıda ve sahada denemesi bekliyor |
-| 06 Ses girişi | ⬜ | |
+| 06 Ses girişi | 🟨 | Kod bitti, E2E 88/88 (K027). Bekleyen: IAM rolü + dağıtım, telefonda ve sahada deneme |
 | 07 Fotoğraf girişi | ⬜ | |
 | 08 Sağım modu | ⬜ | |
 | 09 Bildirimler | ⬜ | |
@@ -25,6 +25,22 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-25 — Faz 06 sesli giriş (K027)
+- Yapılan: büyük mikrofon → `interpretVoice` → onay kartı (duyulan cümle, ayrıntılar); belirsiz hayvan sorusu; sesle düzeltme, geri alma, görev kapatma, soru yanıtlama; çevrimdışı kuyruk; `rawInputs` izi; günlük sınır.
+- Testler: birim testleri, kurallar 137, E2E 88/88 (sahte mikrofon ve emulator model taklidi; `docs/screenshots/06/`).
+- Eval: metin 37 ifade ×1 tur ve gerçek kayıt 16 ×1 tur, tümü %100 (araç, hayvan, tarih, sayı); gecikme p50 ≈4 sn. Ana talimat v0'da kaldı. Açık kart/soru kuralları `prompts/interpret-followup.tr.md`'de ve yalnızca ekran notu varken eklenir: ana talimata eklendiklerinde iki gerçek kayıtta doğruluk düşmüştü (5'er tekrarla doğrulandı). Takip talimatı 3 metin örneğiyle denendi (hayvan düzeltme, tarih düzeltme, soru yanıtı).
+- Firestore: sesli kayıt başına +1 yazma (`rawInputs`), sunucuda 1 okuma + 1 yazma (`usage`).
+- **Bilinen risk (Faz 04'ten):** sunucu onayı gelmeden bağlantı koparsa SDK yazmayı yineleyebilir; kurallar ikinci kopyayı reddeder ve kullanıcı yanlışlıkla "kaydedilemedi" uyarısı görebilir. E2E'de bir kez görüldü.
+- Eksik: App Check; düzeltme/soru ifadeleri eval setinde yok; Android Chrome ve iOS'ta yeni ekran denenmedi; KVKK metninde sesin yurt dışında işlenmesi uzman onayı bekliyor (K011).
+- Sonraki adım: dağıtım ve telefonda deneme.
+
+### 2026-12-25 — iPhone'da Google girişi (açık sorun)
+- Sorun: ana ekrana eklenen uygulamada Google girişi "missing initial state" ile duruyordu.
+- Yapılan: `/__/*` vekili (PR 15); Google Cloud OAuth istemcisine `https://aala-weld.vercel.app/__/auth/handler` eklendi; Vercel'de `VITE_FIREBASE_AUTH_DOMAIN=aala-weld.vercel.app` ("Config" tipinde yeniden eklendi) ve canlı yeniden dağıtıldı.
+- Sonuç: ürün sahibi iPhone'da yine hata aldı (hata ekranı alınmadı; eski önbellek olasılığı dışlanmadı). Şimdilik bırakıldı.
+- Seçenekler: ana ekran modunda `signInWithRedirect` (denenmedi); e-posta+şifre; Safari'den kullanmak.
+- Hatırlatma: Google Cloud ücretsiz denemesi 2026-12-25'te 25 gün kalmış görünüyordu; Vercel 2FA için son tarih 2027-01-20.
 
 ### 2026-12-25 — Faz 05 ana ekran (K026)
 - Yapılan: bugün listesi (gecikmiş → bugün → 7 gün), ertele, onay kartı ve "Yapıldı" akışı, geri al, elle kayıt, elle hayvan ekleme, hayvan kartı ve listesi, "Tüm ekranlar", masaüstü kabuğu. Tek işletmede işletme adı artık okunmuyor.

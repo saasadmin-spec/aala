@@ -17,6 +17,7 @@ await build({
   outfile: new URL('index.js', out).pathname,
   external: ['firebase-admin', 'firebase-admin/*', 'firebase-functions', 'firebase-functions/*'],
   sourcemap: false,
+  loader: { '.md': 'text' },
   logLevel: 'info',
 });
 

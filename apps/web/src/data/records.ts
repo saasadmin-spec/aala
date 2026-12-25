@@ -2,6 +2,7 @@ import { collection, doc, type Firestore } from 'firebase/firestore';
 import {
   affectedAnimalIds,
   planNewAnimal,
+  planRawInput,
   planRecord,
   planTaskAction,
   timestampIstanbul,
@@ -11,10 +12,19 @@ import {
   type DomainEvent,
   type RecordPlan,
   type Settings,
+  type RawInputOutcome,
   type TaskAction,
+  type VoiceTrace,
 } from '@suru/domain';
 import { applyOps } from './applyOps';
 import { readAnimal, readEvent, readSettings, readTask } from './reads';
+
+/** Sesli kayıtta saklanan iz: kayıtlarla aynı batch'te bir `rawInputs` dokümanı. */
+export interface VoiceSource {
+  trace: VoiceTrace;
+  outcome: RawInputOutcome;
+  correctedFields: string[];
+}
 
 /** Onay kartından gelen kayıt: kimlik ve yazan bilgisi burada eklenir. */
 export type EventDraft = Omit<DomainEvent, 'id' | 'createdBy' | 'createdAt'>;
@@ -62,12 +72,15 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
     drafts: readonly EventDraft[],
     voided: readonly DomainEvent[],
     completeTaskIds: readonly string[] = [],
+    voice?: VoiceSource,
   ): Promise<Committed> {
     const time = await clock();
+    const rawInputId = voice && doc(collection(db, `tenants/${tenantId}/rawInputs`)).id;
     const events = drafts.map(
       (d) =>
         ({
           ...d,
+          ...(rawInputId && { rawInputId }),
           id: doc(collection(db, `tenants/${tenantId}/events`)).id,
           createdBy: userId,
           createdAt: time.now,
@@ -75,7 +88,8 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
     );
     const animals = await readAnimals(affectedAnimalIds(events, voided));
     const plan = planRecord({ ...time, userId, animals }, events, voided, completeTaskIds);
-    const server = applyOps(db, tenantId, plan.ops);
+    const trace = voice && planRawInput(rawInputId!, voice.trace, voice, { ...time, userId });
+    const server = applyOps(db, tenantId, trace ? [...plan.ops, trace] : plan.ops);
     // Hayvan yerelde yoksa görev plan içinde kapanamaz; ayrıca kapatılır.
     const rest = plan.missing.length
       ? await Promise.all(completeTaskIds.map((id) => closeTask(id, { type: 'done' })))
@@ -96,8 +110,18 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
   }
 
   return {
-    commitRecord: (drafts: readonly EventDraft[], completeTaskIds: readonly string[] = []) =>
-      commit(drafts, [], completeTaskIds),
+    commitRecord: (
+      drafts: readonly EventDraft[],
+      completeTaskIds: readonly string[] = [],
+      voice?: VoiceSource,
+    ) => commit(drafts, [], completeTaskIds, voice),
+    /** Onaylanmayan sesli öneri: yalnızca izi yazılır. */
+    async rejectVoice(trace: VoiceTrace) {
+      const time = await clock();
+      const id = doc(collection(db, `tenants/${tenantId}/rawInputs`)).id;
+      const op = planRawInput(id, trace, { outcome: 'rejected' }, { ...time, userId });
+      return { server: applyOps(db, tenantId, [op]) };
+    },
     /** Az önce yazılan kayıtları geri alır. */
     undo: (events: readonly DomainEvent[]) => commit([], events),
     settings: async () => (await clock()).settings,

@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { todayIstanbul, viewSummary, type DomainEvent, type TaskView } from '@suru/domain';
 import { BigButton } from '../components/BigButton';
-import { MicButton } from '../components/MicButton';
-import type { EventDraft } from '../data/records';
+import type { EventDraft, VoiceSource } from '../data/records';
 import { reportFailure, useRecordError, useRecords } from '../data/useRecords';
 import { useSummaryState } from '../data/SummaryProvider';
 import { t } from '../i18n/t';
@@ -13,6 +12,7 @@ import { SnoozeSheet } from './SnoozeSheet';
 import { taskTitle } from './taskText';
 import { TodayList } from './TodayList';
 import { UndoBar } from './UndoBar';
+import { VoiceControl } from '../voice/VoiceControl';
 
 export interface Done {
   message: string;
@@ -57,17 +57,26 @@ export function TodayScreen() {
     }
   };
 
-  const save = (drafts: EventDraft[], taskIds: string[]) => {
+  const save = (drafts: EventDraft[], taskIds: string[], voice?: VoiceSource) => {
     if (!records) return;
     useRecordError.getState().set(false);
     void track(
-      records.commitRecord(drafts, taskIds).then((committed) => {
+      records.commitRecord(drafts, taskIds, voice).then((committed) => {
         setPending(undefined);
         setDone({ message: t('toast.saved'), events: committed.events });
         return committed;
       }),
     );
   };
+
+  const undoLast =
+    done?.events && records
+      ? () => {
+          const events = done.events!;
+          setDone({ message: t('toast.undone') });
+          void track(records.undo(events));
+        }
+      : undefined;
 
   const animals = new Map(view?.animals.map((a) => [a.id, a]));
 
@@ -103,20 +112,25 @@ export function TodayScreen() {
         <UndoBar
           message={done.message}
           onClose={() => setDone(undefined)}
-          {...(done.events &&
-            records && {
-              onUndo: () => {
-                const events = done.events!;
-                setDone({ message: t('toast.undone') });
-                void track(records.undo(events));
-              },
-            })}
+          {...(undoLast && { onUndo: undoLast })}
         />
       )}
 
       <div className="flex shrink-0 items-center justify-center gap-6 pt-2">
-        <span className="w-24" aria-hidden="true" />
-        <MicButton idleLabel={t('today.record')} onPress={() => navigate('/kayit')} />
+        <BigButton variant="secondary" className="w-24 px-2" onClick={() => navigate('/kayit')}>
+          <span className="t-meta">{t('today.manual')}</span>
+        </BigButton>
+        <VoiceControl
+          animals={animals}
+          tasks={view ? [...view.openTasks, ...view.equipmentDue] : []}
+          today={today}
+          ready={!!view}
+          onConfirm={(drafts, voice) => save(drafts, [], voice)}
+          onReject={(trace) => records && void track(records.rejectVoice(trace))}
+          onUndo={undoLast}
+          onTask={(task) => void onDone(task)}
+          onOpenAnimal={(id) => navigate(`/hayvan/${id}`)}
+        />
         <BigButton
           variant="secondary"
           className="w-24 px-2"

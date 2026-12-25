@@ -175,3 +175,13 @@ Tarih: 2026-12-25 / Durum: kabul
 - Özet, oturum boyunca tek dinleyiciyle okunur (`SummaryProvider`); hayvan listesi ek okuma yapmaz, hayvan kartı yalnızca son 10 olayı sorgular.
 - Ses gelene kadar mikrofon elle kayıt formunu açar.
 - Kızıl tarih bloğu en fazla iki kartta (önce uyarılar); diğer gecikenler "Gecikmiş" yazısıyla.
+
+## K027 — Sesli giriş (Faz 06)
+Tarih: 2026-12-25 / Durum: kabul (ürün sahibi planı onayladı; K002'deki "ilk uygulama Firebase AI Logic" maddesinin yerine geçer)
+- **Model sunucudan çağrılır:** `interpretVoice` callable (europe-west1) → Vertex `europe-west3`, `gemini-3.5-flash` (`config/ai.json`). Gerekçe: aynı yol eval'de denendi; tenant başına günlük sınır sunucuda tutulur; App Check zorunlu kurulum gerektirmez. `AiProvider` arayüzü değişmedi. CLAUDE.md'deki "varsayılan uygulama Firebase AI Logic" satırı güncellenmeli.
+- **Sınır:** tenant başına günde 100 çağrı (`usage/{gün}.voiceCalls`); `usage`'ı yalnızca sunucu yazar.
+- **Model yalnızca öneri döner.** `toActions` / `applyCorrection` (saf) taslağa çevirir; her yazma onay kartından geçer. Belirsiz ya da benzer ad kendiliğinden eşlenmez, sorulur.
+- **Ses saklanmaz.** Çevrimdışıyken IndexedDB'de bekler, kart onaylanınca ya da reddedilince silinir; 7 günden eskisi sorulur. İz `rawInputs`'ta (transkript, araç çağrıları, sonuç, değişen alanlar; 90 gün).
+- **Sonraya:** rapor (Faz 10), danışman (Faz 14), ekipman/stok/tarla kayıtlarının sesle girişi.
+- **App Check işlevde henüz zorunlu değil** (diğer callable'lar gibi). Giriş + üyelik + günlük sınır var; pilot dışına açılmadan önce eklenmeli.
+

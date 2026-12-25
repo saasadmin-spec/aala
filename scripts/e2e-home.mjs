@@ -6,6 +6,7 @@ const OUT = new URL('../docs/screenshots/05/', import.meta.url).pathname;
 
 export async function homeChecks({ browser, origin, check, signIn }) {
   mkdirSync(OUT, { recursive: true });
+  mkdirSync(`${OUT}../06/`, { recursive: true });
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     colorScheme: 'light',
@@ -103,7 +104,55 @@ export async function homeChecks({ browser, origin, check, signIn }) {
     );
   }
 
-  await page.getByRole('button', { name: 'Kayıt girin' }).click();
+  // Faz 06: konuş → onay kartı. Mikrofon Chromium'un sahte aygıtı, model emulator taklididir.
+  await ctx.grantPermissions(['microphone'], { origin });
+  await button('Konuşmak için dokunun').click();
+  await page.getByText('Bitirmek için dokunun').waitFor();
+  await page.waitForTimeout(700);
+  await shot('../06/mobil-1-dinliyor');
+  await button('Dinliyorum').click();
+  await page.getByRole('dialog').waitFor({ timeout: 20000 });
+  check(
+    'faz06: ses → onay kartında duyulan cümle',
+    await page.getByText('Duyulan: “Sarıkız kızgınlık gösterdi”').isVisible(),
+  );
+  await shot('../06/mobil-2-onay');
+  await button('Düzelt').click();
+  await shot('../06/mobil-3-duzelt');
+  await button('Vazgeç').click();
+  check('faz06: vazgeçince kayıt yazılmaz', (await page.getByText('Kaydedildi').count()) === 0);
+  await button('Konuşmak için dokunun').click();
+  await page.getByText('Bitirmek için dokunun').waitFor();
+  await page.waitForTimeout(500);
+  await button('Dinliyorum').click();
+  await page.getByRole('dialog').waitFor({ timeout: 20000 });
+  await button('Onayla').click();
+  await page.getByText('Kaydedildi').waitFor();
+  check('faz06: onayla → sesli kayıt yazılır', true);
+
+  // Uçak modunda kayıt → bağlantı → onay kartı.
+  // Sunucu onayı gelmeden ağ kesilirse SDK yazmayı yineler ve kural ikinciyi reddeder
+  // (docs/ILERLEME.md, bilinen risk). Bu senaryo ses kuyruğunu sınar; onayı bekle.
+  await page.waitForTimeout(2500);
+  await ctx.setOffline(true);
+  await button('Konuşmak için dokunun').click();
+  await page.getByText('Bitirmek için dokunun').waitFor();
+  await page.waitForTimeout(500);
+  await button('Dinliyorum').click();
+  await page.getByText('1 sesli kayıt bekliyor').waitFor({ timeout: 10000 });
+  await shot('../06/mobil-4-cevrimdisi');
+  errors.length = 0;
+  await ctx.setOffline(false);
+  await page.getByRole('dialog').waitFor({ timeout: 20000 });
+  check('faz06: çevrimdışı kayıt, bağlantı gelince onay kartı olur', true);
+  await button('Vazgeç').click();
+  await page.waitForTimeout(500);
+  check(
+    'faz06: işlenen kayıt kuyruktan silinir',
+    (await page.getByText('sesli kayıt bekliyor').count()) === 0,
+  );
+
+  await button('Elle yaz').click();
   await page.getByLabel('Hayvan').selectOption({ label: 'Sarıkız (0101)' });
   await shot('mobil-4-kayit');
   await button('Devam').click();
