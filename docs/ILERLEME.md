@@ -26,6 +26,13 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-25 — iPhone'da Google girişi (açık sorun)
+- Sorun: ana ekrana eklenen uygulamada Google girişi "missing initial state" ile duruyordu.
+- Yapılan: `/__/*` vekili (PR 15); Google Cloud OAuth istemcisine `https://aala-weld.vercel.app/__/auth/handler` eklendi; Vercel'de `VITE_FIREBASE_AUTH_DOMAIN=aala-weld.vercel.app` ("Config" tipinde yeniden eklendi) ve canlı yeniden dağıtıldı.
+- Sonuç: ürün sahibi iPhone'da yine hata aldı (hata ekranı alınmadı; eski önbellek olasılığı dışlanmadı). Şimdilik bırakıldı.
+- Seçenekler: ana ekran modunda `signInWithRedirect` (denenmedi); e-posta+şifre; Safari'den kullanmak.
+- Hatırlatma: Google Cloud ücretsiz denemesi 2026-12-25'te 25 gün kalmış görünüyordu; Vercel 2FA için son tarih 2027-01-20.
+
 ### 2026-12-25 — Faz 05 ana ekran (K026)
 - Yapılan: bugün listesi (gecikmiş → bugün → 7 gün), ertele, onay kartı ve "Yapıldı" akışı, geri al, elle kayıt, elle hayvan ekleme, hayvan kartı ve listesi, "Tüm ekranlar", masaüstü kabuğu. Tek işletmede işletme adı artık okunmuyor.
 - Testler: domain, web birim testleri, kurallar, E2E 83/83 (herd-pilot sürüsü emulator'e bugüne kaydırılarak yazılır: `apps/web/src/dev/seedHerd.ts`, `scripts/e2e-home.mjs`). Ekran görüntüleri `docs/screenshots/05/`.
