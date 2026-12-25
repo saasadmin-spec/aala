@@ -11,6 +11,8 @@ export interface VertexConfig {
   /** OAuth erişim belirteci. Eval'de `gcloud auth print-access-token`; üretimde sunucu kimliği. */
   getToken: () => Promise<string>;
   temperature?: number;
+  /** Tek istek için üst süre; aşılırsa hata. */
+  timeoutMs?: number;
 }
 
 interface GeminiPart {
@@ -56,6 +58,7 @@ export class VertexProvider implements AiProvider {
     for (let attempt = 0; attempt < 4; attempt++) {
       const res = await fetch(url, {
         method: 'POST',
+        ...(this.cfg.timeoutMs && { signal: AbortSignal.timeout(this.cfg.timeoutMs) }),
         headers: {
           Authorization: `Bearer ${await this.cfg.getToken()}`,
           'Content-Type': 'application/json',

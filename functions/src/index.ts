@@ -10,10 +10,13 @@ import {
   adminClaimsStore,
   adminInviteStore,
   adminTenantStore,
+  adminUsageStore,
   adminUserFlagStore,
 } from './adapters';
+import { aiProvider, dailyLimit } from './ai';
 import { createTenantCore } from './core/createTenant';
 import { acceptInviteCore, createInviteCore, type InviteDeps } from './core/invites';
+import { interpretVoiceCore } from './core/interpretVoice';
 import { syncMemberClaims } from './core/syncMemberClaims';
 import { TenantError } from './core/types';
 
@@ -65,6 +68,25 @@ export const acceptInvite = onCall(async (request) => {
     if (e instanceof TenantError) throw new HttpsError(e.code, e.message);
     logger.error('acceptInvite başarısız', e);
     throw new HttpsError('internal', 'Davet kabul edilemedi');
+  }
+});
+
+/** Sesli ifadeyi yorumlar; öneri döner, iş verisi yazmaz (Faz 06, K027). */
+export const interpretVoice = onCall({ timeoutSeconds: 60, memory: '512MiB' }, async (request) => {
+  try {
+    const caller = request.auth && {
+      uid: request.auth.uid,
+      tenants: (request.auth.token.t ?? {}) as Record<string, unknown>,
+    };
+    return await interpretVoiceCore(
+      { provider: aiProvider(), usage: adminUsageStore(db), dailyLimit, now: () => new Date() },
+      caller,
+      request.data,
+    );
+  } catch (e) {
+    if (e instanceof TenantError) throw new HttpsError(e.code, e.message);
+    logger.error('interpretVoice başarısız', e);
+    throw new HttpsError('internal', 'Ses yorumlanamadı');
   }
 });
 

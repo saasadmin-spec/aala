@@ -157,9 +157,10 @@ service cloud.firestore {
         allow read: if canManage(t);
         allow write: if canWriteEvents(t);
       }
+      // AI kullanım sayacını yalnızca sunucu yazar; istemci sınırı sıfırlayamaz.
       match /usage/{id} {
         allow read: if canManage(t);
-        allow write: if canWriteEvents(t);
+        allow write: if false;
       }
 
       match /rawInputs/{id} {

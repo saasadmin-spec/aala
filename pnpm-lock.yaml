@@ -84,6 +84,9 @@ importers:
 
   functions:
     dependencies:
+      '@suru/ai':
+        specifier: workspace:*
+        version: link:../packages/ai
       '@suru/domain':
         specifier: workspace:*
         version: link:../packages/domain

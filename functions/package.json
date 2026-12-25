@@ -12,6 +12,7 @@
     "test:emu": "EMU=1 vitest run src/adapters.emu.test.ts"
   },
   "dependencies": {
+    "@suru/ai": "workspace:*",
     "@suru/domain": "workspace:*",
     "firebase-admin": "^13.10.0",
     "firebase-functions": "^6.6.0",

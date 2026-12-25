@@ -488,6 +488,10 @@ describe('diğer koleksiyonlar', () => {
       await assertFails(getDoc(doc(as('advisor'), `tenants/${A}/${c}/x1`)));
     }
   });
+  it('usage: sayacı istemci yazamaz (günlük sınır sıfırlanamaz)', async () => {
+    for (const role of ['owner', 'worker'] as const)
+      await assertFails(setDoc(doc(as(role), `tenants/${A}/usage/n1`), { voiceCalls: 0 }));
+  });
   it('rawInputs: worker yazar/okur, advisor erişemez', async () => {
     await assertSucceeds(setDoc(doc(as('worker'), `tenants/${A}/rawInputs/n1`), { a: 1 }));
     await assertFails(getDoc(doc(as('advisor'), `tenants/${A}/rawInputs/x1`)));
