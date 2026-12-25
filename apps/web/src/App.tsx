@@ -14,6 +14,9 @@ import { SettingsHome } from './settings/SettingsHome';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
 import { DesktopShell } from './shells/DesktopShell';
 import { AddAnimalScreen } from './animals/AddAnimalScreen';
+import { AnimalListScreen } from './animals/AnimalListScreen';
+import { AnimalScreen } from './animals/AnimalScreen';
+import { AllScreens } from './shells/AllScreens';
 import { RecordScreen } from './record/RecordScreen';
 import { TodayScreen } from './today/TodayScreen';
 import { MobileShell } from './shells/MobileShell';
@@ -36,6 +39,9 @@ export function App() {
           <Route path="/ayarlar" element={<SettingsHome />} />
           <Route path="/ayarlar/ekip" element={<TeamScreen />} />
           <Route path="/ayarlar/isletme" element={<BusinessProfile />} />
+          <Route path="/ekranlar" element={<AllScreens />} />
+          <Route path="/hayvanlar" element={<AnimalListScreen />} />
+          <Route path="/hayvan/:id" element={<AnimalScreen />} />
           <Route path="/kayit" element={<RecordScreen />} />
           <Route path="/hayvan-ekle" element={<AddAnimalScreen />} />
           <Route element={<Shell />}>
