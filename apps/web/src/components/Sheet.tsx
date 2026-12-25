@@ -11,8 +11,9 @@ interface Props {
 /** Alttan açılan sayfa. Escape ve "Vazgeç" kapatır; arka plana dokunmak kapatmaz (yanlışlıkla kayıp olmasın). */
 export function Sheet({ title, onClose, children }: Props) {
   const ref = useRef<HTMLElement>(null);
+  // Odak yalnızca açılışta: yeniden çizimde form alanından odağı çalmasın.
+  useEffect(() => ref.current?.focus(), []);
   useEffect(() => {
-    ref.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

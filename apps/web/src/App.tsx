@@ -13,7 +13,7 @@ import { BusinessProfile } from './settings/BusinessProfile';
 import { SettingsHome } from './settings/SettingsHome';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
 import { DesktopShell } from './shells/DesktopShell';
-import { Home } from './shells/Home';
+import { TodayScreen } from './today/TodayScreen';
 import { MobileShell } from './shells/MobileShell';
 import { useIsDesktop } from './shells/useIsDesktop';
 
@@ -35,7 +35,7 @@ export function App() {
           <Route path="/ayarlar/ekip" element={<TeamScreen />} />
           <Route path="/ayarlar/isletme" element={<BusinessProfile />} />
           <Route element={<Shell />}>
-            <Route index element={<Home />} />
+            <Route index element={<TodayScreen />} />
           </Route>
         </Route>
       </Routes>

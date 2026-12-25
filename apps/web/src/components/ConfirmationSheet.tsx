@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { t } from '../i18n/t';
 import { BigButton } from './BigButton';
 import { EarTag } from './EarTag';
@@ -17,15 +18,32 @@ interface Props {
   rows: ConfirmationRow[];
   onConfirm?: () => void;
   onEdit?: () => void;
+  onCancel?: () => void;
+  /** Uyarı ve hata cümleleri. */
+  notes?: string[];
+  /** Verilirse "Onayla" yerine bu seçenekler gösterilir (seçim onaydır). */
+  choices?: { label: string; onPick: () => void }[];
+  disabled?: boolean;
+  /** Düzeltme alanları. */
+  children?: ReactNode;
 }
 
 /** Onay kartı: alttan açılan sayfa; her olay bir satır (docs/09). */
-export function ConfirmationSheet({ rows, onConfirm, onEdit }: Props) {
+export function ConfirmationSheet({
+  rows,
+  onConfirm,
+  onEdit,
+  onCancel,
+  notes = [],
+  choices,
+  disabled = false,
+  children,
+}: Props) {
   return (
     <section
       role="dialog"
       aria-label={t('sheet.title')}
-      className="rounded-t-sheet bg-surface p-gutter shadow-sheet"
+      className="max-h-full w-full overflow-y-auto rounded-t-sheet bg-surface p-gutter shadow-sheet"
     >
       <ul className="flex flex-col gap-3">
         {rows.map((row) => (
@@ -45,13 +63,37 @@ export function ConfirmationSheet({ rows, onConfirm, onEdit }: Props) {
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex items-center gap-3">
-        <BigButton fullWidth onClick={onConfirm}>
-          {t('sheet.confirm')}
-        </BigButton>
-        <BigButton variant="text" onClick={onEdit}>
-          {t('sheet.edit')}
-        </BigButton>
+      {children}
+      {notes.map((note) => (
+        <p key={note} role="alert" className="t-body mt-3 font-bold">
+          {note}
+        </p>
+      ))}
+      {choices && (
+        <div className="mt-4 flex flex-col gap-3">
+          {choices.map((c) => (
+            <BigButton key={c.label} fullWidth disabled={disabled} onClick={c.onPick}>
+              {c.label}
+            </BigButton>
+          ))}
+        </div>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        {!choices && (
+          <BigButton fullWidth disabled={disabled} onClick={onConfirm}>
+            {t('sheet.confirm')}
+          </BigButton>
+        )}
+        {onEdit && (
+          <BigButton variant="text" onClick={onEdit}>
+            {t('sheet.edit')}
+          </BigButton>
+        )}
+        {onCancel && (
+          <BigButton variant="text" onClick={onCancel}>
+            {t('sheet.cancel')}
+          </BigButton>
+        )}
       </div>
     </section>
   );

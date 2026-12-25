@@ -26,6 +26,8 @@ export interface RecordDeps {
 
 export interface Committed {
   eventIds: string[];
+  /** Geri alma için yazılan olaylar (yeniden okuma gerekmez). */
+  events: DomainEvent[];
   warnings: RecordPlan['warnings'];
   missing: string[];
   /**
@@ -47,9 +49,17 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
     return new Map(records.flatMap((r): [string, AnimalRecord][] => (r ? [[r.animal.id, r]] : [])));
   }
 
+  async function closeTask(taskId: string, action: TaskAction): Promise<{ server: Promise<void> }> {
+    const task = await readTask(db, tenantId, taskId);
+    if (!task) throw new Error(`Görev bulunamadı: ${taskId}`);
+    const { now: at } = await clock();
+    return { server: applyOps(db, tenantId, planTaskAction(task, action, { userId, now: at })) };
+  }
+
   async function commit(
     drafts: readonly EventDraft[],
     voided: readonly DomainEvent[],
+    completeTaskIds: readonly string[] = [],
   ): Promise<Committed> {
     const time = await clock();
     const events = drafts.map(
@@ -62,12 +72,18 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
         }) as DomainEvent,
     );
     const animals = await readAnimals(affectedAnimalIds(events, voided));
-    const plan = planRecord({ ...time, userId, animals }, events, voided);
+    const plan = planRecord({ ...time, userId, animals }, events, voided, completeTaskIds);
+    const server = applyOps(db, tenantId, plan.ops);
+    // Hayvan yerelde yoksa görev plan içinde kapanamaz; ayrıca kapatılır.
+    const rest = plan.missing.length
+      ? await Promise.all(completeTaskIds.map((id) => closeTask(id, { type: 'done' })))
+      : [];
     return {
       eventIds: events.map((e) => e.id),
+      events,
       warnings: plan.warnings,
       missing: plan.missing,
-      server: applyOps(db, tenantId, plan.ops),
+      server: Promise.all([server, ...rest.map((r) => r.server)]).then(() => undefined),
     };
   }
 
@@ -78,7 +94,11 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
   }
 
   return {
-    commitRecord: (drafts: readonly EventDraft[]) => commit(drafts, []),
+    commitRecord: (drafts: readonly EventDraft[], completeTaskIds: readonly string[] = []) =>
+      commit(drafts, [], completeTaskIds),
+    /** Az önce yazılan kayıtları geri alır. */
+    undo: (events: readonly DomainEvent[]) => commit([], events),
+    settings: async () => (await clock()).settings,
     voidEvent: async (eventId: string) => commit([], [await mustReadEvent(eventId)]),
     /** Düzeltme: eski olay iptal edilir, yenisi `replacesEventId` ile aynı batch'te yazılır. */
     correctEvent: async (eventId: string, draft: EventDraft) =>
@@ -86,11 +106,6 @@ export function createRecordService({ db, tenantId, userId, now = () => new Date
         [{ ...draft, replacesEventId: eventId } as EventDraft],
         [await mustReadEvent(eventId)],
       ),
-    async actOnTask(taskId: string, action: TaskAction): Promise<{ server: Promise<void> }> {
-      const task = await readTask(db, tenantId, taskId);
-      if (!task) throw new Error(`Görev bulunamadı: ${taskId}`);
-      const { now: at } = await clock();
-      return { server: applyOps(db, tenantId, planTaskAction(task, action, { userId, now: at })) };
-    },
+    actOnTask: closeTask,
   };
 }
