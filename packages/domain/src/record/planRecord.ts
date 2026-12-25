@@ -3,11 +3,13 @@ import type { Warning } from '../rules/types';
 import { RECENT_EVENT_TYPES } from '../schemas/animal';
 import type { AnimalRecord } from '../schemas/animalDoc';
 import { DomainEventSchema, type DomainEvent, type EventOf } from '../schemas/events';
+import { calfIdsOf, calvesOf, createAnimal } from './createAnimal';
 import { summaryOp, type FieldWrite, type WriteOp } from './ops';
 import { replanAnimal, type AnimalChange, type PlanClock } from './replanAnimal';
 import { statsIncrements, statsPath } from './stats';
 
 export interface RecordContext extends PlanClock {
+  userId: string;
   /** Olayların dokunduğu hayvanlar; yerelde bulunamayan olmayabilir. */
   animals: ReadonlyMap<string, AnimalRecord>;
 }
@@ -19,23 +21,63 @@ export interface RecordPlan {
   missing: string[];
 }
 
-const changesAnimal = (type: string) =>
-  (RECENT_EVENT_TYPES as readonly string[]).includes(type) || type === 'group_move';
+const LIFECYCLE_EXITS = new Set<string>(['death', 'sale']);
 
-/** Hangi hayvan dokümanları okunmalı? Süt, not vb. kayıtlar hayvana dokunmaz (K008). */
-export function affectedAnimalIds(events: readonly DomainEvent[]): string[] {
+const changesAnimal = (type: string) =>
+  (RECENT_EVENT_TYPES as readonly string[]).includes(type) ||
+  type === 'group_move' ||
+  LIFECYCLE_EXITS.has(type);
+
+const calvings = (events: readonly DomainEvent[]) =>
+  events.filter((e) => e.type === 'calving') as unknown as EventOf<'calving'>[];
+
+/**
+ * Hangi hayvan dokümanları okunmalı? Süt, not vb. kayıtlar hayvana dokunmaz (K008).
+ * İptal edilen doğumun buzağıları da okunur.
+ */
+export function affectedAnimalIds(
+  events: readonly DomainEvent[],
+  voided: readonly DomainEvent[] = [],
+): string[] {
   return [
-    ...new Set(events.filter((e) => changesAnimal(e.type)).flatMap((e) => e.animalIds ?? [])),
+    ...new Set([
+      ...[...events, ...voided]
+        .filter((e) => changesAnimal(e.type))
+        .flatMap((e) => e.animalIds ?? []),
+      ...calvings(voided).flatMap(calfIdsOf),
+    ]),
   ];
 }
 
-export function animalChange(animalId: string, events: readonly DomainEvent[]): AnimalChange {
-  const mine = events.filter((e) => e.animalIds?.includes(animalId));
-  const move = mine.filter((e): e is DomainEvent => e.type === 'group_move').at(-1) as
-    EventOf<'group_move'> | undefined;
+export function animalChange(
+  animalId: string,
+  events: readonly DomainEvent[],
+  voided: readonly DomainEvent[] = [],
+): AnimalChange {
+  const mine = (list: readonly DomainEvent[]) =>
+    list.filter((e) => e.animalIds?.includes(animalId));
+  const added = mine(events);
+  const removed = mine(voided);
+  const identity: AnimalChange['identity'] = {};
+
+  // İptal önce geri alınır; aynı batch'teki düzeltme kaydı üstüne yazar.
+  for (const e of removed) {
+    if (LIFECYCLE_EXITS.has(e.type)) identity.active = true;
+    const from =
+      e.type === 'group_move' && (e as unknown as EventOf<'group_move'>).payload.fromGroup;
+    if (from) identity.group = from;
+  }
+  if (calvings(voided).flatMap(calfIdsOf).includes(animalId)) identity.active = false;
+  for (const e of added) {
+    if (LIFECYCLE_EXITS.has(e.type)) identity.active = false;
+    if (e.type === 'group_move')
+      identity.group = (e as unknown as EventOf<'group_move'>).payload.toGroup;
+  }
+
   return {
-    add: toRecentEvents(animalId, mine),
-    ...(move && { identity: { group: move.payload.toGroup } }),
+    add: toRecentEvents(animalId, added),
+    removeIds: removed.map((e) => e.id),
+    ...(Object.keys(identity).length > 0 && { identity }),
   };
 }
 
@@ -57,31 +99,53 @@ export function statsOps(events: readonly DomainEvent[], sign: 1 | -1 = 1): Writ
 
 /**
  * Onaylanan kayıtların tek batch'lik yazma planı: olay → kural motoru → hayvan, görev, özet, sayaç.
+ * `voided` iptal edilen olaylardır; düzeltme = iptal + `replacesEventId` taşıyan yeni kayıt.
  * Saftır; girdi şemadan geçmezse hata fırlatır.
  */
-export function planRecord(context: RecordContext, input: readonly DomainEvent[]): RecordPlan {
+export function planRecord(
+  context: RecordContext,
+  input: readonly DomainEvent[],
+  voided: readonly DomainEvent[] = [],
+): RecordPlan {
   const events = input.map((e) => DomainEventSchema.parse(e) as DomainEvent);
   const ops: WriteOp[] = events.map((e) => ({
     op: 'set',
     path: `events/${e.id}`,
     data: { ...e },
   }));
+  for (const e of voided) {
+    if (e.voidedAt !== undefined) throw new Error(`Olay zaten iptal edilmiş: ${e.id}`);
+    ops.push({
+      op: 'update',
+      path: `events/${e.id}`,
+      fields: [
+        { field: ['voidedAt'], value: context.now },
+        { field: ['voidedBy'], value: context.userId },
+      ],
+    });
+  }
   const summary: FieldWrite[] = [];
   const warnings: RecordPlan['warnings'] = [];
   const missing: string[] = [];
 
-  for (const id of affectedAnimalIds(events)) {
-    const change = animalChange(id, events);
+  for (const id of affectedAnimalIds(events, voided)) {
+    const change = animalChange(id, events, voided);
     const record = context.animals.get(id);
     if (!record) {
       missing.push(id);
-      const fields: FieldWrite[] = (change.add ?? []).map(({ id: eventId, ...rest }) => ({
-        field: ['recent', eventId],
-        value: rest,
-      }));
-      if (change.identity?.group !== undefined)
-        fields.push({ field: ['group'], value: change.identity.group });
+      const fields: FieldWrite[] = [
+        ...(change.removeIds ?? []).map((eventId) => ({
+          field: ['recent', eventId],
+          remove: true as const,
+        })),
+        ...(change.add ?? []).map(({ id: eventId, ...rest }) => ({
+          field: ['recent', eventId],
+          value: rest,
+        })),
+        ...Object.entries(change.identity ?? {}).map(([key, value]) => ({ field: [key], value })),
+      ];
       if (fields.length > 0) ops.push({ op: 'update', path: `animals/${id}`, fields });
+      if (change.identity?.active === false) summary.push({ field: ['animals', id], remove: true });
       continue;
     }
     const plan = replanAnimal(record, change, context);
@@ -90,7 +154,36 @@ export function planRecord(context: RecordContext, input: readonly DomainEvent[]
     warnings.push(...plan.warnings.map((w) => ({ ...w, animalId: id })));
   }
 
-  ops.push(...statsOps(events));
+  for (const calving of calvings(events)) {
+    for (const identity of calvesOf(calving)) {
+      const calf = createAnimal(identity, context, calving.id);
+      ops.push(...calf.ops);
+      summary.push(...calf.summary);
+    }
+  }
+
+  ops.push(...statsOps(voided, -1), ...statsOps(events));
   if (summary.length > 0) ops.push(summaryOp(summary, context.now));
-  return { ops, warnings, missing };
+  return { ops: mergeByPath(ops), warnings, missing };
+}
+
+/** Aynı dokümana iki yazma (iptal + düzeltme sayaçları) tek işlemde toplanır. */
+function mergeByPath(ops: WriteOp[]): WriteOp[] {
+  const out = new Map<string, WriteOp>();
+  for (const op of ops) {
+    const prev = out.get(op.path);
+    if (!prev || prev.op !== 'merge' || op.op !== 'merge') {
+      out.set(op.path, op);
+      continue;
+    }
+    const totals = new Map<string, number>();
+    for (const f of [...prev.fields, ...op.fields])
+      if ('increment' in f)
+        totals.set(f.field.join('.'), (totals.get(f.field.join('.')) ?? 0) + f.increment);
+    out.set(op.path, {
+      ...op,
+      fields: [...totals].map(([key, increment]) => ({ field: [key], increment })),
+    });
+  }
+  return [...out.values()];
 }

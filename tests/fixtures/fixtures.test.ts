@@ -45,7 +45,7 @@ describe.each(FIXTURES)('%s: bütünlük', (_name, f) => {
     for (const a of f.animals) {
       const r = AnimalIdentitySchema.safeParse(a);
       expect(r.success, `${a.id}: ${JSON.stringify(r.error?.issues)}`).toBe(true);
-      expect(a.shortTag).toBe(deriveShortTag(a.earTag));
+      expect(a.shortTag).toBe(deriveShortTag(a.earTag!));
     }
     expect(ids.size).toBe(f.animals.length);
     expect(new Set(f.animals.map((a) => a.earTag)).size).toBe(f.animals.length);

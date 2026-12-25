@@ -31,3 +31,5 @@ export * from './record/ops';
 export * from './record/stats';
 export * from './record/replanAnimal';
 export * from './record/planRecord';
+export * from './record/createAnimal';
+export * from './record/taskAction';

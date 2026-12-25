@@ -18,6 +18,7 @@ export function record(recent: RecentEvent[] = [], over: Partial<Animal> = {}): 
 
 export const context = (records: AnimalRecord[], dayOffset = 0): RecordContext => ({
   animals: new Map(records.map((r) => [r.animal.id, r])),
+  userId: 'u1',
   settings: defaultSettings,
   today: addDays(T0, dayOffset),
   now: NOW,

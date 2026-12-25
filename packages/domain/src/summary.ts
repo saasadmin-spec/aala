@@ -35,7 +35,7 @@ export function toCompactAnimal(a: Animal): CompactAnimal {
     .sort()
     .at(-1);
   return {
-    tag: a.shortTag,
+    ...(a.shortTag !== undefined && { tag: a.shortTag }),
     ...(a.name !== undefined && { name: a.name }),
     ...(a.aliases.length > 0 && { aliases: a.aliases }),
     stage: a.stage,

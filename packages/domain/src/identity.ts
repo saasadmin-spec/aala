@@ -42,7 +42,7 @@ export interface AliasSource {
   id: string;
   name?: string | undefined;
   aliases: readonly string[];
-  earTag: string;
+  earTag?: string | undefined;
   active: boolean;
 }
 
@@ -73,6 +73,7 @@ export function buildAliasIndex(animals: readonly AliasSource[]): AliasIndex {
       set.add(animal.id);
       owners.set(key, set);
     }
+    if (animal.earTag === undefined) continue;
     (byShortTag[deriveShortTag(animal.earTag)] ??= []).push(animal.id);
     byEarTag[animal.earTag] = animal.id;
   }

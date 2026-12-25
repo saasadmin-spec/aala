@@ -19,8 +19,11 @@ export const SUMMARY_SCHEMA_VERSION = 2;
 
 export const CompactAnimalSchema = z
   .object({
-    /** shortTag */
-    tag: z.string().regex(/^\d{4}$/),
+    /** shortTag; küpesiz buzağıda yok. */
+    tag: z
+      .string()
+      .regex(/^\d{4}$/)
+      .optional(),
     name: NonEmptyString.optional(),
     /** Boşsa alan hiç yazılmaz. */
     aliases: z.array(NonEmptyString).min(1).optional(),
