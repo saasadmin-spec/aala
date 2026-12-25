@@ -40,6 +40,15 @@ deriveLeases(leases, settings, today) : { tasks: TaskDraft[] }  // crop
 | `matureWeightKg` | 650 | — | Irka göre ayar |
 | `colostrumHours` | 2 | 1–6 | Doğum sonrası ilk ağız sütü için hedef |
 | `freshCowCheckDays` | 10 | 7–14 | Doğum sonrası yakın takip süresi |
+| `heatWindowDays` | 3 | — | Beklenen kızgınlığın ± penceresi |
+| `dryOffWindowDays` | 5 | — | Kuruya ayırma hedefinin ± penceresi |
+| `calvingPrepDays` | 7, 1 | — | Doğum hazırlığı hatırlatmaları (gün kala) |
+| `calvingOverdueDays` | 7 | — | "Doğum kaydı yok" uyarısı |
+| `heiferStageMonths` / `bullStageMonths` | 6 / 6 | — | Düve / genç boğa aşaması |
+| `repeatBreedingCount` | 3 | — | Tekrarlayan tohumlama eşiği |
+| `pregnancyRecheckDays` | 7 | — | Belirsiz muayene sonrası (TODO(uzman)) |
+| `newbornCareDays` | 1 | — | Yenidoğan görevlerinin açık kaldığı gün (TODO(uzman)) |
+| `calfRegistrationDays` | — | — | Yasal bildirim süresi; boşsa görev üretilmez (TODO(uzman)) |
 
 ## Kurallar — Üreme (R-REPRO)
 

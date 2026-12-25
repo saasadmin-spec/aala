@@ -144,3 +144,13 @@ Tarih: 2026-12-17 / Durum: kabul (spike); üretim bölgesi Faz 06 öncesi yenide
 - Model–bölge uygunluğu zamanla değişir; `europe-west1`'de model sunulursa yeniden değerlendirilir (aynı bölgede kalmanın tek getirisi sadelik).
 - Fiyat (2026-12-17 Vertex sayfası): Flash sınıfı 1M girdi/çıktı token'ı tanıtım döneminde 0,75/3,75 $, 2027-01-01'den 1,50/7,50 $ (3.5 Flash için sayfada 1,50 $ girdi görünüyor; doğrulanmadı). Eval koşusu (37 ifade × 2 tur, ~138 bin girdi token'ı) ~0,2–0,3 $.
 - Sınırlar: Claude API ses girdisi almaz; ses doğruluğu için ses alan model (Gemini) şarttır (K002). Çağrı gecikmesi: p50 ~4,5 sn, en yavaş 115 sn görüldü; Faz 06'da kullanıcı bekleme süresi ve zaman aşımı ölçülmeli.
+
+## K024 — Kural motoru (Faz 03)
+Tarih: 2026-12-25 / Durum: kabul
+- `deriveAnimal` ham olayları değil kompakt zaman çizgisini (`RecentEvent[]`) alır; ham olaylar `toRecentEvents` ile çevrilir (iptaller burada atılır). Böylece hayvan dokümanındaki `recent` ile aynı yol çevrimdışı çalışır (K007). `RecentEvent`'e arınma tarihleri, ağırlık ve `colostrum_given` eklendi; kimliğe `priorLactations`.
+- `recent` 20 olayla sınırlıdır: Faz 04 kırpma sırasında düşen `calving` olaylarını `priorLactations`'a eklemeli, yoksa laktasyon sayısı küçülür.
+- Planlı görevler (kuruya ayırma, hazırlık vb.) gebelik onayından itibaren üretilir; uyarılar yalnızca günü gelince. Faz 04: yalnızca yakın tarihli görevlerin yazılması değerlendirilecek.
+- `diffTasks` aynı kapsamdaki (tek hayvan/ekipman) görevlerle çağrılır ve `create/update/close/unchanged` döner. Kullanıcının kapattığı görev geri gelmez; bu anahtarlar kapalı görevlerden ya da `suppressedKeys` ile verilir. Saklama yeri Faz 04'te (öneri: hayvan dokümanı, ek okuma olmasın).
+- Kural sabitleri ayara taşındı (`heatWindowDays`, `dryOffWindowDays`, `calvingPrepDays`, `calvingOverdueDays`, `heiferStageMonths`, `bullStageMonths`, `repeatBreedingCount`, `pregnancyRecheckDays`, `newbornCareDays`, `calfRegistrationDays`).
+- Kapsam dışı: R-HEALTH-02 (onaylı protokol şeması yok, Faz 14), R-EQ-02 (Faz 11), `deriveLeases` (Faz 13).
+- TODO(uzman): yavru atma sonrası durum (şimdilik `open_problem`), belirsiz muayene yeniden kontrol süresi (7 gün), yenidoğan bakım penceresi (1 gün), buzağı yasal bildirim süresi (varsayılan yok), tekrarlayan tohumlamada `open_problem`.
