@@ -4,6 +4,7 @@ import {
   ISODateSchema,
   LifecycleStageSchema,
   NonEmptyString,
+  PositiveNumber,
   ReproStatusSchema,
   SexSchema,
 } from './primitives';
@@ -23,6 +24,7 @@ export const RECENT_EVENT_TYPES = [
   'weaning',
   'treatment',
   'weight',
+  'colostrum_given',
 ] as const;
 
 export const RecentEventSchema = z
@@ -32,6 +34,11 @@ export const RecentEventSchema = z
     date: ISODateSchema,
     /** Yalnızca `pregnancy_check` için. */
     result: z.enum(['positive', 'negative', 'uncertain']).optional(),
+    /** Yalnızca `treatment` için: kullanıcının girdiği arınma bitişleri. */
+    milkWithdrawalUntil: ISODateSchema.optional(),
+    meatWithdrawalUntil: ISODateSchema.optional(),
+    /** Yalnızca `weight` için. */
+    kg: PositiveNumber.optional(),
   })
   .strict();
 export type RecentEvent = z.infer<typeof RecentEventSchema>;
@@ -53,6 +60,8 @@ const IdentityShape = {
   sireInfo: NonEmptyString.optional(),
   /** Satılan/ölen = false. */
   active: z.boolean(),
+  /** Uygulamadan önceki laktasyon sayısı (kayıtlı `calving` olaylarına eklenir). */
+  priorLactations: z.number().int().nonnegative().optional(),
   group: NonEmptyString.optional(),
 };
 

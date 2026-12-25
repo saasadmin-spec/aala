@@ -151,7 +151,12 @@ export const PAYLOADS = {
     .strict(),
   note: z.object({ text: NonEmptyString }).strict(),
   maintenance_done: z
-    .object({ description: NonEmptyString, transactionId: NonEmptyString.optional() })
+    .object({
+      description: NonEmptyString,
+      transactionId: NonEmptyString.optional(),
+      /** Hangi periyodik bakım planı yapıldı (R-EQ-01). */
+      planId: NonEmptyString.optional(),
+    })
     .strict(),
   breakdown: z.object({ description: NonEmptyString }).strict(),
   hour_meter: z.object({ hours: NonNegativeNumber }).strict(),

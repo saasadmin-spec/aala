@@ -11,7 +11,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 02 Domain çekirdeği | ✅ | zod şemaları, olay modeli, özet, kimlik çözümü, fikstürler; 147 domain + 31 fikstür testi. Fikstür verisi UYDURMA (gerçek sürüyle değiştirilecek) |
 | 01 Auth, tenant, onboarding | ✅ | Canlıda dağıtıldı ve duman testi geçti (2026-12-17). 01a ✅ (applyOnboarding); 01b ✅; 01c-1 ✅ (giriş, onboarding akışı, özet; E2E 37/37); 01c-2 ✅ (profil, davet, ekip, işletme değiştirici, logo; E2E 72/72) |
 | Ses eval spike | 🟨 | Metin eval ✅ (K023: 37 ifade×2 tur %100, uydurma set). Sentetik-ses eval ✅ (araç %97,3 / hayvan %100 / tarih %96 / sayı %100). Gerçek kayıt eval ✅ (16 kayıt×2 tur %100, tek konuşmacı, okunmuş cümle). iOS Safari+PWA mikrofon ✅. Bekleyen: sahadan gerçek ifade seti (serbest konuşma, farklı kişiler), Android Chrome |
-| 03 Kural motoru | ⬜ | |
+| 03 Kural motoru | ✅ | `packages/domain/src/rules` (kapsam %99,9); görev listesi ürün sahibince gözden geçirildi (fikstür tarihleri uydurma, gerçek sürü verisiyle yeniden bakılacak) |
 | 04 Veri katmanı | ⬜ | K005–K008'e göre |
 | 05 Ana ekran | ⬜ | |
 | 06 Ses girişi | ⬜ | |
@@ -25,6 +25,14 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-25 — Faz 03 kural motoru (K024)
+- Yapılan: `deriveAnimal` (R-REPRO-01..09, R-DRY-01..04, R-CALF-01..03, R-HEIFER-01..04, R-BULL-01, R-HEALTH-01), `deriveEquipment` (R-EQ-01, R-EQ-03), `diffTasks`, `toRecentEvents`; görev başlıkları `tr.ts` `task.*`; herd-pilot anlık görüntüsü (`tests/fixtures`).
+- Testler: domain 284, fikstür 52, web 115 yeşil; `rules/` satır kapsamı %99,9.
+- Arayüz ve Firestore değişikliği yok (0 okuma/yazma). Şema eki: `RecentEvent` alanları, `priorLactations`, yeni ayarlar, `maintenance_done.planId`. Birleşince web ve functions birlikte dağıtılmalı.
+- Gözden geçirme: yakın kuru grubundaki hayvana gruba alma görevi kaldırıldı (`closeUpGroups`); eski uyarıların açık kalması ve çift doğum hazırlığı hatırlatması onaylandı.
+- Açık: gerçek sürü verisiyle karşılaştırma; K024'teki `TODO(uzman)` maddeleri.
+- Sonraki adım: functions dağıtımı, ardından `/faz 04`.
 
 ### 2026-12-25 — Gerçek kayıtlarla ses eval'i
 - Sonuç (`pnpm eval:voice -- --real --runs 2`, gemini-3.5-flash, europe-west3): 16 kayıt (2,8–8,5 sn; 12 cümle + 4 gürültülü ortam tekrarı) × 2 tur: araç 32/32, hayvan 28/28, tarih 28/28, sayı 6/6. Transkript WER ort. %21,7, 16/32 birebir. Girdi 63k, çıktı 2,6k token, gecikme p50 4,6 sn, en yavaş 9,4 sn.
