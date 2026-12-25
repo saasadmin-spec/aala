@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { animalIndex, PHOTO_KINDS, type PhotoCall, type PhotoKind } from '@suru/ai';
+import { animalIndex, PHOTO_KINDS, type PhotoCall, type PhotoKind, type VoiceItem } from '@suru/ai';
 import {
   can,
   checkEarTag,
   type AnimalView,
   type BulkRow,
+  type EventType,
   type ISODate,
   type PhotoDraft,
 } from '@suru/domain';
@@ -22,6 +23,7 @@ import { DraftCard } from './DraftCard';
 import { HealthForm } from './HealthForm';
 import { interpretCapture, type PhotoCapture } from './interpret';
 import { lookupEarTags } from './lookupEarTags';
+import { NotebookReview } from './NotebookReview';
 import { flushUploads } from './uploads';
 import { usePhotoQueue } from './usePhotoQueue';
 import { resizeImage } from './resize';
@@ -38,6 +40,8 @@ interface Props {
   ) => void;
   onOpenAnimal: (id: string) => void;
   onSaveDraft: (draft: PhotoDraft, source: VoiceSource) => void;
+  /** Defter satırları tek batch'te yazılır. */
+  onSaveEvents: (drafts: EventDraft[], source: VoiceSource) => void;
   /** Sağlık fotoğrafı: kayıt ana ekranın onay kartından geçer, görsel onunla eklenir. */
   onHealth: (draft: EventDraft, source: VoiceSource, photo: Blob) => void;
   onManualAnimal: () => void;
@@ -48,6 +52,7 @@ type View = { capture: PhotoCapture; toolCalls: PhotoCall[] } & (
   | { kind: 'known'; animalId: string }
   | { kind: 'draft'; draft: PhotoDraft; lowConfidence: string[] }
   | { kind: 'health' }
+  | { kind: 'notebook'; rows: VoiceItem[]; unsupported: EventType[] }
   | { kind: 'message'; text: TrKey }
 );
 
@@ -114,6 +119,7 @@ export function PhotoControl(props: Props) {
             ],
           });
       } else if (action.kind === 'health') setView({ ...base, kind: 'health' });
+      else if (action.kind === 'notebook') setView({ ...base, ...action });
       else if (action.kind === 'draft') {
         const allowed =
           !role || can(role, action.draft.kind === 'invoice' ? 'finance.write' : 'event.write');
@@ -122,12 +128,7 @@ export function PhotoControl(props: Props) {
             ? { ...base, ...action }
             : { ...base, kind: 'message', text: 'photo.draft.notAllowed' },
         );
-      } else
-        setView({
-          ...base,
-          kind: 'message',
-          text: action.kind === 'unreadable' ? 'photo.unreadable' : 'photo.notYet',
-        });
+      } else setView({ ...base, kind: 'message', text: 'photo.unreadable' });
     } catch (e) {
       console.error('[foto]', e);
       setView({ capture, toolCalls: [], kind: 'message', text: errorKey(e) });
@@ -251,6 +252,19 @@ export function PhotoControl(props: Props) {
           />
           {kinds(view)}
         </Sheet>
+      )}
+      {view?.kind === 'notebook' && (
+        <NotebookReview
+          rows={view.rows}
+          unsupported={view.unsupported}
+          animals={animals}
+          today={today}
+          onClose={() => setView(undefined)}
+          onConfirm={(drafts) => {
+            setView(undefined);
+            props.onSaveEvents(drafts, source(view.toolCalls));
+          }}
+        />
       )}
       {view?.kind === 'message' && (
         <Sheet title={t(view.text)} onClose={() => setView(undefined)}>

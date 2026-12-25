@@ -14,7 +14,7 @@ export type PhotoAction =
   | { kind: 'ear_tag'; earTag: string; confidence: 'high' | 'low'; name?: string | undefined }
   | { kind: 'draft'; draft: PhotoDraft; lowConfidence: string[] }
   | { kind: 'health' }
-  | { kind: 'notebook'; rows: (VoiceItem & { lowConfidence: boolean })[]; unsupported: number }
+  | { kind: 'notebook'; rows: VoiceItem[]; unsupported: EventType[] }
   | { kind: 'unreadable' };
 
 /** Boş metin ve geçersiz sayıları atar; model bilmediği alanı böyle döndürebilir. */
@@ -59,7 +59,13 @@ function notebook(
     lowConfidence: confidence === 'low',
   }));
   return rows.length
-    ? { kind: 'notebook', rows, unsupported: a.rows.length - usable.length }
+    ? {
+        kind: 'notebook',
+        rows,
+        unsupported: a.rows
+          .map((r) => r.event.type as EventType)
+          .filter((t) => !isSupportedEvent(t)),
+      }
     : { kind: 'unreadable' };
 }
 

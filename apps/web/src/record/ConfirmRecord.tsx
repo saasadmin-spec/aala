@@ -22,6 +22,8 @@ interface Props {
   animals: ReadonlyMap<string, AnimalView | Summary['animals'][string]>;
   today: ISODate;
   choices?: ConfirmChoice[];
+  /** Fotoğraftan net okunamayan satırlar. */
+  lowConfidence?: (draft: EventDraft) => boolean;
   /** Sesli kayıtta duyulan cümle ve ek uyarılar. */
   heard?: string;
   extraNotes?: string[];
@@ -67,6 +69,7 @@ export function ConfirmRecord(props: Props) {
             const detail = draftDetail(d, animals, today);
             return {
               id: String(i),
+              ...(props.lowConfidence?.(d) && { lowConfidence: true }),
               ...(detail && { detail }),
               shortTag: animal?.tag ?? '—',
               stage: animal?.stage ?? 'suckling_calf',

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { withDate } from '../actions';
 import { PhotoRequestSchema } from '../api';
 import { toPhotoAction } from './actions';
 import { PHOTO_KINDS, PHOTO_TOOLS, photoDeclarations, type PhotoCall } from './tools';
@@ -52,7 +53,8 @@ describe('toPhotoAction', () => {
       rows: [event('heat_observed', '2026-03-01'), event('insemination'), event('breakdown')],
     });
     if (r.kind !== 'notebook') throw new Error(r.kind);
-    expect(r.unsupported).toBe(1);
+    expect(r.unsupported).toEqual(['breakdown']);
+    expect(withDate(r.rows[1]!, '2026-03-02').invalid).toEqual([]);
     expect(r.rows[0]).toMatchObject({ invalid: [], draft: { source: 'photo' } });
     expect(r.rows[1]!.invalid).toContain('date');
   });

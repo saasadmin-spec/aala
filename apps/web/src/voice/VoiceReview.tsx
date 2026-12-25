@@ -12,14 +12,15 @@ import { animalLabel } from '../today/taskText';
 type RecordAction = Extract<VoiceAction, { kind: 'record' }>;
 
 interface Props {
-  action: RecordAction;
+  /** Defter sayfasında döküm yoktur (`transcript` boş). */
+  action: Pick<RecordAction, 'transcript' | 'unsupported'>;
   items: VoiceItem[];
   onItems: (items: VoiceItem[]) => void;
   /** Sesle düzeltme sayısı; kart yeniden kurulur. */
-  revision: number;
+  revision?: number;
   animals: ReadonlyMap<string, AnimalView>;
   today: ISODate;
-  voice: { label: string; onPress: () => void };
+  voice?: { label: string; onPress: () => void };
   note?: string | undefined;
   onConfirm: (drafts: EventDraft[]) => void;
   onClose: () => void;
@@ -41,7 +42,9 @@ export function VoiceReview(props: Props) {
         title={t(candidates.length > 0 ? 'voice.which' : 'voice.noMatch', { ref })}
         onClose={onClose}
       >
-        <p className="t-meta text-steel-text">{t('sheet.heard', { text: action.transcript })}</p>
+        {action.transcript && (
+          <p className="t-meta text-steel-text">{t('sheet.heard', { text: action.transcript })}</p>
+        )}
         <SelectField
           id="voice-animal"
           label={typeLabel(item.draft.type)}
@@ -65,21 +68,24 @@ export function VoiceReview(props: Props) {
   }
 
   const usable = items.filter((i) => i.invalid.length === 0);
+  const unsure = new Set<object>(usable.filter((i) => i.lowConfidence).map((i) => i.draft));
   const notes = [
     ...items
       .filter((i) => i.invalid.length > 0)
       .map((i) => t('voice.invalid', { type: typeLabel(i.draft.type) })),
     ...action.unsupported.map((type) => t('voice.unsupported', { type: typeLabel(type) })),
+    ...(unsure.size > 0 ? [t('photo.notebook.check')] : []),
     ...(props.note ? [props.note] : []),
   ];
   return (
     <ConfirmRecord
-      key={props.revision}
-      voice={props.voice}
+      key={props.revision ?? 0}
+      {...(props.voice && { voice: props.voice })}
+      lowConfidence={(d) => unsure.has(d)}
       drafts={usable.map((i) => i.draft as EventDraft)}
       animals={animals}
       today={today}
-      heard={action.transcript}
+      {...(action.transcript && { heard: action.transcript })}
       extraNotes={notes}
       onConfirm={onConfirm}
       onCancel={onClose}

@@ -164,6 +164,7 @@ export function TodayScreen() {
               }),
             );
           }}
+          onSaveEvents={(drafts, source) => save(drafts, [], source)}
           onHealth={(draft, source, photo) => setHealth({ draft, source, photo })}
           onManualAnimal={() => navigate('/hayvan-ekle')}
         />

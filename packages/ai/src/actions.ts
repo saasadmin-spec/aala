@@ -38,6 +38,8 @@ export interface VoiceItem {
   unknown: UnknownRef[];
   /** Eksik ya da geçersiz alanlar; doluysa bu satır kaydedilemez. */
   invalid: string[];
+  /** Fotoğraftan net okunamayan satır: kartta vurgulanır. */
+  lowConfidence?: boolean;
 }
 
 export type VoiceAction =
@@ -157,7 +159,13 @@ export function assignAnimal(item: VoiceItem, animalId: string): VoiceItem {
     };
   }
   const draft = { ...item.draft, animalIds, payload } as VoiceDraft;
-  return { draft, unknown, invalid: invalidFields(draft, unknown) };
+  return { ...item, draft, unknown, invalid: invalidFields(draft, unknown) };
+}
+
+/** Okunamayan tarihi kullanıcının girdiğiyle doldurur (saf). */
+export function withDate<T extends VoiceItem>(item: T, date: ISODate): T {
+  const draft = { ...item.draft, date } as VoiceDraft;
+  return { ...item, draft, invalid: invalidFields(draft, item.unknown) };
 }
 
 function toAction(call: ToolCall, idx: AliasIndex, today: ISODate): VoiceAction {
