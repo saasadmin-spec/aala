@@ -1,0 +1,210 @@
+import {
+  buildAliasIndex,
+  DomainEventSchema,
+  EVENT_TYPES,
+  normalizeEarTag,
+  PAYLOADS,
+  resolveAnimalRef,
+  suggestAnimals,
+  type AliasIndex,
+  type DomainEvent,
+  type EventType,
+  type ISODate,
+} from '@suru/domain';
+import { TOOL_SCHEMAS, type ModelEvent, type ToolCall } from './tools';
+import type { z } from 'zod';
+
+/** Kaydedilmemiş olay: kimlik ve damga yazma anında verilir. */
+export type VoiceDraft = Omit<DomainEvent, 'id' | 'createdBy' | 'createdAt'>;
+
+export interface KnownAnimal {
+  id: string;
+  tag?: string | undefined;
+  name?: string | undefined;
+  aliases?: readonly string[] | undefined;
+}
+
+/** Eşlenemeyen hayvan sözü; kullanıcı `candidates` içinden (yoksa tüm sürüden) seçer. */
+export interface UnknownRef {
+  ref: string;
+  candidates: string[];
+}
+
+export interface VoiceItem {
+  /** `unknown` boş değilse taslaktaki hayvan listesi eksiktir. */
+  draft: VoiceDraft;
+  unknown: UnknownRef[];
+  /** Eksik ya da geçersiz alanlar; doluysa bu satır kaydedilemez. */
+  invalid: string[];
+}
+
+export type VoiceAction =
+  | { kind: 'record'; transcript: string; items: VoiceItem[]; unsupported: EventType[] }
+  | { kind: 'clarify'; transcript: string; question: string; options: string[] }
+  | { kind: 'show_animal'; transcript: string; animalIds: string[] }
+  | { kind: 'complete_task'; transcript: string; taskRef: string }
+  | { kind: 'correct'; transcript: string; field: string; newValue: string }
+  | { kind: 'undo'; transcript: string }
+  /** Rapor ve danışman sonraki fazlarda (Faz 10, 14). */
+  | { kind: 'not_yet'; transcript: string; feature: 'report' | 'advisor' }
+  | { kind: 'not_understood' };
+
+/** Ekipman, stok ve tarla kayıtları için sesli eşleme henüz yok. */
+const SUPPORTED = new Set<EventType>(EVENT_TYPES.livestock.filter((t) => t !== 'purchase'));
+
+export function animalIndex(animals: readonly KnownAnimal[]): AliasIndex {
+  const idx = buildAliasIndex(
+    animals.map((a) => ({ id: a.id, name: a.name, aliases: a.aliases ?? [], active: true })),
+  );
+  for (const a of animals) if (a.tag) (idx.byShortTag[a.tag] ??= []).push(a.id);
+  return idx;
+}
+
+function resolve(ref: string, idx: AliasIndex): { id: string } | UnknownRef {
+  const r = resolveAnimalRef(ref, idx);
+  if (r.kind === 'match') return { id: r.animalId };
+  return { ref, candidates: r.kind === 'ambiguous' ? r.animalIds : suggestAnimals(ref, idx) };
+}
+
+/** Modelin birleşik ayrıntı nesnesinden yalnızca o olay türünün alanları alınır. */
+function payloadFor(type: EventType, raw: Record<string, unknown>): Record<string, unknown> {
+  const shape = (PAYLOADS[type] as unknown as z.ZodObject).shape;
+  return Object.fromEntries(Object.entries(raw).filter(([k]) => k in shape));
+}
+
+function toItem(
+  event: z.infer<typeof ModelEvent>,
+  animalRefs: readonly string[],
+  idx: AliasIndex,
+): VoiceItem {
+  const type = event.type as EventType;
+  const unknown: UnknownRef[] = [];
+  const ids: string[] = [];
+  const add = (ref: string) => {
+    const r = resolve(ref, idx);
+    if ('id' in r) {
+      ids.push(r.id);
+      return r.id;
+    }
+    unknown.push(r);
+    return undefined;
+  };
+  const payload = payloadFor(type, event.payload);
+
+  if (type === 'milk_session') {
+    payload.measurements = (event.payload.measurements ?? []).flatMap((m) => {
+      const animalId = add(m.animalRef);
+      return animalId ? [{ animalId, liters: m.liters }] : [];
+    });
+  } else {
+    for (const ref of animalRefs) add(ref);
+  }
+  if (type === 'treatment') payload.byVet ??= false;
+  if (type === 'calving') {
+    payload.calves = (event.payload.calves ?? []).map((c, i) => {
+      const earTag = c.earTag ? normalizeEarTag(c.earTag) : null;
+      return {
+        sex: c.sex,
+        ...(c.name && { name: c.name }),
+        stillborn: c.stillborn ?? false,
+        ...(earTag ? { earTag } : { tempId: `tmp-${ids[0] ?? 'x'}-${event.date}-${i}` }),
+      };
+    });
+  }
+
+  const draft = {
+    type,
+    date: event.date,
+    ...(event.time && { time: event.time }),
+    ...(ids.length > 0 && { animalIds: [...new Set(ids)] }),
+    source: 'voice' as const,
+    payload,
+  } as VoiceDraft;
+  const check = DomainEventSchema.safeParse({
+    ...draft,
+    // Eşlenmemiş hayvan ayrıca bildirilir; burada yalnızca diğer alanlar sınanır.
+    ...(unknown.length > 0 && !draft.animalIds && { animalIds: ['?'] }),
+    id: 'x',
+    createdBy: 'x',
+    createdAt: `${event.date}T00:00:00+03:00`,
+  });
+  const invalid = check.success
+    ? []
+    : [...new Set(check.error.issues.map((i) => i.path.join('.')))].filter(
+        (path) => !(unknown.length > 0 && path.startsWith('payload.measurements')),
+      );
+  return { draft, unknown, invalid };
+}
+
+function toAction(call: ToolCall, idx: AliasIndex, today: ISODate): VoiceAction {
+  const parsed = TOOL_SCHEMAS[call.tool].safeParse(call.args);
+  if (!parsed.success) return { kind: 'not_understood' };
+  const args = parsed.data as never;
+  switch (call.tool) {
+    case 'record_events': {
+      const { transcript, events } = args as z.infer<typeof TOOL_SCHEMAS.record_events>;
+      const unsupported = events.map((e) => e.type as EventType).filter((t) => !SUPPORTED.has(t));
+      const items = events
+        .filter((e) => SUPPORTED.has(e.type as EventType))
+        .map((e) => ({ ...e, date: e.date || today }))
+        // Doğum ve yavru atma tek hayvanlıdır: birden fazla söylendiyse ayrı satır olur.
+        .flatMap((e) =>
+          (e.type === 'calving' || e.type === 'abortion') && e.animalRefs.length > 1
+            ? e.animalRefs.map((ref) => toItem(e, [ref], idx))
+            : [toItem(e, e.animalRefs, idx)],
+        );
+      return { kind: 'record', transcript, items, unsupported };
+    }
+    case 'clarify': {
+      const a = args as z.infer<typeof TOOL_SCHEMAS.clarify>;
+      return {
+        kind: 'clarify',
+        transcript: a.transcript,
+        question: a.question,
+        options: a.options ?? [],
+      };
+    }
+    case 'show_animal': {
+      const a = args as z.infer<typeof TOOL_SCHEMAS.show_animal>;
+      const r = resolve(a.animalRef, idx);
+      return {
+        kind: 'show_animal',
+        transcript: a.transcript,
+        animalIds: 'id' in r ? [r.id] : r.candidates,
+      };
+    }
+    case 'complete_task':
+    case 'correct_pending':
+    case 'undo_last': {
+      if (call.tool === 'undo_last')
+        return { kind: 'undo', transcript: (args as { transcript: string }).transcript };
+      if (call.tool === 'complete_task') {
+        const a = args as z.infer<typeof TOOL_SCHEMAS.complete_task>;
+        return { kind: 'complete_task', transcript: a.transcript, taskRef: a.taskRef };
+      }
+      const a = args as z.infer<typeof TOOL_SCHEMAS.correct_pending>;
+      return { kind: 'correct', transcript: a.transcript, field: a.field, newValue: a.newValue };
+    }
+    case 'show_report':
+    case 'ask_advisor':
+      return {
+        kind: 'not_yet',
+        transcript: (args as { transcript: string }).transcript,
+        feature: call.tool === 'show_report' ? 'report' : 'advisor',
+      };
+  }
+}
+
+/**
+ * Model çıktısı → uygulama eylemleri (saf). Hiçbiri veri yazmaz: kayıt her zaman onay kartından
+ * geçer (CLAUDE.md ilke 2).
+ */
+export function toActions(
+  calls: readonly ToolCall[],
+  animals: readonly KnownAnimal[],
+  today: ISODate,
+): VoiceAction[] {
+  if (calls.length === 0) return [{ kind: 'not_understood' }];
+  const idx = animalIndex(animals);
+  return calls.map((call) => toAction(call, idx, today));
+}

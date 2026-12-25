@@ -1,7 +1,7 @@
 /**
  * Hayvan kimliği yardımcıları: takma ad normalizasyonu, takma ad dizini, küpe ve kısa küpe.
  * Saf fonksiyonlardır; ses akışının (Faz 06) `animalRefs → animalId` eşlemesi buradaki kurallara dayanır.
- * Bulanık eşleme ve Türkçe ek soyma (Faz 06) burada YOKTUR.
+ * Türkçe ek soyma burada yoktur; model adları eksiz verir (prompt kuralı 3).
  */
 import { EarTagSchema } from './schemas/primitives';
 
@@ -126,4 +126,31 @@ function fromIds(ids: readonly string[]): AnimalRefResolution {
   if (ids.length === 0) return { kind: 'none' };
   if (ids.length === 1 && ids[0] !== undefined) return { kind: 'match', animalId: ids[0] };
   return { kind: 'ambiguous', animalIds: [...ids].sort() };
+}
+
+/** İki anahtar arasında en çok bir harf ekleme, silme ya da değiştirme var mı? */
+function withinOneEdit(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const rest = (s: string, skip: number) => s.slice(i + skip);
+  if (a.length === b.length) return rest(a, 1) === rest(b, 1);
+  return a.length > b.length ? rest(a, 1) === rest(b, 0) : rest(a, 0) === rest(b, 1);
+}
+
+/** Kısa adlarda tek harflik fark başka bir ad olabilir; benzer arama bu uzunluktan itibaren. */
+const MIN_FUZZY_KEY = 4;
+
+/**
+ * Tam eşleşme yoksa benzer adlı hayvanlar. Yalnızca öneridir: kullanıcıya sorulur, kendiliğinden
+ * eşlenmez (yanlış hayvana kayıt, kayıt yapamamaktan kötüdür).
+ */
+export function suggestAnimals(ref: string, idx: AliasIndex): string[] {
+  const key = normalizeAlias(ref);
+  if (key.length < MIN_FUZZY_KEY || /^\d+$/.test(key)) return [];
+  const ids = new Set<string>();
+  for (const [k, id] of Object.entries(idx.index)) if (withinOneEdit(key, k)) ids.add(id);
+  for (const [k, list] of Object.entries(idx.collisions))
+    if (withinOneEdit(key, k)) for (const id of list) ids.add(id);
+  return [...ids].sort();
 }

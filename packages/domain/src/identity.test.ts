@@ -6,6 +6,7 @@ import {
   normalizeEarTag,
   resolveAnimalRef,
   type AliasSource,
+  suggestAnimals,
 } from './identity';
 
 describe('normalizeAlias', () => {
@@ -113,5 +114,20 @@ describe('resolveAnimalRef', () => {
     expect(resolveAnimalRef('9999', idx)).toEqual({ kind: 'none' });
     expect(resolveAnimalRef('Karabaş', idx)).toEqual({ kind: 'none' });
     expect(resolveAnimalRef('  ', idx)).toEqual({ kind: 'none' });
+  });
+});
+
+describe('suggestAnimals', () => {
+  const idx = buildAliasIndex([
+    { id: '1', name: 'Benekli', aliases: [], active: true },
+    { id: '2', name: 'Gül', aliases: [], active: true },
+  ]);
+  it('tek harf farkı önerilir; kısa ad ve rakam önerilmez', () => {
+    expect(suggestAnimals('Benekl', idx)).toEqual(['1']);
+    expect(suggestAnimals('Benekliy', idx)).toEqual(['1']);
+    expect(suggestAnimals('Banekli', idx)).toEqual(['1']);
+    expect(suggestAnimals('Bnkli', idx)).toEqual([]);
+    expect(suggestAnimals('Gül', idx)).toEqual([]);
+    expect(suggestAnimals('1234', idx)).toEqual([]);
   });
 });
