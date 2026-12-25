@@ -27,6 +27,7 @@ export * from './rules/diffTasks';
 export * from './rules/titleKeys';
 export * from './schemas/animalDoc';
 export * from './record/taskId';
+export * from './record/commitMarker';
 export * from './record/ops';
 export * from './record/stats';
 export * from './record/replanAnimal';

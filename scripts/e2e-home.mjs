@@ -131,9 +131,6 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   check('faz06: onayla → sesli kayıt yazılır', true);
 
   // Uçak modunda kayıt → bağlantı → onay kartı.
-  // Sunucu onayı gelmeden ağ kesilirse SDK yazmayı yineler ve kural ikinciyi reddeder
-  // (docs/ILERLEME.md, bilinen risk). Bu senaryo ses kuyruğunu sınar; onayı bekle.
-  await page.waitForTimeout(2500);
   await ctx.setOffline(true);
   await button('Konuşmak için dokunun').click();
   await page.getByText('Bitirmek için dokunun').waitFor();
