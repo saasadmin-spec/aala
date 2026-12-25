@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { assignAnimal, type VoiceAction, type VoiceItem } from '@suru/ai';
 import type { AnimalView, ISODate } from '@suru/domain';
 import { BigButton } from '../components/BigButton';
@@ -14,8 +13,14 @@ type RecordAction = Extract<VoiceAction, { kind: 'record' }>;
 
 interface Props {
   action: RecordAction;
+  items: VoiceItem[];
+  onItems: (items: VoiceItem[]) => void;
+  /** Sesle düzeltme sayısı; kart yeniden kurulur. */
+  revision: number;
   animals: ReadonlyMap<string, AnimalView>;
   today: ISODate;
+  voice: { label: string; onPress: () => void };
+  note?: string | undefined;
   onConfirm: (drafts: EventDraft[]) => void;
   onClose: () => void;
 }
@@ -23,8 +28,8 @@ interface Props {
 const typeLabel = (type: string) => t(`event.${type}` as TrKey);
 
 /** Önce belirsiz hayvanlar sorulur, sonra her şey onay kartında gösterilir. */
-export function VoiceReview({ action, animals, today, onConfirm, onClose }: Props) {
-  const [items, setItems] = useState<VoiceItem[]>(action.items);
+export function VoiceReview(props: Props) {
+  const { action, items, onItems: setItems, animals, today, onConfirm, onClose } = props;
   const open = items.findIndex((i) => i.unknown.length > 0);
 
   if (open >= 0) {
@@ -65,9 +70,12 @@ export function VoiceReview({ action, animals, today, onConfirm, onClose }: Prop
       .filter((i) => i.invalid.length > 0)
       .map((i) => t('voice.invalid', { type: typeLabel(i.draft.type) })),
     ...action.unsupported.map((type) => t('voice.unsupported', { type: typeLabel(type) })),
+    ...(props.note ? [props.note] : []),
   ];
   return (
     <ConfirmRecord
+      key={props.revision}
+      voice={props.voice}
       drafts={usable.map((i) => i.draft as EventDraft)}
       animals={animals}
       today={today}

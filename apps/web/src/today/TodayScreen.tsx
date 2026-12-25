@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { todayIstanbul, viewSummary, type DomainEvent, type TaskView } from '@suru/domain';
 import { BigButton } from '../components/BigButton';
-import type { EventDraft } from '../data/records';
+import type { EventDraft, VoiceSource } from '../data/records';
 import { reportFailure, useRecordError, useRecords } from '../data/useRecords';
 import { useSummaryState } from '../data/SummaryProvider';
 import { t } from '../i18n/t';
@@ -57,17 +57,26 @@ export function TodayScreen() {
     }
   };
 
-  const save = (drafts: EventDraft[], taskIds: string[]) => {
+  const save = (drafts: EventDraft[], taskIds: string[], voice?: VoiceSource) => {
     if (!records) return;
     useRecordError.getState().set(false);
     void track(
-      records.commitRecord(drafts, taskIds).then((committed) => {
+      records.commitRecord(drafts, taskIds, voice).then((committed) => {
         setPending(undefined);
         setDone({ message: t('toast.saved'), events: committed.events });
         return committed;
       }),
     );
   };
+
+  const undoLast =
+    done?.events && records
+      ? () => {
+          const events = done.events!;
+          setDone({ message: t('toast.undone') });
+          void track(records.undo(events));
+        }
+      : undefined;
 
   const animals = new Map(view?.animals.map((a) => [a.id, a]));
 
@@ -103,14 +112,7 @@ export function TodayScreen() {
         <UndoBar
           message={done.message}
           onClose={() => setDone(undefined)}
-          {...(done.events &&
-            records && {
-              onUndo: () => {
-                const events = done.events!;
-                setDone({ message: t('toast.undone') });
-                void track(records.undo(events));
-              },
-            })}
+          {...(undoLast && { onUndo: undoLast })}
         />
       )}
 
@@ -120,8 +122,12 @@ export function TodayScreen() {
         </BigButton>
         <VoiceControl
           animals={animals}
+          tasks={view ? [...view.openTasks, ...view.equipmentDue] : []}
           today={today}
-          onConfirm={(drafts) => save(drafts, [])}
+          onConfirm={(drafts, voice) => save(drafts, [], voice)}
+          onReject={(trace) => records && void track(records.rejectVoice(trace))}
+          onUndo={undoLast}
+          onTask={(task) => void onDone(task)}
           onOpenAnimal={(id) => navigate(`/hayvan/${id}`)}
         />
         <BigButton

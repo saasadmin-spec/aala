@@ -25,6 +25,8 @@ interface Props {
   /** Sesli kayıtta duyulan cümle ve ek uyarılar. */
   heard?: string;
   extraNotes?: string[];
+  /** Kartı konuşarak düzeltme; elle düzeltmeye geçilince gizlenir. */
+  voice?: { label: string; onPress: () => void };
   /** Kayıt yazmadan ikinci seçenek (ör. "Yalnızca kapat"). */
   secondary?: { label: string; onPick: () => void };
   onConfirm: (drafts: EventDraft[]) => void;
@@ -116,6 +118,11 @@ export function ConfirmRecord(props: Props) {
                 )}
               </div>
             ))}
+          {props.voice && !editing && (
+            <BigButton variant="secondary" fullWidth onClick={props.voice.onPress} className="mt-3">
+              {props.voice.label}
+            </BigButton>
+          )}
           {secondary && (
             <BigButton variant="secondary" fullWidth onClick={secondary.onPick} className="mt-3">
               {secondary.label}

@@ -47,6 +47,7 @@ export interface InterpretContext {
     aliases: readonly string[];
     group?: string | undefined;
   }[];
+  notes?: readonly string[] | undefined;
 }
 
 /** Modele giden bağlam bloğu (her istekte). Tarih/gün adı burada çözülür; model tarih hesabını bundan yapar. */
@@ -59,5 +60,6 @@ export function renderContext(ctx: InterpretContext): string {
     `Bugün: ${ctx.today} (${weekdayTr(ctx.today)}), Europe/Istanbul.`,
     'Hayvanlar (son 4 hane küpe | ad ve takma adlar | grup):',
     ...lines,
+    ...(ctx.notes ?? []),
   ].join('\n');
 }

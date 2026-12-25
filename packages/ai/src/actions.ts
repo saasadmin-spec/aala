@@ -217,6 +217,83 @@ function toAction(call: ToolCall, idx: AliasIndex, today: ISODate): VoiceAction 
   }
 }
 
+const FIELD_ALIASES: Record<string, string> = {
+  animal: 'animal',
+  hayvan: 'animal',
+  date: 'date',
+  tarih: 'date',
+  liters: 'liters',
+  litre: 'liters',
+  kg: 'kg',
+  result: 'result',
+  score: 'score',
+};
+
+/**
+ * Sesle düzeltmeyi karta uygular (saf). Hangi satırın kastedildiği belli değilse ya da sonuç
+ * geçersizse `null`: tahmin edilmez, kullanıcı elle düzeltir.
+ */
+export function applyCorrection(
+  items: readonly VoiceItem[],
+  correction: { field: string; newValue: string },
+  animals: readonly KnownAnimal[],
+  today: ISODate,
+): VoiceItem[] | null {
+  const field = FIELD_ALIASES[correction.field.trim().toLowerCase()];
+  if (!field) return null;
+  const value = correction.newValue.trim();
+  const redo = (item: VoiceItem, patch: object): VoiceItem => {
+    const draft = { ...item.draft, ...patch } as VoiceDraft;
+    return { draft, unknown: item.unknown, invalid: invalidFields(draft, item.unknown) };
+  };
+  let next: VoiceItem[];
+
+  if (field === 'date') {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value > today) return null;
+    next = items.map((i) => redo(i, { date: value }));
+  } else if (field === 'animal') {
+    const found = resolve(value, animalIndex(animals));
+    const current = new Set(items.flatMap((i) => i.draft.animalIds ?? []));
+    if (!('id' in found) || current.size !== 1) return null;
+    next = items.map((item) => {
+      if (!item.draft.animalIds) return item;
+      const payload = item.draft.payload as { measurements?: object[] };
+      return redo(item, {
+        animalIds: [found.id],
+        ...(payload.measurements && {
+          payload: {
+            ...payload,
+            measurements: payload.measurements.map((m) => ({ ...m, animalId: found.id })),
+          },
+        }),
+      });
+    });
+  } else {
+    const number = Number(value.replace(',', '.'));
+    const typed = field === 'result' ? value : number;
+    if (field !== 'result' && !Number.isFinite(number)) return null;
+    const single = (p: Record<string, unknown>) =>
+      field === 'liters' && (p.measurements as unknown[] | undefined)?.length === 1;
+    const targets = items.filter((i) => {
+      const p = i.draft.payload as Record<string, unknown>;
+      return p[field] !== undefined || single(p);
+    });
+    if (targets.length !== 1) return null;
+    next = items.map((item) => {
+      if (item !== targets[0]) return item;
+      const p = item.draft.payload as Record<string, unknown>;
+      const payload = single(p)
+        ? {
+            ...p,
+            measurements: (p.measurements as object[]).map((m) => ({ ...m, liters: number })),
+          }
+        : { ...p, [field]: typed };
+      return redo(item, { payload });
+    });
+  }
+  return next.some((i) => i.invalid.length > 0) ? null : next;
+}
+
 /**
  * Model çıktısı → uygulama eylemleri (saf). Hiçbiri veri yazmaz: kayıt her zaman onay kartından
  * geçer (CLAUDE.md ilke 2).

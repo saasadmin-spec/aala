@@ -28,6 +28,8 @@ export const InterpretRequestSchema = z
           .strict(),
       )
       .max(600),
+    /** Ekrandaki durum: açık onay kartı ya da az önce sorulan soru. */
+    notes: z.array(z.string().max(300)).max(10).optional(),
   })
   .strict();
 export type InterpretRequest = z.infer<typeof InterpretRequestSchema>;

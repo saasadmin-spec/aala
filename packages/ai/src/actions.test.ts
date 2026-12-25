@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assignAnimal, toActions, type VoiceAction } from './actions';
+import { applyCorrection, assignAnimal, toActions, type VoiceAction } from './actions';
 
 const today = '2026-10-15';
 const herd = [
@@ -90,5 +90,23 @@ describe('toActions', () => {
     });
     expect(run('record_events' as never, { events: [] })).toEqual([{ kind: 'not_understood' }]);
     expect(toActions([], herd, today)).toEqual([{ kind: 'not_understood' }]);
+  });
+});
+
+describe('applyCorrection', () => {
+  const items = record(event('weight', ['Sarıkız'], { kg: 500 })).items;
+  const fix = (field: string, newValue: string) =>
+    applyCorrection(items, { field, newValue }, herd, today);
+  it('hayvan, tarih ve sayı düzeltilir', () => {
+    expect(fix('animal', 'Benekli')![0]!.draft.animalIds).toEqual(['b']);
+    expect(fix('tarih', '2026-10-14')![0]!.draft.date).toBe('2026-10-14');
+    expect(fix('kg', '520')![0]!.draft.payload).toEqual({ kg: 520 });
+  });
+  it('belirsiz ya da geçersiz düzeltme uygulanmaz', () => {
+    expect(fix('animal', 'Sarı')).toBeNull();
+    expect(fix('date', '2026-10-16')).toBeNull();
+    expect(fix('kg', 'çok')).toBeNull();
+    expect(fix('kg', '-1')).toBeNull();
+    expect(fix('drug', 'x')).toBeNull();
   });
 });

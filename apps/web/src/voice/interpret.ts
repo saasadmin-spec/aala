@@ -32,7 +32,8 @@ export async function interpretClip(
   animals: readonly HerdAnimal[],
   recordedOn: ISODate,
   today: ISODate = recordedOn,
-): Promise<VoiceAction[]> {
+  notes: readonly string[] = [],
+): Promise<{ actions: VoiceAction[]; toolCalls: ToolCall[] }> {
   const mimeType = clip.type.split(';')[0] as (typeof AUDIO_TYPES)[number];
   if (!AUDIO_TYPES.includes(mimeType)) throw new Error(`Ses biçimi desteklenmiyor: ${clip.type}`);
   // Emulator bağlantısı auth servisinde yapılır (aynı örnek).
@@ -50,6 +51,8 @@ export async function interpretClip(
       ...(a.name && { name: a.name }),
       aliases: [...(a.aliases ?? [])].slice(0, 10),
     })),
+    ...(notes.length > 0 && { notes: notes.map((n) => n.slice(0, 300)).slice(0, 10) }),
   });
-  return toActions(data.toolCalls as ToolCall[], animals, today);
+  const toolCalls = data.toolCalls as ToolCall[];
+  return { actions: toActions(toolCalls, animals, today), toolCalls };
 }

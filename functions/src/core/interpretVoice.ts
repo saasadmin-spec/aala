@@ -48,7 +48,7 @@ export async function interpretVoiceCore(
 
   const result = await deps.provider.interpret({
     audio: req.audio,
-    context: { today: req.recordedOn, animals: req.animals },
+    context: { today: req.recordedOn, animals: req.animals, notes: req.notes },
   });
   return {
     toolCalls: result.toolCalls,
