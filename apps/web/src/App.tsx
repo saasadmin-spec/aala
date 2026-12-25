@@ -6,6 +6,7 @@ import { LoginScreen } from './auth/LoginScreen';
 import { ComponentShowcase } from './dev/ComponentShowcase';
 import { DEV_TOOLS_ENABLED } from './dev/devTools';
 import { MicTest } from './dev/MicTest';
+import { ReadCounterBadge } from './dev/ReadCounterBadge';
 import { InviteAccept } from './team/InviteAccept';
 import { TeamScreen } from './team/TeamScreen';
 import { BusinessProfile } from './settings/BusinessProfile';
@@ -22,6 +23,7 @@ export function App() {
   useEffect(() => authStore.getState().init(), []);
   return (
     <BrowserRouter>
+      {import.meta.env.DEV && <ReadCounterBadge />}
       <Routes>
         {import.meta.env.DEV && <Route path="/dev/components" element={<ComponentShowcase />} />}
         {DEV_TOOLS_ENABLED && <Route path="/dev/mikrofon" element={<MicTest />} />}

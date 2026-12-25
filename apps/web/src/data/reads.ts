@@ -1,0 +1,62 @@
+import { doc, getDoc, type Firestore } from 'firebase/firestore';
+import {
+  animalFromDoc,
+  resolveSettings,
+  TaskSchema,
+  type AnimalRecord,
+  type DomainEvent,
+  DomainEventSchema,
+  type Settings,
+  type Task,
+} from '@suru/domain';
+import { countReads } from '../firebase/readCounter';
+
+/**
+ * Tek doküman okuması. Çevrimdışıyken yerel önbellekten gelir; önbellekte yoksa `undefined`.
+ */
+export async function readDoc(
+  db: Firestore,
+  path: string,
+): Promise<Record<string, unknown> | undefined> {
+  try {
+    const snap = await getDoc(doc(db, path));
+    if (!snap.metadata.fromCache) countReads(1, path.split('/').at(-2));
+    return snap.data();
+  } catch (e) {
+    if ((e as { code?: string }).code === 'unavailable') return undefined;
+    throw e;
+  }
+}
+
+export async function readAnimal(
+  db: Firestore,
+  tenantId: string,
+  animalId: string,
+): Promise<AnimalRecord | undefined> {
+  const data = await readDoc(db, `tenants/${tenantId}/animals/${animalId}`);
+  if (!data) return undefined;
+  return animalFromDoc(data);
+}
+
+export async function readEvent(
+  db: Firestore,
+  tenantId: string,
+  eventId: string,
+): Promise<DomainEvent | undefined> {
+  const data = await readDoc(db, `tenants/${tenantId}/events/${eventId}`);
+  return data ? (DomainEventSchema.parse(data) as DomainEvent) : undefined;
+}
+
+export async function readTask(
+  db: Firestore,
+  tenantId: string,
+  taskId: string,
+): Promise<Task | undefined> {
+  const data = await readDoc(db, `tenants/${tenantId}/tasks/${taskId}`);
+  return data ? TaskSchema.parse(data) : undefined;
+}
+
+export async function readSettings(db: Firestore, tenantId: string): Promise<Settings> {
+  const data = await readDoc(db, `tenants/${tenantId}`);
+  return resolveSettings((data?.settings ?? {}) as Partial<Settings>);
+}

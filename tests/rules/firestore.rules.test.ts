@@ -369,7 +369,8 @@ describe('olay şekli', () => {
     setDoc(doc(as('worker'), `tenants/${A}/events/${id}`), data);
   it('zorunlu alan, tarih biçimi, tür, kaynak, kimlik ve fazla alan denetlenir', async () => {
     const base = ev('note', {}, 's1');
-    const { source: _source, ...noSource } = base;
+    const noSource: Record<string, unknown> = { ...base };
+    delete noSource.source;
     await assertFails(put('s1', noSource));
     for (const bad of [
       { date: '09.12.2026' },
