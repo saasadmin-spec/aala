@@ -7,6 +7,8 @@ interface Props {
   /** Ses şiddeti 0–1 (dinlerken halka kalınlığı). */
   level?: number;
   onPress?: () => void;
+  /** Beklemedeki metin (ses henüz yokken). */
+  idleLabel?: string;
 }
 
 export const MIC_LABEL_KEY = {
@@ -25,14 +27,15 @@ function MicIcon() {
 }
 
 /** Büyük mikrofon: gölge ve gradyan yalnızca burada (docs/09). Dalga animasyonu azaltılmış harekette statik gösterge olur. */
-export function MicButton({ state = 'idle', level = 0, onPress }: Props) {
+export function MicButton({ state = 'idle', level = 0, onPress, idleLabel }: Props) {
+  const label = state === 'idle' && idleLabel ? idleLabel : t(MIC_LABEL_KEY[state]);
   const ringPx = 6 + Math.round(Math.min(Math.max(level, 0), 1) * 18);
   return (
-    <div className="flex flex-col items-center gap-8">
+    <div className="flex flex-col items-center gap-2">
       <button
         type="button"
         onClick={onPress}
-        aria-label={t(MIC_LABEL_KEY[state])}
+        aria-label={label}
         aria-pressed={state === 'listening'}
         className={`relative flex h-mic w-mic items-center justify-center rounded-full text-on-tag shadow-mic transition-transform duration-fast ease-out ${state === 'listening' ? 'mic-listening' : 'bg-tag'}`}
         style={
@@ -62,7 +65,7 @@ export function MicButton({ state = 'idle', level = 0, onPress }: Props) {
         )}
       </button>
       <p className="t-body text-center" role="status">
-        {t(MIC_LABEL_KEY[state])}
+        {label}
       </p>
     </div>
   );

@@ -7,6 +7,9 @@ interface Props {
   title: string;
   animalLabel?: string;
   status?: 'normal' | 'overdue' | 'snoozed';
+  /** Kızıl tarih bloğu: ekranda en fazla iki kartta (docs/09). */
+  urgent?: boolean;
+  onOpen?: () => void;
   onDone?: () => void;
   onSnooze?: () => void;
 }
@@ -18,6 +21,8 @@ export function TaskCard({
   title,
   animalLabel,
   status = 'normal',
+  urgent = false,
+  onOpen,
   onDone,
   onSnooze,
 }: Props) {
@@ -27,14 +32,25 @@ export function TaskCard({
       className={`flex items-start gap-4 rounded-row bg-surface p-3 ${status === 'snoozed' ? 'opacity-70' : ''}`}
     >
       <div
-        className={`flex w-16 shrink-0 flex-col items-center rounded-row py-2 ${overdue ? 'bg-alarm text-surface' : 'bg-ground text-ink'}`}
+        className={`flex w-16 shrink-0 flex-col items-center rounded-row py-2 ${urgent ? 'bg-alarm text-surface' : 'bg-ground text-ink'}`}
       >
         <span className="t-num-lg">{day}</span>
         <span className="t-meta">{monthLabel}</span>
       </div>
       <div className="min-w-0 flex-1">
         <p className="t-body break-words font-bold">{title}</p>
-        {animalLabel && <p className="t-meta text-steel-text">{animalLabel}</p>}
+        {animalLabel &&
+          (onOpen ? (
+            <button
+              type="button"
+              onClick={onOpen}
+              className="t-meta min-h-touch text-left text-steel-text underline"
+            >
+              {animalLabel}
+            </button>
+          ) : (
+            <p className="t-meta text-steel-text">{animalLabel}</p>
+          ))}
         {overdue && <p className="t-meta font-bold">{t('task.overdue')}</p>}
         {status === 'snoozed' && <p className="t-meta text-steel-text">{t('task.snoozed')}</p>}
         <BigButton variant="text" onClick={onSnooze} className="-ml-6">

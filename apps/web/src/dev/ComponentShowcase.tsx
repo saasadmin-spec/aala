@@ -71,6 +71,7 @@ export function ComponentShowcase() {
           title="Gebelik muayenesi"
           animalLabel="Benekli (0147)"
           status="overdue"
+          urgent
         />
         <TaskCard
           day={20}
