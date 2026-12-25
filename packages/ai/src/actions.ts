@@ -53,6 +53,7 @@ export type VoiceAction =
 
 /** Ekipman, stok ve tarla kayıtları için sesli eşleme henüz yok. */
 const SUPPORTED = new Set<EventType>(EVENT_TYPES.livestock.filter((t) => t !== 'purchase'));
+export const isSupportedEvent = (type: EventType): boolean => SUPPORTED.has(type);
 
 export function animalIndex(animals: readonly KnownAnimal[]): AliasIndex {
   const idx = buildAliasIndex(
@@ -74,10 +75,11 @@ function payloadFor(type: EventType, raw: Record<string, unknown>): Record<strin
   return Object.fromEntries(Object.entries(raw).filter(([k]) => k in shape));
 }
 
-function toItem(
+export function toItem(
   event: z.infer<typeof ModelEvent>,
   animalRefs: readonly string[],
   idx: AliasIndex,
+  source: 'voice' | 'photo' = 'voice',
 ): VoiceItem {
   const type = event.type as EventType;
   const unknown: UnknownRef[] = [];
@@ -119,7 +121,7 @@ function toItem(
     date: event.date,
     ...(event.time && { time: event.time }),
     ...(ids.length > 0 && { animalIds: [...new Set(ids)] }),
-    source: 'voice' as const,
+    source,
     payload,
   } as VoiceDraft;
   return { draft, unknown, invalid: invalidFields(draft, unknown) };

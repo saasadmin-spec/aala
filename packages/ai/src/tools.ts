@@ -152,14 +152,22 @@ function clean(node: unknown): unknown {
   return node;
 }
 
-export function functionDeclarations(): {
-  name: ToolName;
+export interface FunctionDeclaration {
+  name: string;
   description: string;
   parameters: unknown;
-}[] {
-  return TOOL_NAMES.map((name) => ({
+}
+
+export function declare<K extends string>(
+  schemas: Record<K, z.ZodType>,
+  descriptions: Record<K, string>,
+): FunctionDeclaration[] {
+  return (Object.keys(schemas) as K[]).map((name) => ({
     name,
-    description: TOOL_DESCRIPTIONS[name],
-    parameters: clean(z.toJSONSchema(TOOL_SCHEMAS[name], { target: 'openapi-3.0' })),
+    description: descriptions[name],
+    parameters: clean(z.toJSONSchema(schemas[name], { target: 'openapi-3.0' })),
   }));
 }
+
+export const functionDeclarations = (): FunctionDeclaration[] =>
+  declare(TOOL_SCHEMAS, TOOL_DESCRIPTIONS);
