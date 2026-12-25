@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@suru/ai": "workspace:*",
     "@suru/domain": "workspace:*",
     "firebase": "^11.1.0",
     "react": "^18.3.1",

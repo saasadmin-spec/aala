@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toActions, type VoiceAction } from './actions';
+import { assignAnimal, toActions, type VoiceAction } from './actions';
 
 const today = '2026-10-15';
 const herd = [
@@ -43,6 +43,18 @@ describe('toActions', () => {
     expect(near.unknown).toEqual([{ ref: 'Benekl', candidates: ['b'] }]);
     expect(near.draft.animalIds).toBeUndefined();
     expect(near.invalid).toEqual([]);
+  });
+  it('seçilen hayvan taslağa ve sağım ölçümüne eklenir', () => {
+    const item = record(
+      event('milk_session', [], { measurements: [{ animalRef: 'Sarı', liters: 9 }] }),
+    ).items[0]!;
+    const done = assignAnimal(item, 'c');
+    expect(done.unknown).toEqual([]);
+    expect(done.invalid).toEqual([]);
+    expect(done.draft).toMatchObject({
+      animalIds: ['c'],
+      payload: { measurements: [{ animalId: 'c', liters: 9 }] },
+    });
   });
   it('sağım ölçümü, doğum buzağısı ve tedavi varsayılanı', () => {
     const milk = record(

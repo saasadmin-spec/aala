@@ -132,7 +132,9 @@ async function ownerFlow(page, dir, shots) {
   await snap('8-summary');
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+});
 try {
   // ── 1. Ürün sahibi: tam akış + Firestore doğrulaması + süre ──
   {

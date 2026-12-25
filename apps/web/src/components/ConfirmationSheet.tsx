@@ -10,6 +10,8 @@ export interface ConfirmationRow {
   stage: Stage;
   sentence: string;
   dateLabel: string;
+  /** Yazılacak ayrıntılar (litre, sonuç, ilaç…). */
+  detail?: string;
   /** Düşük güvenli alan: kızıl değil, kesikli alt çizgi (dikkat, alarm değil). */
   lowConfidence?: boolean;
 }
@@ -19,6 +21,8 @@ interface Props {
   onConfirm?: () => void;
   onEdit?: () => void;
   onCancel?: () => void;
+  /** Sesli kayıtta duyulan cümle. */
+  heard?: string;
   /** Uyarı ve hata cümleleri. */
   notes?: string[];
   /** Verilirse "Onayla" yerine bu seçenekler gösterilir (seçim onaydır). */
@@ -34,6 +38,7 @@ export function ConfirmationSheet({
   onConfirm,
   onEdit,
   onCancel,
+  heard,
   notes = [],
   choices,
   disabled = false,
@@ -45,6 +50,7 @@ export function ConfirmationSheet({
       aria-label={t('sheet.title')}
       className="max-h-full w-full overflow-y-auto rounded-t-sheet bg-surface p-gutter shadow-sheet"
     >
+      {heard && <p className="t-meta mb-3 text-steel-text">{t('sheet.heard', { text: heard })}</p>}
       <ul className="flex flex-col gap-3">
         {rows.map((row) => (
           <li
@@ -58,6 +64,7 @@ export function ConfirmationSheet({
               >
                 {row.sentence}
               </p>
+              {row.detail && <p className="t-body">{row.detail}</p>}
               <p className="t-meta text-steel-text">{row.dateLabel}</p>
             </div>
           </li>

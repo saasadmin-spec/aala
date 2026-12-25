@@ -1,0 +1,55 @@
+import { getFunctions, httpsCallable } from 'firebase/functions';
+import {
+  AUDIO_TYPES,
+  toActions,
+  type InterpretRequest,
+  type InterpretResponse,
+  type ToolCall,
+  type VoiceAction,
+} from '@suru/ai';
+import type { ISODate } from '@suru/domain';
+import { app } from '../firebase/client';
+
+export interface HerdAnimal {
+  id: string;
+  tag?: string | undefined;
+  name?: string | undefined;
+  aliases?: readonly string[] | undefined;
+}
+
+async function toBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+/** Sesi sunucuda yorumlatır ve öneriye çevirir. Hiçbir şey yazmaz. */
+export async function interpretClip(
+  tenantId: string,
+  clip: Blob,
+  animals: readonly HerdAnimal[],
+  recordedOn: ISODate,
+  today: ISODate = recordedOn,
+): Promise<VoiceAction[]> {
+  const mimeType = clip.type.split(';')[0] as (typeof AUDIO_TYPES)[number];
+  if (!AUDIO_TYPES.includes(mimeType)) throw new Error(`Ses biçimi desteklenmiyor: ${clip.type}`);
+  // Emulator bağlantısı auth servisinde yapılır (aynı örnek).
+  const call = httpsCallable<InterpretRequest, InterpretResponse>(
+    getFunctions(app, 'europe-west1'),
+    'interpretVoice',
+    { timeout: 45_000 },
+  );
+  const { data } = await call({
+    tenantId,
+    recordedOn,
+    audio: { mimeType, dataBase64: await toBase64(clip) },
+    animals: animals.map((a) => ({
+      shortTag: a.tag ?? '',
+      ...(a.name && { name: a.name }),
+      aliases: [...(a.aliases ?? [])].slice(0, 10),
+    })),
+  });
+  return toActions(data.toolCalls as ToolCall[], animals, today);
+}

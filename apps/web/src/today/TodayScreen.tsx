@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { todayIstanbul, viewSummary, type DomainEvent, type TaskView } from '@suru/domain';
 import { BigButton } from '../components/BigButton';
-import { MicButton } from '../components/MicButton';
 import type { EventDraft } from '../data/records';
 import { reportFailure, useRecordError, useRecords } from '../data/useRecords';
 import { useSummaryState } from '../data/SummaryProvider';
@@ -13,6 +12,7 @@ import { SnoozeSheet } from './SnoozeSheet';
 import { taskTitle } from './taskText';
 import { TodayList } from './TodayList';
 import { UndoBar } from './UndoBar';
+import { VoiceControl } from '../voice/VoiceControl';
 
 export interface Done {
   message: string;
@@ -115,8 +115,15 @@ export function TodayScreen() {
       )}
 
       <div className="flex shrink-0 items-center justify-center gap-6 pt-2">
-        <span className="w-24" aria-hidden="true" />
-        <MicButton idleLabel={t('today.record')} onPress={() => navigate('/kayit')} />
+        <BigButton variant="secondary" className="w-24 px-2" onClick={() => navigate('/kayit')}>
+          <span className="t-meta">{t('today.manual')}</span>
+        </BigButton>
+        <VoiceControl
+          animals={animals}
+          today={today}
+          onConfirm={(drafts) => save(drafts, [])}
+          onOpenAnimal={(id) => navigate(`/hayvan/${id}`)}
+        />
         <BigButton
           variant="secondary"
           className="w-24 px-2"

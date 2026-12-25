@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import { assignAnimal, type VoiceAction, type VoiceItem } from '@suru/ai';
+import type { AnimalView, ISODate } from '@suru/domain';
+import { BigButton } from '../components/BigButton';
+import { SelectField } from '../components/SelectField';
+import { Sheet } from '../components/Sheet';
+import type { EventDraft } from '../data/records';
+import { t } from '../i18n/t';
+import type { TrKey } from '../i18n/tr';
+import { ConfirmRecord } from '../record/ConfirmRecord';
+import { animalLabel } from '../today/taskText';
+
+type RecordAction = Extract<VoiceAction, { kind: 'record' }>;
+
+interface Props {
+  action: RecordAction;
+  animals: ReadonlyMap<string, AnimalView>;
+  today: ISODate;
+  onConfirm: (drafts: EventDraft[]) => void;
+  onClose: () => void;
+}
+
+const typeLabel = (type: string) => t(`event.${type}` as TrKey);
+
+/** Önce belirsiz hayvanlar sorulur, sonra her şey onay kartında gösterilir. */
+export function VoiceReview({ action, animals, today, onConfirm, onClose }: Props) {
+  const [items, setItems] = useState<VoiceItem[]>(action.items);
+  const open = items.findIndex((i) => i.unknown.length > 0);
+
+  if (open >= 0) {
+    const item = items[open]!;
+    const { ref, candidates } = item.unknown[0]!;
+    const ids = candidates.length > 0 ? candidates : [...animals.keys()];
+    return (
+      <Sheet
+        title={t(candidates.length > 0 ? 'voice.which' : 'voice.noMatch', { ref })}
+        onClose={onClose}
+      >
+        <p className="t-meta text-steel-text">{t('sheet.heard', { text: action.transcript })}</p>
+        <SelectField
+          id="voice-animal"
+          label={typeLabel(item.draft.type)}
+          value=""
+          onChange={(id) =>
+            id && setItems(items.map((i, n) => (n === open ? assignAnimal(i, id) : i)))
+          }
+          options={[
+            { value: '', label: t('form.choose') },
+            ...ids.flatMap((id) => {
+              const a = animals.get(id);
+              return a ? [{ value: id, label: animalLabel(a) }] : [];
+            }),
+          ]}
+        />
+        <BigButton variant="text" onClick={() => setItems(items.filter((_, n) => n !== open))}>
+          {t('sheet.remove')}
+        </BigButton>
+      </Sheet>
+    );
+  }
+
+  const usable = items.filter((i) => i.invalid.length === 0);
+  const notes = [
+    ...items
+      .filter((i) => i.invalid.length > 0)
+      .map((i) => t('voice.invalid', { type: typeLabel(i.draft.type) })),
+    ...action.unsupported.map((type) => t('voice.unsupported', { type: typeLabel(type) })),
+  ];
+  return (
+    <ConfirmRecord
+      drafts={usable.map((i) => i.draft as EventDraft)}
+      animals={animals}
+      today={today}
+      heard={action.transcript}
+      extraNotes={notes}
+      onConfirm={onConfirm}
+      onCancel={onClose}
+    />
+  );
+}

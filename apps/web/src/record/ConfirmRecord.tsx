@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { validateDraft, type AnimalView, type ISODate, type Summary } from '@suru/domain';
 import { ConfirmationSheet } from '../components/ConfirmationSheet';
 import { BigButton } from '../components/BigButton';
+import { SelectField } from '../components/SelectField';
 import { TextField } from '../components/TextField';
 import type { EventDraft } from '../data/records';
 import { t } from '../i18n/t';
 import type { TrKey } from '../i18n/tr';
 import { dateLabel } from '../today/dates';
+import { animalLabel } from '../today/taskText';
+import { draftDetail } from './draftDetail';
 
 export interface ConfirmChoice {
   label: string;
@@ -19,6 +22,9 @@ interface Props {
   animals: ReadonlyMap<string, AnimalView | Summary['animals'][string]>;
   today: ISODate;
   choices?: ConfirmChoice[];
+  /** Sesli kayıtta duyulan cümle ve ek uyarılar. */
+  heard?: string;
+  extraNotes?: string[];
   /** Kayıt yazmadan ikinci seçenek (ör. "Yalnızca kapat"). */
   secondary?: { label: string; onPick: () => void };
   onConfirm: (drafts: EventDraft[]) => void;
@@ -41,8 +47,9 @@ export function ConfirmRecord(props: Props) {
     setBusy(true);
     onConfirm(next);
   };
-  const setDate = (i: number, date: string) =>
-    setDrafts(drafts.map((d, j) => (j === i ? { ...d, date } : d)));
+  const update = (i: number, patch: Partial<EventDraft>) =>
+    setDrafts(drafts.map((d, j) => (j === i ? ({ ...d, ...patch } as EventDraft) : d)));
+  const herd = [...animals].map(([value, a]) => ({ value, label: animalLabel(a) }));
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center">
@@ -51,15 +58,22 @@ export function ConfirmRecord(props: Props) {
         <ConfirmationSheet
           rows={drafts.map((d, i) => {
             const animal = animals.get(d.animalIds?.[0] ?? '');
+            const names = (d.animalIds ?? []).flatMap((id) => {
+              const a = animals.get(id);
+              return a ? [a.name ?? a.tag ?? t('animal.untagged')] : [];
+            });
+            const detail = draftDetail(d, animals, today);
             return {
               id: String(i),
+              ...(detail && { detail }),
               shortTag: animal?.tag ?? '—',
               stage: animal?.stage ?? 'suckling_calf',
-              sentence: animal?.name ? `${animal.name}: ${sentence(d)}` : sentence(d),
+              sentence: names.length > 0 ? `${names.join(', ')}: ${sentence(d)}` : sentence(d),
               dateLabel: dateLabel(d.date, today),
             };
           })}
-          notes={issues.map((i) => t(`issue.${i}`))}
+          notes={[...issues.map((i) => t(`issue.${i}`)), ...(props.extraNotes ?? [])]}
+          {...(props.heard && { heard: props.heard })}
           disabled={busy || blocked}
           {...(choices && {
             choices: choices.map((c) => ({
@@ -73,14 +87,23 @@ export function ConfirmRecord(props: Props) {
         >
           {editing &&
             drafts.map((d, i) => (
-              <div key={i} className="mt-3 flex items-end gap-3">
+              <div key={i} className="mt-3 flex flex-wrap items-end gap-3">
+                {d.animalIds?.length === 1 && d.type !== 'milk_session' && (
+                  <SelectField
+                    id={`animal-${i}`}
+                    label={t('form.animal')}
+                    value={d.animalIds[0]!}
+                    onChange={(id) => update(i, { animalIds: [id] })}
+                    options={herd}
+                  />
+                )}
                 <TextField
                   type="date"
                   id={`date-${i}`}
                   label={`${sentence(d)}: ${t('record.date')}`}
                   value={d.date}
                   max={today}
-                  onChange={(v) => v && setDate(i, v)}
+                  onChange={(v) => v && update(i, { date: v })}
                   className="flex-1"
                 />
                 {drafts.length > 1 && (

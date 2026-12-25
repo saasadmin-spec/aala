@@ -28,6 +28,8 @@ export interface KnownAnimal {
 export interface UnknownRef {
   ref: string;
   candidates: string[];
+  /** Sağım ölçümünde bu hayvan için söylenen litre. */
+  liters?: number | undefined;
 }
 
 export interface VoiceItem {
@@ -80,20 +82,20 @@ function toItem(
   const type = event.type as EventType;
   const unknown: UnknownRef[] = [];
   const ids: string[] = [];
-  const add = (ref: string) => {
+  const add = (ref: string, liters?: number) => {
     const r = resolve(ref, idx);
     if ('id' in r) {
       ids.push(r.id);
       return r.id;
     }
-    unknown.push(r);
+    unknown.push(liters === undefined ? r : { ...r, liters });
     return undefined;
   };
   const payload = payloadFor(type, event.payload);
 
   if (type === 'milk_session') {
     payload.measurements = (event.payload.measurements ?? []).flatMap((m) => {
-      const animalId = add(m.animalRef);
+      const animalId = add(m.animalRef, m.liters);
       return animalId ? [{ animalId, liters: m.liters }] : [];
     });
   } else {
@@ -120,20 +122,40 @@ function toItem(
     source: 'voice' as const,
     payload,
   } as VoiceDraft;
+  return { draft, unknown, invalid: invalidFields(draft, unknown) };
+}
+
+function invalidFields(draft: VoiceDraft, unknown: readonly UnknownRef[]): string[] {
   const check = DomainEventSchema.safeParse({
     ...draft,
     // Eşlenmemiş hayvan ayrıca bildirilir; burada yalnızca diğer alanlar sınanır.
     ...(unknown.length > 0 && !draft.animalIds && { animalIds: ['?'] }),
     id: 'x',
     createdBy: 'x',
-    createdAt: `${event.date}T00:00:00+03:00`,
+    createdAt: `${draft.date}T00:00:00+03:00`,
   });
-  const invalid = check.success
+  return check.success
     ? []
     : [...new Set(check.error.issues.map((i) => i.path.join('.')))].filter(
         (path) => !(unknown.length > 0 && path.startsWith('payload.measurements')),
       );
-  return { draft, unknown, invalid };
+}
+
+/** Kullanıcının seçtiği hayvanı ilk eşlenmemiş söze bağlar (saf). */
+export function assignAnimal(item: VoiceItem, animalId: string): VoiceItem {
+  const [first, ...unknown] = item.unknown;
+  if (!first) return item;
+  const animalIds = [...new Set([...(item.draft.animalIds ?? []), animalId])];
+  let payload = item.draft.payload as Record<string, unknown>;
+  if (first.liters !== undefined) {
+    const measurements = (payload.measurements ?? []) as { animalId: string; liters: number }[];
+    payload = {
+      ...payload,
+      measurements: [...measurements, { animalId, liters: first.liters }],
+    };
+  }
+  const draft = { ...item.draft, animalIds, payload } as VoiceDraft;
+  return { draft, unknown, invalid: invalidFields(draft, unknown) };
 }
 
 function toAction(call: ToolCall, idx: AliasIndex, today: ISODate): VoiceAction {
