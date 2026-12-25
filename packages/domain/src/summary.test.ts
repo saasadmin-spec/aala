@@ -6,7 +6,7 @@ import {
   SUMMARY_300_ANIMALS_LIMIT_BYTES,
   SUMMARY_BYTES_PER_ANIMAL_TARGET,
 } from './size';
-import { buildSummary, isDueWithin, isInWithdrawal, isOverdue } from './summary';
+import { buildSummary, isDueWithin, isInWithdrawal, isOverdue, viewSummary } from './summary';
 import { SummarySchema, SUMMARY_OPEN_TASK_LIMIT } from './schemas/summary';
 import type { Animal } from './schemas/animal';
 import type { Task } from './schemas/task';
@@ -46,8 +46,9 @@ function task(n: number, over: Partial<Task> = {}): Task {
     ...over,
   };
 }
-const build = (animals: Animal[], tasks: Task[] = []) =>
-  buildSummary({ animals, tasks, today: TODAY, version: 3, updatedAt: NOW });
+const stored = (animals: Animal[], tasks: Task[] = []) =>
+  buildSummary({ animals, tasks, version: 3, updatedAt: NOW });
+const build = (animals: Animal[], tasks: Task[] = []) => viewSummary(stored(animals, tasks), TODAY);
 
 describe('buildSummary', () => {
   it('şemadan geçer, sayaçlar aşamalara göre', () => {
@@ -56,7 +57,10 @@ describe('buildSummary', () => {
       animal(2, { stage: 'dry_cow', closeUp: true, repro: 'pregnant' }),
       animal(3, { sex: 'male', stage: 'young_bull', repro: 'not_applicable' }),
     ]);
-    expect(SummarySchema.safeParse(s).success).toBe(true);
+    const doc = stored([animal(1)], [task(1)]);
+    expect(SummarySchema.safeParse(doc).success).toBe(true);
+    expect(Object.keys(doc.animals)).toEqual(['a1']);
+    expect(Object.keys(doc.tasks)).toEqual(['t1']);
     expect(s.counts.lactating_cow).toBe(1);
     expect(s.counts.dry_cow).toBe(1);
     expect(s.counts.young_bull).toBe(1);
@@ -77,7 +81,7 @@ describe('buildSummary', () => {
     ]);
     expect(s.animals[0]?.flags).toEqual(['closeUp']);
     expect(s.animals[1]?.flags).toEqual(['withdrawal']);
-    expect(s.animals[2]?.flags).toBeUndefined();
+    expect(s.animals[2]?.flags).toEqual([]);
   });
   it('isInWithdrawal sınır günü', () => {
     expect(isInWithdrawal({ milkWithdrawalUntil: TODAY }, TODAY)).toBe(true);
@@ -134,7 +138,7 @@ describe('buildSummary', () => {
     const s = build([animal(1, { aliases: ['Sarı'] }), animal(2, { aliases: ['Sarı'] })]);
     expect(s.aliasIndex['sari']).toBeUndefined();
   });
-  it('boş sürü geçerli özet', () => expect(SummarySchema.safeParse(build([])).success).toBe(true));
+  it('boş sürü geçerli özet', () => expect(SummarySchema.safeParse(stored([])).success).toBe(true));
 });
 
 describe('görev pencereleri', () => {
@@ -183,25 +187,21 @@ describe('boyut bütçesi', () => {
   });
 
   it('300 hayvanlık özet < 150 KB ve hayvan başına ≤ 400 bayt', () => {
-    const animals = herd(300);
-    const tasks = Array.from({ length: 80 }, (_, i) =>
+    const tasks = Array.from({ length: 200 }, (_, i) =>
       task(i + 1, { dueDate: `2026-11-${String(1 + (i % 28)).padStart(2, '0')}` }),
     );
-    const s = build(animals, tasks);
+    const s = stored(herd(300), tasks);
     const total = estimateDocSize(s as unknown as Record<string, unknown>);
-    const perAnimal = estimateValueSize(s.animals) / s.animals.length;
-    const aliasPerAnimal = estimateValueSize(s.aliasIndex) / s.animals.length;
-    console.log(
-      `özet: toplam ${total} bayt, hayvan başına ${perAnimal.toFixed(0)} + takma ad dizini ${aliasPerAnimal.toFixed(0)}`,
-    );
+    const perAnimal = estimateValueSize(s.animals) / 300;
+    console.log(`özet: toplam ${total} bayt, hayvan başına ${perAnimal.toFixed(0)}`);
     expect(total).toBeLessThan(SUMMARY_300_ANIMALS_LIMIT_BYTES);
-    expect(perAnimal + aliasPerAnimal).toBeLessThanOrEqual(SUMMARY_BYTES_PER_ANIMAL_TARGET);
+    expect(perAnimal).toBeLessThanOrEqual(SUMMARY_BYTES_PER_ANIMAL_TARGET);
     expect(total).toBeLessThan(FIRESTORE_DOC_LIMIT_BYTES);
   });
 
   it('boyut hayvan sayısıyla doğrusal artar (600 hayvan hâlâ 1 MiB altında)', () => {
-    const a = estimateDocSize(build(herd(300)) as unknown as Record<string, unknown>);
-    const b = estimateDocSize(build(herd(600)) as unknown as Record<string, unknown>);
+    const a = estimateDocSize(stored(herd(300)) as unknown as Record<string, unknown>);
+    const b = estimateDocSize(stored(herd(600)) as unknown as Record<string, unknown>);
     expect(b).toBeLessThan(a * 2.1);
     expect(b).toBeLessThan(FIRESTORE_DOC_LIMIT_BYTES);
   });

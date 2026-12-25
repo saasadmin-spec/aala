@@ -11,6 +11,7 @@ import {
   addDays,
   buildAliasIndex,
   buildSummary,
+  viewSummary,
   defaultSettings,
   deriveShortTag,
   diffDays,
@@ -135,11 +136,12 @@ describe('herd-pilot', () => {
 
   it('özet dokümanı kurulur, şemadan geçer ve çok küçüktür', () => {
     const animals = herdPilot.animals.map((a) => toAnimal(a, herdPilot.expected[a.id]!, herdPilot.events));
-    const s = buildSummary({ animals, tasks: [], today: herdPilot.today, version: 1, updatedAt: '2026-10-15T08:00:00+03:00' });
+    const s = buildSummary({ animals, tasks: [], version: 1, updatedAt: '2026-10-15T08:00:00+03:00' });
     expect(SummarySchema.safeParse(s).success).toBe(true);
-    expect(s.counts).toMatchObject({ lactating_cow: 8, dry_cow: 3, pregnant_heifer: 2, heifer: 3, weaned_calf: 4, suckling_calf: 0 });
-    expect(s.animals.filter((a) => a.flags?.includes('closeUp'))).toHaveLength(3);
-    expect(s.animals.find((a) => a.id === 'karagoz')?.flags).toEqual(['withdrawal']);
+    const view = viewSummary(s, herdPilot.today);
+    expect(view.counts).toMatchObject({ lactating_cow: 8, dry_cow: 3, pregnant_heifer: 2, heifer: 3, weaned_calf: 4, suckling_calf: 0 });
+    expect(view.animals.filter((a) => a.flags.includes('closeUp'))).toHaveLength(3);
+    expect(view.animals.find((a) => a.id === 'karagoz')?.flags).toEqual(['withdrawal']);
   });
 });
 

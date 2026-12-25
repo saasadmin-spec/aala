@@ -25,3 +25,5 @@ export * from './rules/deriveAnimal';
 export * from './rules/equipment';
 export * from './rules/diffTasks';
 export * from './rules/titleKeys';
+export * from './schemas/animalDoc';
+export * from './record/taskId';

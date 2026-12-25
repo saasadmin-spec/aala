@@ -3,29 +3,17 @@ import { addDays, type ISODate } from './date';
 import type { Animal } from './schemas/animal';
 import {
   SUMMARY_OPEN_TASK_LIMIT,
+  SUMMARY_SCHEMA_VERSION,
   type CompactAnimal,
   type CompactTask,
   type Summary,
 } from './schemas/summary';
-import { LIFECYCLE_STAGES } from './schemas/primitives';
+import { LIFECYCLE_STAGES, type LifecycleStage } from './schemas/primitives';
 import type { Task } from './schemas/task';
 
 export function toCompactTask(task: Task): CompactTask {
-  const {
-    id,
-    ruleId,
-    kind,
-    dueDate,
-    windowEnd,
-    animalId,
-    equipmentId,
-    parcelId,
-    leaseId,
-    titleKey,
-    params,
-  } = task;
+  const { ruleId, kind, dueDate, windowEnd, animalId, equipmentId, parcelId, leaseId } = task;
   return {
-    id,
     ruleId,
     kind,
     dueDate,
@@ -34,8 +22,26 @@ export function toCompactTask(task: Task): CompactTask {
     ...(equipmentId !== undefined && { equipmentId }),
     ...(parcelId !== undefined && { parcelId }),
     ...(leaseId !== undefined && { leaseId }),
-    titleKey,
-    params,
+    titleKey: task.titleKey,
+    params: task.params,
+    ...(task.status === 'snoozed' &&
+      task.snoozedUntil !== undefined && { snoozedUntil: task.snoozedUntil }),
+  };
+}
+
+export function toCompactAnimal(a: Animal): CompactAnimal {
+  const until = [a.milkWithdrawalUntil, a.meatWithdrawalUntil]
+    .filter((d): d is ISODate => d !== undefined)
+    .sort()
+    .at(-1);
+  return {
+    tag: a.shortTag,
+    ...(a.name !== undefined && { name: a.name }),
+    ...(a.aliases.length > 0 && { aliases: a.aliases }),
+    stage: a.stage,
+    repro: a.repro,
+    ...(a.closeUp && { closeUp: true as const }),
+    ...(until !== undefined && { withdrawalUntil: until }),
   };
 }
 
@@ -53,70 +59,84 @@ export interface BuildSummaryInput {
   animals: readonly Animal[];
   /** Açık ve ertelenmiş görevler; kapalı olanlar yok sayılır. */
   tasks: readonly Task[];
-  today: ISODate;
   version: number;
   updatedAt: string;
 }
 
-/**
- * Hayvan ve görevlerden özet dokümanı kurar (saf). Pasif hayvanlar listede yer almaz.
- * Ertelenmiş görev `snoozedUntil` geçene kadar özette görünmez. En yakın 50 açık görev vade sırasıyla tutulur.
- */
-export function buildSummary({
-  animals,
-  tasks,
-  today,
-  version,
-  updatedAt,
-}: BuildSummaryInput): Summary {
-  const active = animals.filter((a) => a.active);
-  const visible = tasks
-    .filter(
-      (t) =>
-        t.status === 'open' ||
-        (t.status === 'snoozed' && t.snoozedUntil !== undefined && t.snoozedUntil <= today),
-    )
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
-
-  const nextByAnimal = new Map<string, ISODate>();
-  for (const t of visible) {
-    if (t.animalId !== undefined && !nextByAnimal.has(t.animalId))
-      nextByAnimal.set(t.animalId, t.dueDate);
-  }
-
-  const counts = Object.fromEntries(LIFECYCLE_STAGES.map((s) => [s, 0])) as Summary['counts'];
-  const compact: CompactAnimal[] = active.map((a) => {
-    counts[a.stage] += 1;
-    const flags: CompactAnimal['flags'] = [];
-    if (a.closeUp) flags.push('closeUp');
-    if (isInWithdrawal(a, today)) flags.push('withdrawal');
-    const next = nextByAnimal.get(a.id);
-    return {
-      id: a.id,
-      tag: a.shortTag,
-      ...(a.name !== undefined && { name: a.name }),
-      stage: a.stage,
-      repro: a.repro,
-      ...(flags.length > 0 && { flags }),
-      ...(next !== undefined && { next }),
-    };
-  });
-
-  const equipmentDue = visible
-    .filter((t) => t.equipmentId !== undefined)
-    .slice(0, SUMMARY_OPEN_TASK_LIMIT);
-  const openTasks = visible
-    .filter((t) => t.equipmentId === undefined)
-    .slice(0, SUMMARY_OPEN_TASK_LIMIT);
-
+/** Hayvan ve görevlerden özet dokümanı kurar (saf). Pasif hayvanlar yer almaz. */
+export function buildSummary({ animals, tasks, version, updatedAt }: BuildSummaryInput): Summary {
   return {
+    schema: SUMMARY_SCHEMA_VERSION,
     version,
     updatedAt,
+    animals: Object.fromEntries(
+      animals.filter((a) => a.active).map((a) => [a.id, toCompactAnimal(a)]),
+    ),
+    tasks: Object.fromEntries(
+      tasks
+        .filter((t) => t.status === 'open' || t.status === 'snoozed')
+        .map((t) => [t.id, toCompactTask(t)]),
+    ),
+  };
+}
+
+export type AnimalFlag = 'closeUp' | 'withdrawal';
+export type TaskView = CompactTask & { id: string };
+export type AnimalView = CompactAnimal & {
+  id: string;
+  flags: AnimalFlag[];
+  /** Hayvanın en yakın görünür görev tarihi. */
+  next?: ISODate;
+};
+
+export interface SummaryView {
+  counts: Record<LifecycleStage, number>;
+  animals: AnimalView[];
+  /** Normalize edilmiş takma ad → hayvan kimliği (yalnızca çakışmasız anahtarlar). */
+  aliasIndex: Record<string, string>;
+  openTasks: TaskView[];
+  equipmentDue: TaskView[];
+}
+
+/** Saklanan özetten ekranın okuduğu görünüm (saf): sayaçlar, işaretler, sıralı görevler. */
+export function viewSummary(summary: Summary, today: ISODate): SummaryView {
+  const visible: TaskView[] = Object.entries(summary.tasks)
+    .filter(([, t]) => t.snoozedUntil === undefined || t.snoozedUntil <= today)
+    .map(([id, t]) => ({ id, ...t }))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
+  const next = new Map<string, ISODate>();
+  for (const t of visible)
+    if (t.animalId !== undefined && !next.has(t.animalId)) next.set(t.animalId, t.dueDate);
+
+  const counts = Object.fromEntries(LIFECYCLE_STAGES.map((s) => [s, 0])) as SummaryView['counts'];
+  const entries = Object.entries(summary.animals).sort(([a], [b]) => a.localeCompare(b));
+  const animals: AnimalView[] = entries.map(([id, a]) => {
+    counts[a.stage] += 1;
+    const flags: AnimalFlag[] = [];
+    if (a.closeUp) flags.push('closeUp');
+    if (a.withdrawalUntil !== undefined && a.withdrawalUntil >= today) flags.push('withdrawal');
+    const n = next.get(id);
+    return { id, ...a, flags, ...(n !== undefined && { next: n }) };
+  });
+
+  const aliasIndex = buildAliasIndex(
+    entries.map(([id, a]) => ({
+      id,
+      name: a.name,
+      aliases: a.aliases ?? [],
+      earTag: a.tag,
+      active: true,
+    })),
+  ).index;
+
+  return {
     counts,
-    animals: compact,
-    aliasIndex: buildAliasIndex(active).index,
-    openTasks: openTasks.map(toCompactTask),
-    equipmentDue: equipmentDue.map(toCompactTask),
+    animals,
+    aliasIndex,
+    openTasks: visible.filter((t) => t.equipmentId === undefined).slice(0, SUMMARY_OPEN_TASK_LIMIT),
+    equipmentDue: visible
+      .filter((t) => t.equipmentId !== undefined)
+      .slice(0, SUMMARY_OPEN_TASK_LIMIT),
   };
 }
 
