@@ -131,17 +131,20 @@ interface Task {
 
 ```ts
 interface Summary {
-  version: number;
+  schema: 2;
+  version: number;                 // increment(1); kural tam +1 ister (K025)
   updatedAt: string;
-  counts: Record<LifecycleStage, number>;
-  animals: CompactAnimal[];   // [id, shortTag, name, stage, repro, flags, nextDate]
-  aliasIndex: Record<string, string>; // normalize edilmiş takma ad → animalId (ses bağlamı)
-  openTasks: CompactTask[];   // en yakın 50 görev
+  maintainedOn?: ISODate;          // günlük bakımın son günü
+  animals: Record<string, CompactAnimal>; // id → {tag?, name?, aliases?, stage, repro, closeUp?, withdrawalUntil?}
+  tasks: Record<string, CompactTask>;     // görev kimliği → açık/ertelenmiş görev
   kpi?: { asOf: ISODate; values: Record<string, number | null>; n: Record<string, number> };
-  equipmentDue: CompactTask[];
   parcels?: { id: string; name: string; aliases: string[] }[];
 }
+// Sayaçlar, takma ad dizini, işaretler ve "en yakın 50 görev" okuma anında: viewSummary(summary, today)
 ```
+
+Hayvan dokümanı ayrıca `recent` (olay kimliği → kompakt olay) ve `tasks` (görev kimliği → kopya) haritalarını,
+buzağıda `createdByEventId` alanını taşır (K025).
 
 Boyut bütçesi: 300 hayvanlık sürüde < 150 KB. 600 hayvan üstü için `summary/animals-2` gibi
 parçalama planı `KARARLAR.md`'ye yazılacak (MVP'de gerekmez).
@@ -161,5 +164,5 @@ Tek kayıt onayı → tek `writeBatch`:
 4. `summary/current` güncelle (version + 1)
 5. Gerekirse `stats/{YYYY-MM}` artımlı güncelle
 
-Güvenlik kuralları: `summary` yazılırken `version` tam olarak bir artmalı (eşzamanlı yazma
-çakışmasını yakalamak için); çakışmada istemci özeti yeniden okuyup tekrar dener.
+Güvenlik kuralları: `summary` yazılırken `version` tam olarak bir artmalı; istemci `increment(1)` yazar,
+böylece çevrimdışı bekleyen yazma reddedilmez ve yeniden deneme gerekmez (K025).

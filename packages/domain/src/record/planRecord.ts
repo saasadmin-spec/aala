@@ -107,7 +107,10 @@ export function planRecord(
   input: readonly DomainEvent[],
   voided: readonly DomainEvent[] = [],
 ): RecordPlan {
-  const events = input.map((e) => DomainEventSchema.parse(e) as DomainEvent);
+  // Boş bırakılan alan (`undefined`) Firestore'da tüm batch'i düşürür; olay JSON'dur.
+  const events = input.map(
+    (e) => DomainEventSchema.parse(JSON.parse(JSON.stringify(e))) as DomainEvent,
+  );
   const ops: WriteOp[] = events.map((e) => ({
     op: 'set',
     path: `events/${e.id}`,

@@ -20,7 +20,7 @@
 
 [Cloud Functions]
   - Her sabah 06:00 (Europe/Istanbul): görev taraması + FCM bildirimleri
-  - Gece: özet mutabakatı (istemcinin yazdığı özeti olaylardan yeniden hesaplayıp karşılaştırır)
+  - (Özet mutabakatı artık sunucuda değil: günün ilk açılışında istemcide, K025)
   - Üyelik değişince custom claims güncelleme
   - Hava durumu: bölge ızgarası başına günlük çekim (crop modülü ve ısı stresi)
 ```
@@ -30,7 +30,7 @@
 Kayıt onayı kullanıcının cihazında yapılır ve çevrimdışı çalışmalıdır. Cloud Function tetikleyicisi
 ile her olayda sunucu hesaplaması yapmak hem çevrimdışını bozar hem maliyeti artırır. Bunun yerine:
 kural motoru istemcide çalışır, sonuçlar tek batch'te yazılır, güvenlik kuralları şekli ve kiracıyı
-doğrular, gece mutabakatı tutarsızlıkları düzeltir ve loglar.
+doğrular, günün ilk açılışındaki bakım tutarsızlıkları düzeltir (K025).
 
 ## Çok kiracılık
 

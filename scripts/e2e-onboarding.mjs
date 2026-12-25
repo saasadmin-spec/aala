@@ -204,8 +204,8 @@ try {
     check('owner üyelik', members.length === 1 && doc(members[0])?.role === 'owner');
     const summary = doc(await fsGet(`tenants/${id}/summary/current`));
     check(
-      'özet dokümanı sürüm 1, hayvan yok',
-      summary?.version === 1 && (summary?.animals ?? []).length === 0,
+      'özet dokümanı biçim 2, hayvan yok',
+      summary?.schema === 2 && Object.keys(summary?.animals ?? {}).length === 0,
     );
     const tasks = ((await fsGet(`tenants/${id}/tasks`))?.documents ?? []).map(doc);
     check(
@@ -224,6 +224,13 @@ try {
     await page.getByRole('button', { name: 'Ana ekrana geç' }).click();
     await settingsLink.waitFor({ timeout: 10000 });
     check('ana ekrana geçildi (claim ile yetkilendi)', page.url() === ORIGIN + '/');
+    // Uygulama açılınca günlük bakım özete tarihini yazar (kurallar gerçek istemciyle sınanır).
+    let maintained;
+    for (let i = 0; i < 20 && !maintained; i++) {
+      maintained = doc(await fsGet(`tenants/${id}/summary/current`))?.maintainedOn;
+      if (!maintained) await new Promise((r) => setTimeout(r, 500));
+    }
+    check('günlük bakım çalıştı', !!maintained);
     await shot(page, 'mobil-light', '9-home');
     // Yenileyince oturum ve işletme korunur, onboarding'e geri düşmez
     await page.reload();

@@ -155,7 +155,8 @@ export function replanAnimal(
   else if (!before.active || !same(toCompactAnimal(before), toCompactAnimal(after)))
     summary.push({ field: ['animals', before.id], value: toCompactAnimal(after) });
 
-  if (animalFields.length > 0)
+  // Yalnızca hesaplama tarihi değiştiyse yazma (yoksa günlük bakım her hayvanı yeniden yazar).
+  if (animalFields.some((f) => f.field[0] !== 'derivedAt'))
     ops.unshift({ op: 'update', path: `animals/${before.id}`, fields: animalFields });
 
   return {

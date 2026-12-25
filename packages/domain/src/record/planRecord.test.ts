@@ -89,6 +89,17 @@ describe('planRecord', () => {
     expect(fields.priorLactations).toMatchObject({ value: 1 });
   });
 
+  it('boş (undefined) alanlar yazılmaz', () => {
+    const note = {
+      ...event('n1', 'note', T0, { text: 'x' }),
+      time: undefined,
+      animalIds: undefined,
+    };
+    const op = planRecord(context([]), [note]).ops[0] as { data: object };
+    expect(Object.keys(op.data)).not.toContain('time');
+    expect(Object.keys(op.data)).not.toContain('animalIds');
+  });
+
   it('geçersiz olay plan üretmez', () => {
     expect(() => planRecord(context([]), [event('e1', 'pregnancy_check', T0)])).toThrow();
   });

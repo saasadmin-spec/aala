@@ -39,6 +39,8 @@ describe('planMaintenance', () => {
       ),
     ) as Summary['tasks'];
     const ops = run(summaryOf({ tasks }), 0, [animal]);
+    // Ertesi gün de değişen bir şey yoksa hayvan yazılmaz (derivedAt tek başına yazma sebebi değil).
+    expect(run(summaryOf({ tasks }), 1, [animal]).map((o) => o.path)).toEqual(['summary/current']);
     expect(ops.map((o) => o.path)).toEqual(['summary/current']);
     expect(Object.keys(fieldsOf(ops[0]))).toEqual(['version', 'updatedAt', 'maintainedOn']);
   });
