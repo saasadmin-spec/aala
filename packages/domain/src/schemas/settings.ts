@@ -70,6 +70,8 @@ export const SettingsSchema = z
     newbornCareDays: z.number().int().nonnegative().default(1),
     /** Buzağı yasal bildirim süresi. Varsayılan yok (TODO(uzman): mevzuat); boşsa görev üretilmez. */
     calfRegistrationDays: z.number().int().positive().optional(),
+    /** Bu gruptaki hayvan zaten ayrılmıştır: "yakın kuru gruba al" görevi üretilmez. */
+    closeUpGroups: z.array(z.string().min(1)).default(['Yakın kuru']),
   })
   .strict()
   .refine((s) => s.returnHeatWindow[0] < s.returnHeatWindow[1], {
@@ -114,6 +116,7 @@ export const defaultSettings: Settings = {
   repeatBreedingCount: 3,
   pregnancyRecheckDays: 7,
   newbornCareDays: 1,
+  closeUpGroups: ['Yakın kuru'],
 };
 
 /** Tenant ayarlarını varsayılanlarla birleştirir ve doğrular (saf). Geçersizse hata fırlatır. */

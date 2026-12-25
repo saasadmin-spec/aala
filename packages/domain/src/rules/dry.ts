@@ -1,10 +1,13 @@
 import { addDays } from '../date';
+import { normalizeAlias } from '../identity';
 import { draft } from './draft';
 import type { TaskRule } from './types';
 
 /** R-DRY-01..04: beklenen doğuma göre kuru dönem ve doğum hazırlığı. Gebelik yoksa görev yok. */
 const dryPeriod: TaskRule = (ctx) => {
-  const { cycle: c, settings: s, state, today } = ctx;
+  const { animal, cycle: c, settings: s, state, today } = ctx;
+  const group = animal.group && normalizeAlias(animal.group);
+  const alreadyMoved = !!group && s.closeUpGroups.some((g) => normalizeAlias(g) === group);
   const expected = state.expectedCalvingDate;
   const service = c.lastService;
   if (!expected || !service) return [];
@@ -24,7 +27,7 @@ const dryPeriod: TaskRule = (ctx) => {
       }),
     );
   }
-  if (today < expected)
+  if (today < expected && !alreadyMoved)
     out.push(
       draft(ctx, 'R-DRY-02', service, {
         kind: 'action',

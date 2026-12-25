@@ -48,6 +48,7 @@ deriveLeases(leases, settings, today) : { tasks: TaskDraft[] }  // crop
 | `repeatBreedingCount` | 3 | — | Tekrarlayan tohumlama eşiği |
 | `pregnancyRecheckDays` | 7 | — | Belirsiz muayene sonrası (TODO(uzman)) |
 | `newbornCareDays` | 1 | — | Yenidoğan görevlerinin açık kaldığı gün (TODO(uzman)) |
+| `closeUpGroups` | "Yakın kuru" | — | Bu gruptaki hayvana "yakın kuru gruba al" görevi üretilmez |
 | `calfRegistrationDays` | — | — | Yasal bildirim süresi; boşsa görev üretilmez (TODO(uzman)) |
 
 ## Kurallar — Üreme (R-REPRO)

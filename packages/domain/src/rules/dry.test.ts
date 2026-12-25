@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSettings } from '../schemas/settings';
-import { day, ev, run } from './testkit';
+import { cow, day, ev, run } from './testkit';
 
 // Tohumlama günü 60 → beklenen doğum 340.
 const pregnant = [
@@ -37,6 +37,14 @@ describe('R-DRY-02..04', () => {
     });
     expect(run(dried, 318).state.closeUp).toBeUndefined();
     expect(run(dried, 319).state.closeUp).toBe(true);
+  });
+  it('zaten yakın kuru grubundaysa gruba alma görevi yok; diğer görevler kalır', () => {
+    const r = run(dried, 300, cow({ group: 'YAKIN KURU' }));
+    expect(r.rules).not.toContain('R-DRY-02');
+    expect(r.rules).toContain('R-DRY-03');
+    expect(run(dried, 300, cow({ group: 'Sağmal' })).rules).toContain('R-DRY-02');
+    const s = { ...defaultSettings, closeUpGroups: ['Doğumhane'] };
+    expect(run(dried, 300, cow({ group: 'Doğumhane' }), s).rules).not.toContain('R-DRY-02');
   });
   it('doğum hazırlığı 7 ve 1 gün kala; doğum gününde hâlâ, ertesi gün yok', () => {
     const tasks = run(dried, 300).tasks.filter((t) => t.ruleId === 'R-DRY-03');
