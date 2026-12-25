@@ -36,7 +36,9 @@ describe('animalDoc', () => {
     expect(back.createdByEventId).toBe('e0');
   });
   it('recent ve tasks alanı olmayan doküman boş kabul edilir', () => {
-    const { recent: _r, tasks: _t, ...bare } = animalToDoc({ animal, tasks: [] });
+    const bare: Record<string, unknown> = animalToDoc({ animal, tasks: [] });
+    delete bare.recent;
+    delete bare.tasks;
     const back = animalFromDoc(bare);
     expect(back.animal.recent).toEqual([]);
     expect(back.tasks).toEqual([]);
