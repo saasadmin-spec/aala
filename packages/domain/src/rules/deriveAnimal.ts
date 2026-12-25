@@ -2,11 +2,12 @@ import type { ISODate } from '../date';
 import type { AnimalIdentity, RecentEvent } from '../schemas/animal';
 import type { Settings } from '../schemas/settings';
 import type { TaskDraft } from '../schemas/task';
+import { dryRules } from './dry';
 import { reproRules } from './repro';
 import { deriveState } from './state';
 import type { DerivedState, RuleContext, TaskRule, Warning } from './types';
 
-const RULES: readonly TaskRule[] = [...reproRules];
+const RULES: readonly TaskRule[] = [...reproRules, ...dryRules];
 
 export interface DeriveResult {
   state: DerivedState;
