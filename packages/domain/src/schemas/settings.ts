@@ -52,6 +52,24 @@ export const SettingsSchema = z
     testDayFrequency: z.enum(['every_milking', 'weekly', 'twice_monthly', 'monthly']),
     /** Sabah bildirim saati (sağımdan 30 dk sonra; docs/10). */
     notificationTime: TimeSchema,
+    // Kural pencereleri (docs/05). `default`: eski tenant dokümanlarında alan olmayabilir.
+    /** Beklenen kızgınlığın ± gün penceresi. */
+    heatWindowDays: z.number().int().nonnegative().default(3),
+    /** Kuruya ayırma hedefinin ± gün penceresi. */
+    dryOffWindowDays: z.number().int().nonnegative().default(5),
+    /** Beklenen doğumdan kaç gün önce hazırlık hatırlatılır. */
+    calvingPrepDays: z.array(z.number().int().positive()).default([7, 1]),
+    /** Beklenen doğumdan kaç gün sonra "doğum kaydı yok" uyarısı. */
+    calvingOverdueDays: z.number().int().positive().default(7),
+    heiferStageMonths: z.number().int().positive().default(6),
+    bullStageMonths: z.number().int().positive().default(6),
+    repeatBreedingCount: z.number().int().min(2).default(3),
+    /** Belirsiz gebelik muayenesinden sonra yeniden kontrol. TODO(uzman): süre. */
+    pregnancyRecheckDays: z.number().int().positive().default(7),
+    /** Ağız sütü/göbek bakımı görevinin doğumdan sonra açık kaldığı gün. TODO(uzman). */
+    newbornCareDays: z.number().int().nonnegative().default(1),
+    /** Buzağı yasal bildirim süresi. Varsayılan yok (TODO(uzman): mevzuat); boşsa görev üretilmez. */
+    calfRegistrationDays: z.number().int().positive().optional(),
   })
   .strict()
   .refine((s) => s.returnHeatWindow[0] < s.returnHeatWindow[1], {
@@ -87,6 +105,15 @@ export const defaultSettings: Settings = {
   milkingTimes: ['05:30', '17:30'],
   testDayFrequency: 'twice_monthly',
   notificationTime: '06:00',
+  heatWindowDays: 3,
+  dryOffWindowDays: 5,
+  calvingPrepDays: [7, 1],
+  calvingOverdueDays: 7,
+  heiferStageMonths: 6,
+  bullStageMonths: 6,
+  repeatBreedingCount: 3,
+  pregnancyRecheckDays: 7,
+  newbornCareDays: 1,
 };
 
 /** Tenant ayarlarını varsayılanlarla birleştirir ve doğrular (saf). Geçersizse hata fırlatır. */
