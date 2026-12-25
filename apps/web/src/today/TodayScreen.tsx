@@ -124,6 +124,7 @@ export function TodayScreen() {
           animals={animals}
           tasks={view ? [...view.openTasks, ...view.equipmentDue] : []}
           today={today}
+          ready={!!view}
           onConfirm={(drafts, voice) => save(drafts, [], voice)}
           onReject={(trace) => records && void track(records.rejectVoice(trace))}
           onUndo={undoLast}

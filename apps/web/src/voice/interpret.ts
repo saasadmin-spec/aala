@@ -31,7 +31,6 @@ export async function interpretClip(
   clip: Blob,
   animals: readonly HerdAnimal[],
   recordedOn: ISODate,
-  today: ISODate = recordedOn,
   notes: readonly string[] = [],
 ): Promise<{ actions: VoiceAction[]; toolCalls: ToolCall[] }> {
   const mimeType = clip.type.split(';')[0] as (typeof AUDIO_TYPES)[number];
@@ -54,5 +53,5 @@ export async function interpretClip(
     ...(notes.length > 0 && { notes: notes.map((n) => n.slice(0, 300)).slice(0, 10) }),
   });
   const toolCalls = data.toolCalls as ToolCall[];
-  return { actions: toActions(toolCalls, animals, today), toolCalls };
+  return { actions: toActions(toolCalls, animals, recordedOn), toolCalls };
 }

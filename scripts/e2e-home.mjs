@@ -130,6 +130,28 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   await page.getByText('Kaydedildi').waitFor();
   check('faz06: onayla → sesli kayıt yazılır', true);
 
+  // Uçak modunda kayıt → bağlantı → onay kartı.
+  // Sunucu onayı gelmeden ağ kesilirse SDK yazmayı yineler ve kural ikinciyi reddeder
+  // (docs/ILERLEME.md, bilinen risk). Bu senaryo ses kuyruğunu sınar; onayı bekle.
+  await page.waitForTimeout(2500);
+  await ctx.setOffline(true);
+  await button('Konuşmak için dokunun').click();
+  await page.getByText('Bitirmek için dokunun').waitFor();
+  await page.waitForTimeout(500);
+  await button('Dinliyorum').click();
+  await page.getByText('1 sesli kayıt bekliyor').waitFor({ timeout: 10000 });
+  await shot('../06/mobil-4-cevrimdisi');
+  errors.length = 0;
+  await ctx.setOffline(false);
+  await page.getByRole('dialog').waitFor({ timeout: 20000 });
+  check('faz06: çevrimdışı kayıt, bağlantı gelince onay kartı olur', true);
+  await button('Vazgeç').click();
+  await page.waitForTimeout(500);
+  check(
+    'faz06: işlenen kayıt kuyruktan silinir',
+    (await page.getByText('sesli kayıt bekliyor').count()) === 0,
+  );
+
   await button('Elle yaz').click();
   await page.getByLabel('Hayvan').selectOption({ label: 'Sarıkız (0101)' });
   await shot('mobil-4-kayit');

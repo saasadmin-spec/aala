@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { applyCorrection, type ToolCall, type VoiceAction, type VoiceItem } from '@suru/ai';
 import { correctedFields, type AnimalView, type ISODate, type TaskView } from '@suru/domain';
 import { useAuth } from '../auth';
@@ -11,13 +11,17 @@ import type { TrKey } from '../i18n/tr';
 import { animalLabel, taskTitle } from '../today/taskText';
 import { interpretClip } from './interpret';
 import { matchTasks } from './matchTasks';
+import { isStale, nextToProcess, type QueuedClip } from './queue';
 import { useRecorder } from './useRecorder';
+import { useVoiceQueue } from './useVoiceQueue';
 import { VoiceReview } from './VoiceReview';
 
 interface Props {
   animals: ReadonlyMap<string, AnimalView>;
   tasks: readonly TaskView[];
   today: ISODate;
+  /** Sürü özeti yüklendi mi; yüklenmeden kuyruk işlenmez (hayvanlar eşlenemez). */
+  ready: boolean;
   onConfirm: (drafts: EventDraft[], voice: VoiceSource) => void;
   onReject: (trace: VoiceSource['trace']) => void;
   /** Geri alınabilecek son kayıt varsa. */
@@ -28,21 +32,35 @@ interface Props {
 
 type RecordAction = Extract<VoiceAction, { kind: 'record' }>;
 
+/** Kuyruktan gelen ekran, kapanınca kaydını kuyruktan siler. */
+interface Origin {
+  queueId?: string | undefined;
+}
+
 /** Açık olan tek şey: onay kartı, soru, seçim ya da bilgi. */
-type View =
-  | {
-      kind: 'review';
-      action: RecordAction;
-      toolCalls: ToolCall[];
-      items: VoiceItem[];
-      revision: number;
-      note?: string;
-    }
-  | { kind: 'question'; question: string; options: string[]; said: string }
-  | { kind: 'undo' }
-  | { kind: 'tasks'; tasks: TaskView[] }
-  | { kind: 'animals'; ids: string[] }
-  | { kind: 'message'; text: string };
+type View = Origin &
+  (
+    | {
+        kind: 'review';
+        action: RecordAction;
+        toolCalls: ToolCall[];
+        items: VoiceItem[];
+        revision: number;
+        note?: string;
+      }
+    | { kind: 'question'; question: string; options: string[]; said: string }
+    | { kind: 'undo' }
+    | { kind: 'tasks'; tasks: TaskView[] }
+    | { kind: 'animals'; ids: string[] }
+    | { kind: 'message'; text: string }
+  );
+
+/** Bağlantı kaynaklı hata: kayıt kuyruğa alınır. */
+const isNetworkError = (e: unknown) =>
+  !navigator.onLine ||
+  ['functions/unavailable', 'functions/deadline-exceeded'].includes(
+    (e as { code?: string }).code ?? '',
+  );
 
 const errorKey = (e: unknown): TrKey =>
   !navigator.onLine
@@ -74,6 +92,9 @@ export function VoiceControl(props: Props) {
   const [processing, setProcessing] = useState(false);
   const [view, setView] = useState<View>();
   const herd = [...animals.values()];
+  const userId = useAuth((s) => s.user?.uid);
+  const queue = useVoiceQueue(tenantId ?? undefined, userId);
+  const failed = useRef(new Set<string>());
 
   const present = (action: VoiceAction, toolCalls: ToolCall[]): View | undefined => {
     switch (action.kind) {
@@ -110,17 +131,23 @@ export function VoiceControl(props: Props) {
     }
   };
 
-  const handle = async (clip: Blob) => {
+  const handle = async (clip: Blob, queued?: QueuedClip) => {
     if (!tenantId) return;
     const current = view;
+    const answering = current?.kind === 'review' || current?.kind === 'question';
+    const recordedOn = queued?.recordedOn ?? today;
+    if (!navigator.onLine && !answering && !queued) {
+      await queue.add(clip, recordedOn);
+      return;
+    }
+    const queueId = queued?.id ?? current?.queueId;
     setProcessing(true);
     try {
       const { actions, toolCalls } = await interpretClip(
         tenantId,
         clip,
         herd,
-        today,
-        today,
+        recordedOn,
         notesFor(current, animals),
       );
       const action = actions.find((a) => a.kind === 'record') ?? actions[0]!;
@@ -132,12 +159,19 @@ export function VoiceControl(props: Props) {
             ? { ...current, items, revision: current.revision + 1, note: undefined }
             : { ...current, note: t('voice.correct.failed') },
         );
-      } else setView(present(action, toolCalls));
+      } else {
+        const next = present(action, toolCalls);
+        setView(next && { ...next, queueId });
+        if (!next && queueId) await queue.remove(queueId);
+      }
     } catch (e) {
       console.error('[ses]', e);
-      setView(
-        current?.kind === 'review' ? { ...current, note: t(errorKey(e)) } : message(errorKey(e)),
-      );
+      if (current?.kind === 'review') setView({ ...current, note: t(errorKey(e)) });
+      else if (isNetworkError(e) && !queued && !answering) await queue.add(clip, recordedOn);
+      else {
+        if (queued) failed.current.add(queued.id);
+        setView(message(errorKey(e)));
+      }
     } finally {
       setProcessing(false);
     }
@@ -148,14 +182,25 @@ export function VoiceControl(props: Props) {
   const press = async () => {
     if (processing) return;
     if (recording) return stop();
-    if (view && view.kind !== 'review' && view.kind !== 'question') setView(undefined);
+    if (view && view.kind !== 'review' && view.kind !== 'question') settle();
     const error = await start();
     if (error) setView(message(`voice.error.${error}`));
   };
-  const close = () => {
-    stop();
+  const settle = () => {
+    if (view?.queueId) void queue.remove(view.queueId);
     setView(undefined);
   };
+  const close = () => {
+    stop();
+    settle();
+  };
+
+  const idle = !view && !processing && !recording && props.ready;
+  const next = nextToProcess(queue.items, failed.current, Date.now());
+  useEffect(() => {
+    if (idle && queue.online && next) void handle(next.clip, next);
+  }, [idle, queue.online, next?.id]);
+  const held = queue.items.find((i) => failed.current.has(i.id) || isStale(i, Date.now()));
   const trace = (v: Extract<View, { kind: 'review' }>) => ({
     transcript: v.action.transcript,
     toolCalls: v.toolCalls,
@@ -166,6 +211,29 @@ export function VoiceControl(props: Props) {
   return (
     <>
       <div data-testid="mic">
+        {queue.items.length > 0 && !view && (
+          <div className="flex flex-col items-center">
+            <p className="t-meta text-center" role="status">
+              {t('voice.queue.waiting', { n: queue.items.length })}
+            </p>
+            {held && queue.online && idle && (
+              <div className="flex gap-3">
+                <BigButton
+                  variant="text"
+                  onClick={() => {
+                    failed.current.delete(held.id);
+                    void handle(held.clip, held);
+                  }}
+                >
+                  {t('voice.queue.process')}
+                </BigButton>
+                <BigButton variant="text" onClick={() => void queue.remove(held.id)}>
+                  {t('voice.queue.delete')}
+                </BigButton>
+              </div>
+            )}
+          </div>
+        )}
         <MicButton
           state={recording ? 'listening' : processing ? 'processing' : 'idle'}
           level={level}
@@ -187,7 +255,7 @@ export function VoiceControl(props: Props) {
           onConfirm={(drafts) => {
             const proposed = view.action.items.map((i) => i.draft);
             const changed = correctedFields(proposed, drafts);
-            setView(undefined);
+            settle();
             props.onConfirm(drafts, {
               trace: trace(view),
               outcome: changed.length ? 'corrected' : 'confirmed',
@@ -214,7 +282,7 @@ export function VoiceControl(props: Props) {
           <BigButton
             fullWidth
             onClick={() => {
-              setView(undefined);
+              settle();
               props.onUndo?.();
             }}
           >
@@ -232,7 +300,7 @@ export function VoiceControl(props: Props) {
                 variant="secondary"
                 fullWidth
                 onClick={() => {
-                  setView(undefined);
+                  settle();
                   props.onTask(task);
                 }}
               >
@@ -252,7 +320,10 @@ export function VoiceControl(props: Props) {
                   key={id}
                   variant="secondary"
                   fullWidth
-                  onClick={() => props.onOpenAnimal(id)}
+                  onClick={() => {
+                    settle();
+                    props.onOpenAnimal(id);
+                  }}
                 >
                   {animalLabel(animal)}
                 </BigButton>
