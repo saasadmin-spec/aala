@@ -29,6 +29,8 @@ export const CompactAnimalSchema = z
     aliases: z.array(NonEmptyString).min(1).optional(),
     stage: LifecycleStageSchema,
     repro: ReproStatusSchema,
+    /** Yalnızca erkeklerde; elle kayıt formu ve uyarılar için. */
+    male: z.literal(true).optional(),
     closeUp: z.literal(true).optional(),
     /** Süt/et arınmasının geç olanı; işaret okuma anında hesaplanır. */
     withdrawalUntil: ISODateSchema.optional(),

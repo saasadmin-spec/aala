@@ -31,6 +31,10 @@ export interface AnimalChange {
   identity?: Partial<AnimalIdentity>;
   add?: readonly RecentEvent[];
   removeIds?: readonly string[];
+  /** "Yapıldı" denen görevler; kayıtla aynı batch'te kapanır. */
+  completeTaskIds?: readonly string[];
+  /** `completeTaskIds` için kapatan kullanıcı. */
+  userId?: string;
 }
 
 export interface AnimalPlan {
@@ -132,6 +136,12 @@ export function replanAnimal(
   };
 
   const diff = diffTasks(record.tasks, drafts);
+  const completing = new Set(change.completeTaskIds ?? []);
+  const done = record.tasks.filter((t) => completing.has(t.id));
+  const resolved = new Set(diff.close.map((t) => t.id));
+  const notDone = <T extends { id: string }>(t: T) => !completing.has(t.id);
+  diff.update = diff.update.filter(notDone);
+  diff.close = diff.close.filter(notDone);
   const horizon = addDays(clock.today, TASK_HORIZON_DAYS);
   for (const draft of diff.create)
     if (draft.dueDate <= horizon) writeTask(fromDraft({ ...draft, animalId: before.id }));
@@ -146,10 +156,33 @@ export function replanAnimal(
     summary.push({ field: ['tasks', task.id], remove: true });
     forget(task.id);
   }
+  for (const task of done) {
+    // Kayıt koşulu zaten kaldırdıysa `rule_resolved`: kayıt iptal edilirse görev geri gelir.
+    const byRule = resolved.has(task.id);
+    const closed: Task = {
+      ...task,
+      status: 'done',
+      closedReason: byRule ? 'rule_resolved' : 'user',
+      closedAt: clock.now,
+      ...(change.userId !== undefined && { closedBy: change.userId }),
+    };
+    ops.push({ op: 'set', path: `tasks/${task.id}`, data: { ...closed } });
+    summary.push({ field: ['tasks', task.id], remove: true });
+    if (byRule) forget(task.id);
+    else {
+      nextTasks.set(task.id, closed);
+      animalFields.push({ field: ['tasks', task.id], value: toAnimalTask(closed) });
+    }
+  }
   // Kullanıcının kapattığı görevin anahtarı, koşul sürdükçe saklanır; sonra atılır.
   const live = new Set(drafts.map((d) => d.dedupeKey));
   for (const t of record.tasks)
-    if ((t.status === 'done' || t.status === 'dismissed') && !live.has(t.dedupeKey)) forget(t.id);
+    if (
+      !completing.has(t.id) &&
+      (t.status === 'done' || t.status === 'dismissed') &&
+      !live.has(t.dedupeKey)
+    )
+      forget(t.id);
 
   if (!after.active) summary.push({ field: ['animals', before.id], remove: true });
   else if (!before.active || !same(toCompactAnimal(before), toCompactAnimal(after)))

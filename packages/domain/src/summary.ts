@@ -40,6 +40,7 @@ export function toCompactAnimal(a: Animal): CompactAnimal {
     ...(a.aliases.length > 0 && { aliases: a.aliases }),
     stage: a.stage,
     repro: a.repro,
+    ...(a.sex === 'male' && { male: true as const }),
     ...(a.closeUp && { closeUp: true as const }),
     ...(until !== undefined && { withdrawalUntil: until }),
   };

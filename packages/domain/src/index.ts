@@ -34,3 +34,7 @@ export * from './record/planRecord';
 export * from './record/createAnimal';
 export * from './record/taskAction';
 export * from './record/maintenance';
+export * from './record/newAnimal';
+export * from './record/todayList';
+export * from './record/completion';
+export * from './record/validate';
