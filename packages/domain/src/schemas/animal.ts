@@ -66,6 +66,8 @@ const IdentityShape = {
   active: z.boolean(),
   /** Uygulamadan önceki laktasyon sayısı (kayıtlı `calving` olaylarına eklenir). */
   priorLactations: z.number().int().nonnegative().optional(),
+  /** Uygulamaya kuru dönemdeyken girildi; kuruya ayırma tarihi bilinmediği için olay yazılmaz. */
+  priorDry: z.boolean().optional(),
   group: NonEmptyString.optional(),
 };
 

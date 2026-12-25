@@ -14,7 +14,7 @@ function runCycle(
   const c: Cycle = {
     lactations: animal.priorLactations ?? 0,
     services: 0,
-    dry: false,
+    dry: animal.priorDry ?? false,
     weaned: false,
     colostrumGiven: false,
   };
