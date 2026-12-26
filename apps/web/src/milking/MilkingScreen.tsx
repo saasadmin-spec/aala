@@ -12,6 +12,7 @@ import {
   type MilkingSlot,
   type SessionPlan,
   type Settings,
+  type Meter,
 } from '@suru/domain';
 import { useAuth } from '../auth';
 import { BigButton } from '../components/BigButton';
@@ -24,15 +25,20 @@ import { ScreenHeader } from '../shells/ScreenHeader';
 import { t } from '../i18n/t';
 import { animalLabel } from '../today/taskText';
 import { useRecorder } from '../voice/useRecorder';
+import { amountText, kgText, litresText, totalText } from './amount';
 import { assignUnmatched, dropEntry } from './collect';
 import { MilkingReview } from './MilkingReview';
 import { TankEntry } from './TankEntry';
 import { useMilkingSession } from './useMilkingSession';
 
-const litres = (value: number) => t('milking.litres', { n: value.toLocaleString('tr-TR') });
-
 /** Sağım modu: her ifade ayrı parça; ölçümler listede birikir. Kayıt onaydan sonra (5. adım). */
-export function MilkingScreen({ settings }: { settings: Settings }) {
+export function MilkingScreen({
+  settings,
+  meter,
+}: {
+  settings: Settings;
+  meter?: Meter | undefined;
+}) {
   const tenantId = useAuth((s) => s.activeTenantId);
   const userId = useAuth((s) => s.user?.uid);
   const records = useRecords();
@@ -88,7 +94,7 @@ export function MilkingScreen({ settings }: { settings: Settings }) {
     // İkinci dokunuş ikinci kayıt yazmasın.
     if (!records || saving.current) return;
     saving.current = true;
-    const litres = plan.totalLiters.toLocaleString('tr-TR');
+    const litres = totalText(plan.totalLiters);
     try {
       if (plan.draft) {
         const { replacesEventId, ...rest } = plan.draft;
@@ -122,6 +128,7 @@ export function MilkingScreen({ settings }: { settings: Settings }) {
     date: today,
     measurements: collected.measurements,
     cows: [...animals.values()],
+    meter,
   });
   const rows = [
     ...plan.rows,
@@ -140,6 +147,7 @@ export function MilkingScreen({ settings }: { settings: Settings }) {
           date={date}
           milking={milking}
           measurements={collected.measurements}
+          meter={meter}
           existing={review.existing}
           cows={review.cows}
           name={name}
@@ -177,7 +185,7 @@ export function MilkingScreen({ settings }: { settings: Settings }) {
         {t('milking.progress', {
           done: plan.rows.length,
           total: plan.rows.length + plan.missing.length,
-          litres: plan.totalLiters.toLocaleString('tr-TR'),
+          litres: totalText(plan.totalLiters),
         })}
       </p>
       <div className="sticky top-0 z-10 flex flex-col items-center gap-2 bg-ground py-2">
@@ -217,7 +225,10 @@ export function MilkingScreen({ settings }: { settings: Settings }) {
         <div key={u.id} className="flex flex-col gap-2 rounded-row border-4 border-tag p-3">
           <SelectField
             id={`unmatched-${u.id}`}
-            label={t('milking.unmatched', { ref: u.ref, litres: litres(u.liters) })}
+            label={t('milking.unmatched', {
+              ref: u.ref,
+              litres: meter ? kgText(u.liters) : litresText(u.liters),
+            })}
             value=""
             onChange={(id) => setCollected((c) => assignUnmatched(c, u.id, id))}
             options={[
@@ -265,7 +276,7 @@ export function MilkingScreen({ settings }: { settings: Settings }) {
             {r.liters === undefined ? (
               <span className="t-meta text-steel-text">{t('milking.waiting')}</span>
             ) : (
-              <span className="t-title">✓ {litres(r.liters)}</span>
+              <span className="t-body whitespace-nowrap font-bold">✓ {amountText(r)}</span>
             )}
           </li>
         ))}

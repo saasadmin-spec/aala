@@ -375,6 +375,7 @@ export const tr = {
   'milking.progress': '{done}/{total} inek · {litres} litre',
   'milking.pending': '{n} ifade işleniyor',
   'milking.litres': '{n} L',
+  'milking.kg': '{n} kg',
   'milking.waiting': 'Bekliyor',
   'milking.unmatched': '“{ref}” {litres}: hangi inek?',
   'milking.ignored': 'Süt ölçümü çıkmadı: “{said}”. Yeniden söyleyin.',

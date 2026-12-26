@@ -115,7 +115,18 @@ export const PAYLOADS = {
     .object({
       milking: MilkingSlotSchema.optional(),
       measurements: z
-        .array(z.object({ animalId: NonEmptyString, liters: NonNegativeNumber }).strict())
+        .array(
+          z
+            .object({
+              animalId: NonEmptyString,
+              liters: NonNegativeNumber,
+              /** Mekanik ölçerde okunan kg ve dönüşüm katsayıları (K031). */
+              kg: NonNegativeNumber.optional(),
+              overReadPct: NonNegativeNumber.optional(),
+              densityKgPerL: z.number().positive().optional(),
+            })
+            .strict(),
+        )
         .min(1),
     })
     .strict()

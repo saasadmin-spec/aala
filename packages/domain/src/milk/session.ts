@@ -1,5 +1,6 @@
 import type { DomainEvent, EventOf } from '../schemas/events';
 import type { ISODate } from '../date';
+import { fromReading, type Measurement, type Meter } from './meter';
 import type { LifecycleStage } from '../schemas/primitives';
 import { allowedMilkings, type MilkingSlot } from './milking';
 
@@ -7,11 +8,6 @@ import { allowedMilkings, type MilkingSlot } from './milking';
  * Sağım oturumu (K008, K021): parça parça gelen ölçümleri birleştirir, aynı gün ve sağımın önceki
  * kaydıyla tek olaya indirir. Saf; hiçbir şeyi kendisi yazmaz.
  */
-export interface Measurement {
-  animalId: string;
-  liters: number;
-}
-
 export interface MilkCow {
   id: string;
   stage: LifecycleStage;
@@ -46,14 +42,27 @@ export interface SessionPlan {
   };
 }
 
+/** Satırdan yalnızca saklanan alanlar. */
+const stored = ({
+  animalId,
+  liters,
+  kg,
+  overReadPct,
+  densityKgPerL,
+}: Measurement): Measurement => ({
+  animalId,
+  liters,
+  ...(kg !== undefined && { kg, overReadPct, densityKgPerL }),
+});
+
 /** Sonradan söylenen değer geçerlidir; ilk söylenme sırası korunur. */
 export function addMeasurements(
   current: readonly Measurement[],
   incoming: readonly Measurement[],
 ): Measurement[] {
-  const byId = new Map(current.map((m) => [m.animalId, m.liters]));
-  for (const m of incoming) byId.set(m.animalId, m.liters);
-  return [...byId].map(([animalId, liters]) => ({ animalId, liters }));
+  const byId = new Map(current.map((m) => [m.animalId, m]));
+  for (const m of incoming) byId.set(m.animalId, m);
+  return [...byId.values()];
 }
 
 export const milkingCowIds = (cows: readonly MilkCow[]): string[] =>
@@ -83,13 +92,17 @@ export function planMilkSession(input: {
   /** Onay listesinde silinenler: önceki kayıttan da çıkarılır. */
   removed?: readonly string[] | undefined;
   cows: readonly MilkCow[];
+  /** Verilirse `measurements` değerleri ölçerde okunan kg'dır; önceki kayıt olduğu gibi kalır. */
+  meter?: Meter | undefined;
 }): SessionPlan {
-  const { date, milking, existing, cows } = input;
+  const { date, milking, existing, cows, meter } = input;
   const removed = new Set(input.removed);
   const earlier = (existing?.payload.measurements ?? []).filter((m) => !removed.has(m.animalId));
   const byId = new Map(cows.map((c) => [c.id, c]));
   const before = new Map(earlier.map((m) => [m.animalId, m.liters]));
-  const spoken = addMeasurements([], input.measurements);
+  const spoken = addMeasurements([], input.measurements).map((m) =>
+    meter ? fromReading(m, meter) : m,
+  );
   const said = new Set(spoken.map((m) => m.animalId));
 
   const rows = addMeasurements(earlier, spoken).map((m): SessionRow => {
@@ -126,7 +139,7 @@ export function planMilkSession(input: {
           animalIds: saved.map((r) => r.animalId),
           payload: {
             ...(milking && { milking }),
-            measurements: saved.map(({ animalId, liters }) => ({ animalId, liters })),
+            measurements: saved.map(stored),
           },
           ...(existing && { replacesEventId: existing.id }),
         },

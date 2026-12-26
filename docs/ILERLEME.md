@@ -26,6 +26,12 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-26 — Mekanik ölçer: kg okuma, litre kayıt (K031)
+- PR 25 (sağım bazında süt, günde tek tank kaydı) birleştirildi ve yayında.
+- Yapılan: mekanik ölçerli işletmede inek ölçümünde söylenen sayı kg sayılır; okunan kg ve hesaplanan litre birlikte saklanır ve ekranda "14 kg → 13,18 L" görünür. Tank litredir.
+- Testler: birim, E2E 113/113, metin eval'i (sağım notu değiştiği için yeniden).
+- Açık: ana ekrandan yalnızca "Gül on iki kilogram" denirse canlı model bunu tartım sanıyor (2/2); kartta "Tartıldı" görünür, onaylanmamalı. "süt" ya da sağım söylenirse ya da Sağım ekranında doğru. Daha önceki süt kayıtlarında kg yok, değiştirilmedi.
+
 ### 2026-12-26 — Tank toplamı çift sayılmıyor (K030 eki)
 - PR 24 birleştirildi ve yayında.
 - Yapılan: aynı gün ve sağımın tank toplamı hangi yoldan girilirse girilsin (ana ekran sesi, tank girişi) öncekinin yerine geçer; onay kartı bunu söyler; "Geri al" eski değeri yeni kayıt olarak geri yazar. E2E 108/108.

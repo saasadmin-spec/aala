@@ -2,10 +2,11 @@ import type { ISODate } from '@suru/domain';
 import type { EventDraft } from '../data/records';
 import { t } from '../i18n/t';
 import type { TrKey } from '../i18n/tr';
+import { amountText } from '../milking/amount';
 import { dateLabel } from '../today/dates';
 
 type Payload = Partial<{
-  measurements: { animalId: string; liters: number }[];
+  measurements: { animalId: string; liters: number; kg?: number }[];
   liters: number;
   result: string;
   complaint: string;
@@ -47,9 +48,7 @@ export function draftDetail(
     draft.type === 'milk_session' &&
       p.milking &&
       `${t('milking.slot')}: ${t(`milking.slot.${p.milking}` as TrKey)}`,
-    ...(p.measurements?.map(
-      (m) => `${who(m.animalId)} ${t('detail.liters', { n: num(m.liters) })}`,
-    ) ?? []),
+    ...(p.measurements?.map((m) => `${who(m.animalId)} ${amountText(m)}`) ?? []),
     p.liters !== undefined && t('detail.liters', { n: num(p.liters) }),
     p.result && t(`pregnancy.${p.result}` as TrKey),
     p.complaint,
