@@ -17,14 +17,14 @@ import {
   toBulkAnimals,
   type DomainEvent,
   type RecordPlan,
-  type Settings,
   type RawInputOutcome,
   type TaskAction,
   type VoiceTrace,
   mergeMilkDrafts,
+  applyMeter,
 } from '@suru/domain';
 import { applyOps } from './applyOps';
-import { readAnimal, readDayEvents, readEvent, readSettings, readTask } from './reads';
+import { readAnimal, readDayEvents, readEvent, readTenantSettings, readTask } from './reads';
 
 /** Sesli kayıtta saklanan iz: kayıtlarla aynı batch'te bir `rawInputs` dokümanı. */
 export interface VoiceSource {
@@ -59,11 +59,15 @@ export interface Committed {
 
 export function createRecordService(deps: RecordDeps) {
   const { db, tenantId, userId, now = () => new Date(), upload } = deps;
-  let settings: Promise<Settings> | undefined;
+  let tenant: ReturnType<typeof readTenantSettings> | undefined;
+  const readTenant = () => (tenant ??= readTenantSettings(db, tenantId));
   const clock = async () => {
-    settings ??= readSettings(db, tenantId);
     const at = now();
-    return { settings: await settings, today: todayIstanbul(at), now: timestampIstanbul(at) };
+    return {
+      settings: (await readTenant()).settings,
+      today: todayIstanbul(at),
+      now: timestampIstanbul(at),
+    };
   };
 
   async function readAnimals(ids: string[]) {
@@ -137,7 +141,11 @@ export function createRecordService(deps: RecordDeps) {
     voice?: VoiceSource,
     photo?: Blob,
   ) {
-    const merged = await mergeMilk(drafts);
+    // Ölçer okuması (kg) burada litreye çevrilir; yalnızca yeni taslaklar, eski kayıtlar değil.
+    const { meter } = drafts.some((d) => d.type === 'milk_session')
+      ? await readTenant()
+      : { meter: undefined };
+    const merged = await mergeMilk(drafts.map((d) => applyMeter(d, meter)));
     return commit(merged.drafts, merged.replaced, completeTaskIds, voice, photo);
   }
 
@@ -191,6 +199,7 @@ export function createRecordService(deps: RecordDeps) {
     /** Az önce yazılan kayıtları geri alır. */
     undo,
     settings: async () => (await clock()).settings,
+    meter: async () => (await readTenant()).meter,
     voidEvent: async (eventId: string) => commit([], [await mustReadEvent(eventId)]),
     /** Düzeltme: eski olay iptal edilir, yenisi `replacesEventId` ile aynı batch'te yazılır. */
     correctEvent: async (eventId: string, draft: EventDraft, voice?: VoiceSource) =>

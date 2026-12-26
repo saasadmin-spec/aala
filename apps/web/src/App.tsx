@@ -13,6 +13,8 @@ import { InviteAccept } from './team/InviteAccept';
 import { TeamScreen } from './team/TeamScreen';
 import { BusinessProfile } from './settings/BusinessProfile';
 import { SettingsHome } from './settings/SettingsHome';
+import { PricesScreen } from './settings/PricesScreen';
+import { ParametersScreen } from './settings/ParametersScreen';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
 import { DesktopHome } from './shells/DesktopHome';
 import { DesktopShell } from './shells/DesktopShell';
@@ -46,6 +48,8 @@ export function App() {
             <Route path="/ayarlar" element={<SettingsHome />} />
             <Route path="/ayarlar/ekip" element={<TeamScreen />} />
             <Route path="/ayarlar/isletme" element={<BusinessProfile />} />
+            <Route path="/ayarlar/parametreler" element={<ParametersScreen />} />
+            <Route path="/ayarlar/fiyatlar" element={<PricesScreen />} />
             <Route path="/ekranlar" element={<AllScreens />} />
             <Route path="/hayvanlar" element={<AnimalListScreen />} />
             <Route path="/hayvan/:id" element={<AnimalScreen />} />

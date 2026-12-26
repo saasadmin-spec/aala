@@ -74,3 +74,25 @@ describe('planMaintenance', () => {
     expect(fields.openTasks).toMatchObject({ remove: true });
   });
 });
+
+it('parametre değişince açık görevin günü de değişir (sütten kesme)', () => {
+  const calfRecord = () => record([], { birthDate: addDays(T0, -40) });
+  const due = (weaningAgeDays: number, animal = calfRecord()) => {
+    const c = context([animal]);
+    const ops = planMaintenance({
+      ...c,
+      settings: { ...c.settings, weaningAgeDays },
+      animals: [animal],
+      summary: undefined,
+    });
+    return ops.flatMap((o) => {
+      const data = o.op === 'set' ? (o.data as { titleKey?: string; dueDate?: string }) : {};
+      return data.titleKey === 'task.calf02' ? [data] : [];
+    });
+  };
+  const first = due(60);
+  expect(first.map((t) => t.dueDate)).toEqual([addDays(T0, 20)]);
+  const animal = calfRecord();
+  animal.tasks = first as never;
+  expect(due(75, animal).map((t) => t.dueDate)).toEqual([addDays(T0, 35)]);
+});

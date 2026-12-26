@@ -214,3 +214,17 @@ Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
 - **Ek (tank toplamı):** birleştirme kayıt servisindedir, bu yüzden tüm giriş yollarında geçerlidir. Aynı partide aynı gün ve sağım için birden çok toplam varsa hiçbiri değiştirilmez. Geri alma, yerine geçilmiş toplamı yeni olay olarak geri yazar.
 - **Ek (inek ölçümü):** `milk_session` de kayıt servisinde birleşir (`mergeMilkDrafts`); geri alma aynı yolla eski oturumu geri yazar. 
 - **Ek (vardiya, ürün sahibi 2026-12-26):** inek ölçümü sağım bazında saklanır; söylenmeyen sağım kayıt anından deterministik yazılır (`assignMilking`), başka güne aitse kullanıcı seçer. Tank kantarı günde bir okunur ve tank her gün boşalır: `herd_milk_total` sağım taşımaz, gün başına tektir.
+
+## K031 — Süt ölçeri kg okur, kayıt litreye çevrilir
+Tarih: 2026-12-26 / Durum: kabul (ürün sahibi)
+- Ürün sahibi: mekanik ölçer kg okur ve yaklaşık %3 **fazla** gösterir. `litre = kg × (1 − 0,03) / 1,030`, 2 haneye yuvarlanır. Deterministik (`packages/domain/src/milk/meter.ts`).
+- Her ölçümde `kg`, `liters`, `overReadPct`, `densityKgPerL` saklanır; katsayı değişirse eski kayıt açıklanabilir. Katsayılar tenant ayarıdır (`meterOverReadPct`, `milkDensityKgPerL`).
+- Yalnızca `profile.milkMeasurement = mechanical_meter` olan işletmede. Elektronik ölçerin birimi sorulmadı: TODO(uzman).
+- Dönüşüm kaydetmeden hemen önce yapılır; yapay zekâ birim çevirmez. Tank kantarı litredir, dönüştürülmez.
+
+## K032 — Parametre ekranı ve fiyat geçmişi
+Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
+- Parametreler mevcut `tenant.settings` alanlarıdır; aralıklar `SETTING_RANGES` ile aynıdır. Sağım saatleri burada yoktur (profil cevaplarından yazılır).
+- Fiyatlar `tenants/{t}/prices/{id}`: `kind`, `item?`, `unit`, `unitPrice` (TL), `validFrom`. Güncellenmez ve silinmez; yalnızca `voidedAt` ile iptal. Okuma `finance.read`, yazma `finance.write`.
+- Bir günün fiyatı: iptal edilmemiş, o güne kadar başlamış en son kayıt (`priceOn`). Faz 12 `transactions` ve yem hesapları bunu okuyacak.
+

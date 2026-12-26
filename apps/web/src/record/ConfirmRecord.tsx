@@ -6,6 +6,8 @@ import {
   type AnimalView,
   type ISODate,
   type Summary,
+  applyMeter,
+  type Meter,
 } from '@suru/domain';
 import { ConfirmationSheet } from '../components/ConfirmationSheet';
 import { BigButton } from '../components/BigButton';
@@ -54,10 +56,12 @@ export function ConfirmRecord(props: Props) {
   const records = useRecords();
   const [replaced, setReplaced] = useState<string[]>([]);
   const [milkingsPerDay, setMilkingsPerDay] = useState(defaultSettings.milkingsPerDay);
+  const [meter, setMeter] = useState<Meter>();
   const hasSession = props.drafts.some((d) => d.type === 'milk_session');
   useEffect(() => {
-    if (hasSession)
-      void records?.settings().then((s) => setMilkingsPerDay(s.milkingsPerDay), reportFailure);
+    if (!hasSession) return;
+    void records?.settings().then((s) => setMilkingsPerDay(s.milkingsPerDay), reportFailure);
+    void records?.meter().then(setMeter, reportFailure);
   }, [records, hasSession]);
   useEffect(() => {
     let current = true;
@@ -104,7 +108,7 @@ export function ConfirmRecord(props: Props) {
               const a = animals.get(id);
               return a ? [a.name ?? a.tag ?? t('animal.untagged')] : [];
             });
-            const detail = draftDetail(d, animals, today);
+            const detail = draftDetail(applyMeter(d, meter), animals, today);
             return {
               id: String(i),
               ...(props.lowConfidence?.(d) && { lowConfidence: true }),

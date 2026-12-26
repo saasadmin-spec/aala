@@ -16,6 +16,7 @@ tenants/{t}/events/{eventId}                tüm kayıtlar (hayvan, ekipman, tar
 tenants/{t}/tasks/{taskId}                  kural motorunun ürettiği görevler
 tenants/{t}/equipment/{equipmentId}         ekipman + bakım planları
 tenants/{t}/transactions/{txId}             gelir/gider
+tenants/{t}/prices/{priceId}                süt satış ve yem alış fiyat geçmişi (K032)
 tenants/{t}/drafts/{draftId}                fotoğraftan fatura/plaka taslağı (Faz 07)
 tenants/{t}/feedItems/{feedId}              yem kalemleri ve stok
 tenants/{t}/protocols/{protocolId}          aşı/bakım protokolleri (tenant'a özel kopya)

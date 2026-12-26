@@ -260,3 +260,29 @@ describe('assignMilking', () => {
       expect(assignMilking(d, recorded)).toBe(d);
   });
 });
+
+describe('planMilkSession (ölçer)', () => {
+  const meter = { overReadPct: 3, densityKgPerL: 1.03 };
+  const existing = {
+    id: 'eski',
+    type: 'milk_session',
+    date: '2026-03-10',
+    createdAt: '2026-03-10T06:00:00+03:00',
+    payload: { measurements: [{ animalId: 'a', liters: 12 }] },
+  } as unknown as EventOf<'milk_session'>;
+
+  it('yeni okumayı çevirir; kg bilgisi olmayan eski kaydı olduğu gibi korur', () => {
+    const plan = planMilkSession({
+      date: '2026-03-10',
+      measurements: [{ animalId: 'b', liters: 14 }],
+      existing,
+      cows: [],
+      meter,
+    });
+    expect(plan.draft?.payload.measurements).toEqual([
+      { animalId: 'a', liters: 12 },
+      { animalId: 'b', kg: 14, liters: 13.18, ...meter },
+    ]);
+    expect(plan.totalLiters).toBe(25.18);
+  });
+});

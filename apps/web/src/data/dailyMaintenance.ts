@@ -37,6 +37,8 @@ export interface MaintenanceDeps {
   /** Olay yazamayan rol (advisor) yalnızca önbelleği ısıtır. */
   canWrite: boolean;
   now?: () => Date;
+  /** Parametre değişince: bugün bakım yapılmış olsa da görevleri yeniden hesapla. */
+  force?: boolean;
 }
 
 /** Aktif hayvanların tümü. Sunucudan gelmediyse `complete: false` (eksik liste üzerinden yazılmaz). */
@@ -102,6 +104,7 @@ export async function runDailyMaintenance({
   tenantId,
   canWrite,
   now = () => new Date(),
+  force = false,
 }: MaintenanceDeps): Promise<boolean> {
   const at = now();
   const today = todayIstanbul(at);
@@ -112,7 +115,7 @@ export async function runDailyMaintenance({
   const raw = await readDoc(db, `tenants/${tenantId}/summary/current`);
   const parsed = SummarySchema.safeParse(raw);
   const summary = parsed.success ? parsed.data : undefined;
-  if (summary?.maintainedOn !== today) {
+  if (force || summary?.maintainedOn !== today) {
     const ops = planMaintenance({
       settings: await readSettings(db, tenantId),
       today,

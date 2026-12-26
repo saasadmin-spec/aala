@@ -13,6 +13,7 @@ import {
   resolveSettings,
   TaskSchema,
   type AnimalRecord,
+  type Meter,
   type DomainEvent,
   DomainEventSchema,
   type Settings,
@@ -78,7 +79,20 @@ export async function readTask(
   return data ? TaskSchema.parse(data) : undefined;
 }
 
-export async function readSettings(db: Firestore, tenantId: string): Promise<Settings> {
+/** Ayarlar ve (mekanik ölçer seçiliyse) dönüşüm katsayıları; tek doküman okuması. */
+export async function readTenantSettings(
+  db: Firestore,
+  tenantId: string,
+): Promise<{ settings: Settings; meter: Meter | undefined }> {
   const data = await readDoc(db, `tenants/${tenantId}`);
-  return resolveSettings((data?.settings ?? {}) as Partial<Settings>);
+  const settings = resolveSettings((data?.settings ?? {}) as Partial<Settings>);
+  const profile = data?.profile as { milkMeasurement?: string } | undefined;
+  const meter =
+    profile?.milkMeasurement === 'mechanical_meter'
+      ? { overReadPct: settings.meterOverReadPct, densityKgPerL: settings.milkDensityKgPerL }
+      : undefined;
+  return { settings, meter };
 }
+
+export const readSettings = async (db: Firestore, tenantId: string): Promise<Settings> =>
+  (await readTenantSettings(db, tenantId)).settings;

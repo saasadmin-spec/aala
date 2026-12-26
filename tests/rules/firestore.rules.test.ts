@@ -46,6 +46,7 @@ const COLLECTIONS = [
   'equipment',
   'transactions',
   'feedItems',
+  'prices',
   'protocols',
   'stats',
   'usage',
@@ -442,6 +443,30 @@ describe('finans', () => {
       await assertFails(getDoc(doc(as(role), `tenants/${A}/transactions/x1`)));
     await assertSucceeds(getDoc(doc(as('advisor'), `tenants/${A}/transactions/x1`)));
     await assertFails(setDoc(doc(as('advisor'), `tenants/${A}/transactions/n1`), { amount: 5 }));
+  });
+  it('fiyat: sahip ekler ve iptal eder; kimse değiştiremez ya da silemez, işçi göremez', async () => {
+    const price = {
+      kind: 'milk_sale',
+      unit: 'l',
+      unitPrice: 20,
+      validFrom: '2026-12-01',
+      createdBy: 'u1',
+      createdAt: NOW,
+    };
+    const ref = (role: Role, id = 'p1', tenant = A) =>
+      doc(as(role), `tenants/${tenant}/prices/${id}`);
+    await assertFails(setDoc(ref('worker', 'w'), price));
+    await assertFails(setDoc(ref('owner', 'b', B), price));
+    await assertFails(setDoc(ref('owner', 'n'), { ...price, unitPrice: 0 }));
+    await assertFails(setDoc(ref('owner', 'n'), { ...price, createdBy: 'baska' }));
+    await assertSucceeds(setDoc(ref('owner'), price));
+    await assertFails(getDoc(ref('worker')));
+    await assertSucceeds(getDoc(ref('advisor')));
+    await assertFails(updateDoc(ref('owner'), { unitPrice: 25 }));
+    await assertFails(deleteDoc(ref('owner')));
+    const voided = { voidedAt: NOW, voidedBy: 'u1' };
+    await assertSucceeds(updateDoc(ref('owner'), voided));
+    await assertFails(updateDoc(ref('owner'), voided));
   });
   it('kira sözleşmeleri finans gibi korunur', async () => {
     await assertFails(getDoc(doc(as('worker'), `tenants/${A}/leases/x1`)));

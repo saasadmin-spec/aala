@@ -24,6 +24,25 @@ export function SettingsHome() {
             </Link>
           </li>
         )}
+        {role && can(role, 'tenant.update') && (
+          <li>
+            <Link
+              to="/ayarlar/parametreler"
+              className="block min-h-primary rounded-row bg-surface p-4"
+            >
+              <span className="t-title block">{t('param.title')}</span>
+              <span className="t-meta block text-steel-text">{t('param.desc')}</span>
+            </Link>
+          </li>
+        )}
+        {role && can(role, 'finance.read') && (
+          <li>
+            <Link to="/ayarlar/fiyatlar" className="block min-h-primary rounded-row bg-surface p-4">
+              <span className="t-title block">{t('price.title')}</span>
+              <span className="t-meta block text-steel-text">{t('price.desc')}</span>
+            </Link>
+          </li>
+        )}
         {role && can(role, 'invites.manage') && (
           <li>
             <Link to="/ayarlar/ekip" className="block min-h-primary rounded-row bg-surface p-4">

@@ -50,6 +50,9 @@ export const SettingsSchema = z
     milkingsPerDay: z.union([z.literal(2), z.literal(3)]),
     milkingTimes: z.array(TimeSchema).min(2).max(3),
     testDayFrequency: z.enum(['every_milking', 'weekly', 'twice_monthly', 'monthly']),
+    /** Mekanik süt ölçerinin fazla gösterme payı (%) ve sütün yoğunluğu (K031). */
+    meterOverReadPct: z.number().min(0).max(20).default(3),
+    milkDensityKgPerL: z.number().min(1).max(1.1).default(1.03),
     /** Sabah bildirim saati (sağımdan 30 dk sonra; docs/10). */
     notificationTime: TimeSchema,
     // Kural pencereleri (docs/05). `default`: eski tenant dokümanlarında alan olmayabilir.
@@ -106,6 +109,8 @@ export const defaultSettings: Settings = {
   milkingsPerDay: 2,
   milkingTimes: ['05:30', '17:30'],
   testDayFrequency: 'twice_monthly',
+  meterOverReadPct: 3,
+  milkDensityKgPerL: 1.03,
   notificationTime: '06:00',
   heatWindowDays: 3,
   dryOffWindowDays: 5,

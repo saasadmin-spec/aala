@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { defaultSettings, type Settings } from '@suru/domain';
+import type { Meter, Settings } from '@suru/domain';
 import { useFeatures } from '../data/useFeatures';
-import { useRecords } from '../data/useRecords';
+import { reportFailure, useRecords } from '../data/useRecords';
 import { t } from '../i18n/t';
 import { ScreenHeader } from '../shells/ScreenHeader';
 import { MilkingScreen } from './MilkingScreen';
@@ -11,11 +11,18 @@ import { TankEntry } from './TankEntry';
 export function MilkPage() {
   const features = useFeatures();
   const records = useRecords();
-  const [settings, setSettings] = useState<Settings>(defaultSettings);
-  useEffect(() => void records?.settings().then(setSettings, console.error), [records]);
+  const [tenant, setTenant] = useState<{ settings: Settings; meter: Meter | undefined }>();
+  useEffect(() => {
+    void records
+      ?.settings()
+      .then(async (settings) => setTenant({ settings, meter: await records.meter() }))
+      .catch(reportFailure);
+  }, [records]);
 
-  if (!features) return null;
-  if (features.milkingMode) return <MilkingScreen settings={settings} />;
+  // Ölçer bilgisi gelmeden sayılar litre sanılmasın.
+  if (!features || !tenant) return null;
+  if (features.milkingMode)
+    return <MilkingScreen settings={tenant.settings} meter={tenant.meter} />;
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-gutter py-4">
       <ScreenHeader title={t('milking.title')} />

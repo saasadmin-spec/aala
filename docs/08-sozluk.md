@@ -34,6 +34,7 @@ Yeni bir alan terimi gerektiğinde önce buraya bakın; yoksa ekleyin ve aynı P
 | Tırnak kesimi | `hoof_trim` | |
 | Süt kontrolü (bireysel ölçüm) | `milk_test` | |
 | Tank sütü toplamı | `herd_milk_total` | |
+| Süt ölçeri okuması | `kg` | mekanik ölçer; litreye K031 ile çevrilir (`liters`) |
 | Somatik hücre sayısı | `scc` | |
 | Rasyon | `ration` | |
 | Toplam karma rasyon | `tmr` | |
