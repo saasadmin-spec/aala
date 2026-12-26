@@ -7,6 +7,7 @@ türetilir ve okuma maliyetini düşürmek için denormalize olarak saklanır.
 
 ```
 users/{uid}                                 profil, tercih edilen tenant, bildirim tokenları
+  push{slot, devices}, lastDigestOn        bildirim tercihi ve cihazlar (K033)
 tenants/{tenantId}                          ad, profile, modules, features, settings, onboarding, plan, createdAt (bkz. docs/10)
 tenants/{t}/members/{uid}                   role, displayName, invitedBy, joinedAt
 tenants/{t}/invites/{sha256(kod)}           role, createdBy, createdAt, expiresAt (yalnızca sunucu yazar; bkz. K020)

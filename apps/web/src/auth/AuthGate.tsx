@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { SummaryProvider } from '../data/SummaryProvider';
+import { usePushRefresh } from '../data/usePushRefresh';
 import { useDailyMaintenance } from '../data/useDailyMaintenance';
 import { t } from '../i18n/t';
 import { useAuth } from './index';
@@ -11,6 +12,7 @@ export function AuthGate() {
   const tenantId = useAuth((s) => s.activeTenantId);
   const role = useAuth((s) => s.memberships.find((m) => m.tenantId === s.activeTenantId)?.role);
   useDailyMaintenance(tenantId, role);
+  usePushRefresh();
   if (status === 'loading') {
     return (
       <div className="flex h-full items-center justify-center">

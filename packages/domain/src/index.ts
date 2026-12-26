@@ -47,3 +47,4 @@ export * from './photo/bulkAnimals';
 export * from './photo/draft';
 export * from './settings/parameters';
 export * from './finance/prices';
+export * from './notify/digest';

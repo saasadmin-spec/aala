@@ -17,7 +17,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 06 Ses girişi | ✅ | Kod bitti, E2E 88/88 (K027); canlıda (PR 16) ve ürün sahibinin ilk denemesi başarılı. Telefonda uçak modu denemesi geçti; sahada kullanım geri bildirimi beklenecek |
 | 07 Fotoğraf girişi | 🟨 | Dağıtıldı ve yayında (PR 20), E2E 94/94 (K029). Bekleyen: telefonda deneme, gerçek fotoğraflarla `eval:photo`, 20 hayvan / 10 dk saha testi |
 | 08 Sağım modu | 🟨 | Düğmeyle konuşan sağım ekranı, onay listesi, çevrimdışı kuyruk ve tank girişi bitti (K030). Bekleyen: ahır dinleme denemesi ve elsiz dinleme (4. adım), sahada 8 ineklik oturum |
-| 09 Bildirimler | ⬜ | |
+| 09 Bildirimler | 🟨 | Kod bitti (K033). Bekleyen: Web Push anahtarı, functions + rules dağıtımı, iPhone ve Android'de deneme |
 | 10 Raporlar ve KPI | ⬜ | |
 | 11 Ekipman bakımı | ⬜ | |
 | 12 Finans ve yem | ⬜ | |
@@ -26,10 +26,16 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-26 — Faz 09 bildirimler (K033)
+- Yapılan: `planDigest` (domain), `sendDigests` zamanlanmış işlevi, Ayarlar > Bildirimler, `push-sw.js`, `users/{uid}.push` kuralı. Aura Çiftliği ve Deneme'ye 23 hayvanlık gerçek liste aktarıldı.
+- Testler: birim 641, kurallar 155, E2E 118/118. Gerçek bildirim hiçbir cihazda denenmedi; ayar ekranının "açık" hali de görülmedi (emulator'da anahtar yok).
+- Sırada: Firebase konsolunda Web Push sertifikası, `VITE_FIREBASE_VAPID_KEY` Vercel'e, `firebase deploy --only functions,firestore:rules` (Cloud Scheduler API açılır), telefonda deneme.
+- Firestore: saati gelen kullanıcı başına 2 okuma + 1 yazma; boş çalışmalar günde en çok 48 okuma.
+
 ### 2026-12-26 — Parametre ve fiyat ekranları (K032)
 - Yapılan: Ayarlar > Parametreler (ölçer payı, yoğunluk, sütten kesme, ağız sütü, düve yaşı, üreme günleri; yalnızca sahip; kayıttan sonra açık görevler yeniden hesaplanır). Ayarlar > Fiyatlar (süt satış ve yem alış fiyatları, geçerlilik tarihiyle; silinmez, iptal edilir; işçi ve veteriner göremez).
 - Testler: birim 593, kurallar 153, E2E 117/117 (`docs/screenshots/08/mobil-10..12`).
-- **Dağıtım bekliyor:** `firestore.rules` (yeni `prices`). Dağıtılmadan canlıda Fiyatlar ekranı okuyamaz ve kaydedemez.
+- `firestore.rules` (yeni `prices`) 2026-12-26'da dağıtıldı; PR 26 birleştirildi.
 - Firestore: parametre ekranı 1 okuma; kayıtta 1 yazma + görev yenileme (aktif hayvan sayısı kadar okuma). Fiyat ekranı en çok 40 okuma; kayıt ve iptal 1 yazma.
 - Açık: fiyatlar henüz hiçbir hesapta kullanılmıyor (Faz 12). Biyolojik varsayılanlar veteriner onayı bekliyor (TODO(uzman)).
 

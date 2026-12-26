@@ -1,3 +1,6 @@
+import type { Messaging } from 'firebase-admin/messaging';
+import type { DigestStore, Message } from './core/sendDigests';
+import { FieldValue } from 'firebase-admin/firestore';
 import {
   InviteDocSchema,
   MemberDocSchema,
@@ -117,3 +120,40 @@ export function adminUsageStore(db: Firestore): UsageStore {
       }),
   };
 }
+
+export function adminDigestStore(db: Firestore): DigestStore {
+  return {
+    usersAt: async (slot) => {
+      const snap = await db.collection('users').where('push.slot', '==', slot).limit(500).get();
+      return snap.docs.map((d) => ({ uid: d.id, data: d.data() }));
+    },
+    summary: async (tenantId) => (await db.doc(`tenants/${tenantId}/summary/current`).get()).data(),
+    markSent: async (uid, today) => {
+      await db.doc(`users/${uid}`).update({ lastDigestOn: today });
+    },
+    removeDevices: async (uid, ids) => {
+      await db
+        .doc(`users/${uid}`)
+        .update(Object.fromEntries(ids.map((id) => [`push.devices.${id}`, FieldValue.delete()])));
+    },
+  };
+}
+
+/** Yalnızca veri iletisi: bildirimi servis çalışanı gösterir (`apps/web/public/push-sw.js`). */
+export function fcmSender(messaging: Messaging) {
+  return async (tokens: string[], message: Message): Promise<number[]> => {
+    const result = await messaging.sendEachForMulticast({
+      tokens,
+      data: { ...message },
+      webpush: { headers: { Urgency: 'high', TTL: '43200' } },
+    });
+    return result.responses.flatMap((r, i) =>
+      r.error && DEAD_TOKEN.includes(r.error.code) ? [i] : [],
+    );
+  };
+}
+
+const DEAD_TOKEN = [
+  'messaging/registration-token-not-registered',
+  'messaging/invalid-registration-token',
+];

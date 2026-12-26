@@ -561,6 +561,25 @@ export const tr = {
   'stage.closeUp': 'Yakın kuru',
 
   'tag.withdrawal': 'Arınma süresinde',
+  'notify.screen.title': 'Bildirimler',
+  'notify.screen.desc': 'Sabah iş özeti ve saati',
+  'notify.screen.body':
+    'Günde tek bildirim: bugünkü ve geciken işler, seçtiğiniz saatte. İş yoksa bildirim gelmez.',
+  'notify.time': 'Bildirim saati',
+  'notify.on': 'Bildirimler açık',
+  'notify.off': 'Bildirimler kapalı',
+  'notify.enable': 'Bildirimleri aç',
+  'notify.addDevice': 'Bu telefonda da aç',
+  'notify.disable': 'Bildirimleri kapat',
+  'notify.error': 'Kaydedilemedi. İzin verdiğinizden ve bağlantınızdan emin olup yeniden deneyin.',
+  'notify.support.install':
+    'iPhone’da bildirim için uygulamayı ana ekrana ekleyin: Safari’de Paylaş düğmesi, sonra “Ana Ekrana Ekle”. Ardından simgeden açıp bu sayfaya dönün.',
+  'notify.support.denied':
+    'Bu telefonda bildirim izni kapalı. Telefon ayarlarından bu uygulamanın bildirimlerini açın.',
+  'notify.support.unsupported': 'Bu tarayıcı bildirim göndermeyi desteklemiyor.',
+  'notify.support.unconfigured': 'Bildirimler henüz kurulmadı.',
+  'notify.title': 'Bugün {n} iş',
+  'notify.more': 've {n} iş daha',
   'task.done': 'Yapıldı',
   'task.snooze': 'Ertele',
   'task.snoozed': 'Ertelendi',

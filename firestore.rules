@@ -71,11 +71,21 @@ service cloud.firestore {
 
     // ── Kullanıcı profili ────────────────────────────────────────────────────
     // Oluşturma/silme yalnızca sunucudan (ownedTenantCount kota sayacını korur).
+    // Bildirim tercihi: saat dilimi ve en çok 10 cihaz.
+    function validPush(p) {
+      return p is map
+        && p.keys().hasOnly(['slot', 'devices'])
+        && (!('slot' in p) || p.slot.matches('off|([01][0-9]|2[0-3]):(00|30)'))
+        && (!('devices' in p) || (p.devices is map && p.devices.size() <= 10));
+    }
+
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['displayName', 'email', 'preferredTenantId'])
+             .hasOnly(['displayName', 'email', 'preferredTenantId', 'push'])
+        && (!('push' in request.resource.data.diff(resource.data).affectedKeys())
+            || validPush(request.resource.data.push))
         && (!('preferredTenantId' in request.resource.data.diff(resource.data).affectedKeys())
             || isMember(request.resource.data.preferredTenantId));
     }

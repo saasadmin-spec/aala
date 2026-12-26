@@ -43,6 +43,17 @@ export function SettingsHome() {
             </Link>
           </li>
         )}
+        {role !== 'advisor' && (
+          <li>
+            <Link
+              to="/ayarlar/bildirimler"
+              className="block min-h-primary rounded-row bg-surface p-4"
+            >
+              <span className="t-title block">{t('notify.screen.title')}</span>
+              <span className="t-meta block text-steel-text">{t('notify.screen.desc')}</span>
+            </Link>
+          </li>
+        )}
         {role && can(role, 'invites.manage') && (
           <li>
             <Link to="/ayarlar/ekip" className="block min-h-primary rounded-row bg-surface p-4">

@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       // `/__/` Firebase giriş yardımcılarıdır (vercel.json vekili); service worker index.html vermemeli.
-      workbox: { navigateFallbackDenylist: [/^\/__\//] },
+      workbox: { navigateFallbackDenylist: [/^\/__\//], importScripts: ['push-sw.js'] },
       manifest: {
         name: 'Sürü Asistanı',
         short_name: 'Sürü',

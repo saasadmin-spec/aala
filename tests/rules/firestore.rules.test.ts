@@ -575,3 +575,26 @@ describe('fotoğraf taslakları', () => {
     await assertFails(setDoc(ref('owner'), { ...draft('equipment', 'u1'), id: 'baska' }));
   });
 });
+
+describe('bildirim tercihi', () => {
+  const push = { slot: '07:30', devices: { d1: { token: 't', updatedAt: NOW } } };
+  const ref = (uid: string) => doc(as(null, A, uid), 'users/u1');
+  beforeEach(() =>
+    env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'users/u1'), { ownedTenantCount: 1, createdAt: NOW });
+    }),
+  );
+  it('kişi yalnızca kendi tercihini yazar', async () => {
+    await assertSucceeds(updateDoc(ref('u1'), { push }));
+    await assertSucceeds(updateDoc(ref('u1'), { 'push.slot': 'off' }));
+    await assertFails(updateDoc(ref('u2'), { push }));
+    await assertFails(getDoc(ref('u2')));
+  });
+  it('geçersiz saat, fazla alan ve sunucu alanı reddedilir', async () => {
+    await assertFails(updateDoc(ref('u1'), { push: { slot: '07:15' } }));
+    await assertFails(updateDoc(ref('u1'), { push: { ...push, extra: 1 } }));
+    await assertFails(updateDoc(ref('u1'), { lastDigestOn: '2026-12-09' }));
+    const many = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`d${i}`, {}]));
+    await assertFails(updateDoc(ref('u1'), { push: { devices: many } }));
+  });
+});

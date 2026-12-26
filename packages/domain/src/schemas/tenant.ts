@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { NonEmptyString, TimestampSchema } from './primitives';
+import { ISODateSchema, NonEmptyString, TimestampSchema } from './primitives';
 import {
   FeaturesSchema,
   ModulesSchema,
@@ -7,6 +7,7 @@ import {
   OnboardingStateSchema,
 } from './onboarding';
 import { SettingsSchema } from './settings';
+import { PushSchema } from '../notify/digest';
 
 export const ROLES = ['owner', 'manager', 'worker', 'vet', 'advisor'] as const;
 export const RoleSchema = z.enum(ROLES);
@@ -68,6 +69,10 @@ export const UserDocSchema = z
     ownedTenantCount: z.number().int().nonnegative(),
     /** Claims boyut sınırı aşıldığında sunucu işaretler. */
     claimsOverflow: z.boolean().optional(),
+    /** Bildirim tercihi ve cihazlar (kullanıcı yazar). */
+    push: PushSchema.optional(),
+    /** Aynı gün ikinci bildirim gitmesin (sunucu yazar). */
+    lastDigestOn: ISODateSchema.optional(),
     createdAt: TimestampSchema,
   })
   .strict();

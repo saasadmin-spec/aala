@@ -10,7 +10,7 @@
       "destination": "https://aala-1a8bb.firebaseapp.com/__/:path*"
     },
     {
-      "source": "/((?!assets/|sw\\.js|registerSW\\.js|workbox-.*\\.js|manifest\\.webmanifest|icon.*\\.(?:png|svg)).*)",
+      "source": "/((?!assets/|sw\\.js|push-sw\\.js|registerSW\\.js|workbox-.*\\.js|manifest\\.webmanifest|icon.*\\.(?:png|svg)).*)",
       "destination": "/index.html"
     }
   ],
@@ -27,7 +27,7 @@
       ]
     },
     {
-      "source": "/(sw\\.js|registerSW\\.js|workbox-.*\\.js|manifest\\.webmanifest|index\\.html)",
+      "source": "/(sw\\.js|push-sw\\.js|registerSW\\.js|workbox-.*\\.js|manifest\\.webmanifest|index\\.html)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
     },
     {
