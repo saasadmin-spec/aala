@@ -72,12 +72,16 @@ export function scoreCase(
   const exp = expected.map(flat);
   const act = actual.map(flat);
 
+  // Rapor kimliği yalnızca beklenende yazılıysa karşılaştırılır.
+  const byReport = exp.some((c) => c.tool === 'show_report' && typeof c.reportId === 'string');
   const toolKey = (cs: Loose[]): string[] =>
     cs
       .flatMap((c) =>
         c.tool === 'record_events'
           ? eventsOf(c).map((e) => `record:${String(e.type)}`)
-          : [String(c.tool)],
+          : byReport && c.tool === 'show_report'
+            ? [`show_report:${String(c.reportId)}`]
+            : [String(c.tool)],
       )
       .sort();
   const tool = same(toolKey(exp), toolKey(act));

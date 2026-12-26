@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // Grafik parçası sonradan yüklenir; geliştirme sunucusu ilk açılışta sayfayı yenilemesin.
+  optimizeDeps: { include: ['recharts'] },
   plugins: [
     react(),
     VitePWA({

@@ -1,0 +1,228 @@
+[
+  {
+    "text": "Son iki ayda Sarıkız'ın süt grafiği",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "animal_milk_curve",
+        "params": {
+          "animalRef": "Sarıkız"
+        }
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Benekli'nin süt eğrisini aç",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "animal_milk_curve",
+        "params": {
+          "animalRef": "Benekli"
+        }
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Bu yıl kaç doğum bekliyoruz",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "upcoming_calvings"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Bu ay kim doğuracak",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "upcoming_calvings"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Gelecek ay kaç inek doğuracak",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "upcoming_calvings"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Kuruya ayrılacak inekler hangileri",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "dry_off_list"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Önümüzdeki iki haftada kaç inek kuruya ayrılacak",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "dry_off_list"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Sürüde kaç hayvan var",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "herd_overview"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Sürü özetini göster",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "herd_overview"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Gebelik muayenesi bekleyenler kimler",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "repro_calendar"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Üreme takvimini aç",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "repro_calendar"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Düvelerin durumu nasıl",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "heifer_pipeline"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Kaç düvemiz var, hangileri gebe",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "heifer_pipeline"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Son altı ayda süt üretimi nasıl gitti",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "herd_milk_trend"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Aylık süt eğilimini göster",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "herd_milk_trend"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "İnek başına günlük süt kaç litre",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "kpi_milk"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Sağmal oranımız ne",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "kpi_milk"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Buzağılama aralığımız kaç gün",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "kpi_repro"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Gebe kalma oranı nedir",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "kpi_repro"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Boş gün sayımız kaç",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "show_report",
+        "reportId": "kpi_repro"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  }
+]

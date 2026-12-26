@@ -5,6 +5,7 @@ import { ScreenHeader } from './ScreenHeader';
 
 export const SCREENS: { to: string; key: TrKey }[] = [
   { to: '/hayvanlar', key: 'screens.animals' },
+  { to: '/raporlar', key: 'screens.reports' },
   { to: '/kayit', key: 'today.record' },
   { to: '/hayvan-ekle', key: 'today.addAnimal' },
   { to: '/toplu-kurulum', key: 'photo.bulk.title' },

@@ -48,3 +48,6 @@ export * from './photo/draft';
 export * from './settings/parameters';
 export * from './finance/prices';
 export * from './notify/digest';
+export * from './kpi/types';
+export * from './kpi/repro';
+export * from './kpi/milk';

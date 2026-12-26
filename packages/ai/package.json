@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@suru/domain": "workspace:*",
+    "@suru/reports": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { reportPath } from '../reports/reportLink';
 import { applyCorrection, type ToolCall, type VoiceAction, type VoiceItem } from '@suru/ai';
 import {
   correctedFields,
@@ -102,6 +104,7 @@ export function VoiceControl(props: Props) {
   const [view, setView] = useState<View>();
   const herd = [...animals.values()];
   const userId = useAuth((s) => s.user?.uid);
+  const navigate = useNavigate();
   const queue = useVoiceQueue(tenantId ?? undefined, userId);
   const failed = useRef(new Set<string>());
 
@@ -133,6 +136,9 @@ export function VoiceControl(props: Props) {
       }
       case 'undo':
         return props.onUndo ? { kind: 'undo' } : message('voice.undo.none');
+      case 'show_report':
+        navigate(reportPath(action.reportId, action.params));
+        return undefined;
       case 'not_yet':
         return message(`voice.notYet.${action.feature}`);
       default:
