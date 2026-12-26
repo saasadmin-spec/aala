@@ -212,4 +212,5 @@ Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
 - Sağım modunda model ad için soru sormaz (`MILKING_NOTES`): bilinmeyen ya da iki ineğe uyan ad olduğu gibi gelir, kullanıcı ekranda seçer. Canlı modelde 8 cümle × 2 tur doğrulandı. Sunucu ve ana ses talimatı değişmedi.
 - Sınır: çevrimdışıyken o günün kaydı önbellekte yoksa birleştirilemez, ikinci bir olay oluşur.
 - **Ek (tank toplamı):** birleştirme kayıt servisindedir, bu yüzden tüm giriş yollarında geçerlidir. Aynı partide aynı gün ve sağım için birden çok toplam varsa hiçbiri değiştirilmez. Geri alma, yerine geçilmiş toplamı yeni olay olarak geri yazar.
-- **Ek (inek ölçümü):** `milk_session` de kayıt servisinde birleşir (`mergeMilkDrafts`); geri alma aynı yolla eski oturumu geri yazar. Sağım belirtilmeyen ölçüm `day` sayılır, sabah/akşam kayıtlarıyla birleştirilmez.
+- **Ek (inek ölçümü):** `milk_session` de kayıt servisinde birleşir (`mergeMilkDrafts`); geri alma aynı yolla eski oturumu geri yazar. 
+- **Ek (vardiya, ürün sahibi 2026-12-26):** inek ölçümü sağım bazında saklanır; söylenmeyen sağım kayıt anından deterministik yazılır (`assignMilking`), başka güne aitse kullanıcı seçer. Tank kantarı günde bir okunur ve tank her gün boşalır: `herd_milk_total` sağım taşımaz, gün başına tektir.

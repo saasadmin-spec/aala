@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { allowedMilkings, todayIstanbul, type MilkingSlot, type Settings } from '@suru/domain';
+import { todayIstanbul } from '@suru/domain';
 import { BigButton } from '../components/BigButton';
-import { SelectField } from '../components/SelectField';
 import { TextField } from '../components/TextField';
 import type { EventDraft } from '../data/records';
 import { reportFailure, useRecords } from '../data/useRecords';
@@ -9,12 +8,11 @@ import { t } from '../i18n/t';
 import { ConfirmRecord } from '../record/ConfirmRecord';
 import { parseLiters } from './MilkingReview';
 
-/** Tank sütü hızlı girişi. Aynı gün ve sağımın kaydı varsa yenisi onun yerine geçer (K030). */
-export function TankEntry({ milkingsPerDay }: { milkingsPerDay: Settings['milkingsPerDay'] }) {
+/** Tank kantarındaki günlük değer. Günde tek kayıttır; ikincisi öncekinin yerine geçer (K030). */
+export function TankEntry() {
   const records = useRecords();
   const today = todayIstanbul(new Date());
   const [text, setText] = useState('');
-  const [milking, setMilking] = useState<MilkingSlot>('day');
   const [pending, setPending] = useState<EventDraft>();
   const [saved, setSaved] = useState<string>();
   const liters = parseLiters(text);
@@ -26,7 +24,7 @@ export function TankEntry({ milkingsPerDay }: { milkingsPerDay: Settings['milkin
       type: 'herd_milk_total',
       date: today,
       source: 'manual',
-      payload: { liters, milking },
+      payload: { liters },
     } as EventDraft);
   };
 
@@ -53,16 +51,6 @@ export function TankEntry({ milkingsPerDay }: { milkingsPerDay: Settings['milkin
           {saved}
         </p>
       )}
-      <SelectField
-        id="tank-slot"
-        label={t('milking.tank.slot')}
-        value={milking}
-        onChange={(v) => setMilking(v as MilkingSlot)}
-        options={allowedMilkings(milkingsPerDay).map((value) => ({
-          value,
-          label: t(`milking.slot.${value}`),
-        }))}
-      />
       <TextField
         id="tank-liters"
         label={t('milking.tank.liters')}

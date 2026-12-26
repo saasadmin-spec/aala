@@ -9,6 +9,7 @@ import {
   type MilkCow,
   matchHerdTotals,
   mergeMilkDrafts,
+  assignMilking,
 } from './session';
 
 const TODAY = '2026-10-15';
@@ -134,7 +135,6 @@ describe('sağım oturumu', () => {
     ];
     expect(findMilkRecord(events, 'milk_session', TODAY, 'morning')?.id).toBe('new');
     expect(findMilkRecord(events, 'milk_session', TODAY, 'evening')).toBeUndefined();
-    expect(findMilkRecord(events, 'herd_milk_total', TODAY, 'morning')).toBeUndefined();
   });
 
   it('saate en yakın sağımı önerir (gece yarısı sarar)', () => {
@@ -162,11 +162,10 @@ describe('matchHerdTotals', () => {
       ...extra,
     }) as unknown as DomainEvent;
 
-  it('aynı gün ve sağımın kaydını bulur; boş sağım gün toplamıdır', () => {
-    expect(matchHerdTotals([draft('day')], [old('a')]).get(0)?.id).toBe('a');
+  it('aynı günün kaydını bulur; sağım ayrımı yoktur', () => {
+    expect(matchHerdTotals([draft('evening')], [old('a')]).get(0)?.id).toBe('a');
   });
-  it('başka sağım, başka gün ve iptal edilmiş kayıt eşleşmez', () => {
-    expect(matchHerdTotals([draft('morning')], [old('a')]).size).toBe(0);
+  it('başka gün ve iptal edilmiş kayıt eşleşmez', () => {
     expect(matchHerdTotals([draft(undefined, '2026-03-11')], [old('a')]).size).toBe(0);
     const voided = old('a', { voidedAt: '2026-03-10T07:00:00+03:00' });
     expect(matchHerdTotals([draft()], [voided]).size).toBe(0);
@@ -234,5 +233,30 @@ describe('mergeMilkDrafts', () => {
       expect(result.drafts).toEqual(drafts);
       expect(result.replaced).toEqual([]);
     }
+  });
+});
+
+describe('assignMilking', () => {
+  const recorded = { date: '2026-03-10', time: '18:10', milkingTimes: ['05:30', '17:30'] };
+  const draft = (extra: object = {}, date = '2026-03-10', type = 'milk_session') => ({
+    type,
+    date,
+    payload: { measurements: [], ...extra },
+  });
+
+  it('söylenmeyen sağımı kayıt saatinden yazar (gece yarısı sınırı dahil)', () => {
+    expect(assignMilking(draft(), recorded).payload).toMatchObject({ milking: 'evening' });
+    const night = assignMilking(draft(), { ...recorded, time: '23:00' });
+    expect(night.payload).toMatchObject({ milking: 'evening' });
+    const dawn = assignMilking(draft(), { ...recorded, time: '04:00' });
+    expect(dawn.payload).toMatchObject({ milking: 'morning' });
+  });
+  it('söylenen sağımı, başka günü ve tank toplamını değiştirmez', () => {
+    for (const d of [
+      draft({ milking: 'morning' }),
+      draft({}, '2026-03-09'),
+      draft({}, '2026-03-10', 'herd_milk_total'),
+    ])
+      expect(assignMilking(d, recorded)).toBe(d);
   });
 });

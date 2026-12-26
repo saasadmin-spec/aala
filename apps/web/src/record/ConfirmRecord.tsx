@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { validateDraft, type AnimalView, type ISODate, type Summary } from '@suru/domain';
+import {
+  allowedMilkings,
+  defaultSettings,
+  validateDraft,
+  type AnimalView,
+  type ISODate,
+  type Summary,
+} from '@suru/domain';
 import { ConfirmationSheet } from '../components/ConfirmationSheet';
 import { BigButton } from '../components/BigButton';
 import { SelectField } from '../components/SelectField';
@@ -46,6 +53,12 @@ export function ConfirmRecord(props: Props) {
   const [busy, setBusy] = useState(false);
   const records = useRecords();
   const [replaced, setReplaced] = useState<string[]>([]);
+  const [milkingsPerDay, setMilkingsPerDay] = useState(defaultSettings.milkingsPerDay);
+  const hasSession = props.drafts.some((d) => d.type === 'milk_session');
+  useEffect(() => {
+    if (hasSession)
+      void records?.settings().then((s) => setMilkingsPerDay(s.milkingsPerDay), reportFailure);
+  }, [records, hasSession]);
   useEffect(() => {
     let current = true;
     records
@@ -68,7 +81,10 @@ export function ConfirmRecord(props: Props) {
 
   const checks = drafts.map((d) => validateDraft(d, animals.get(d.animalIds?.[0] ?? ''), today));
   const issues = [...new Set(checks.flatMap((c) => [...c.errors, ...c.warnings]))];
-  const blocked = checks.some((c) => c.errors.length > 0) || drafts.length === 0;
+  const slotOf = (d: EventDraft) => (d.payload as { milking?: string }).milking;
+  // Geçmiş güne ait inek ölçümünde sağım tahmin edilmez; seçilmeden onaylanamaz.
+  const slotMissing = drafts.some((d) => d.type === 'milk_session' && !slotOf(d));
+  const blocked = slotMissing || checks.some((c) => c.errors.length > 0) || drafts.length === 0;
   const save = (next: EventDraft[]) => {
     setBusy(true);
     onConfirm(next);
@@ -100,7 +116,12 @@ export function ConfirmRecord(props: Props) {
               dateLabel: dateLabel(d.date, today),
             };
           })}
-          notes={[...issues.map((i) => t(`issue.${i}`)), ...replaced, ...(props.extraNotes ?? [])]}
+          notes={[
+            ...issues.map((i) => t(`issue.${i}`)),
+            ...replaced,
+            ...(slotMissing ? [t('milking.slot.required')] : []),
+            ...(props.extraNotes ?? []),
+          ]}
           {...(props.heard && { heard: props.heard })}
           disabled={busy || blocked}
           {...(choices && {
@@ -113,6 +134,26 @@ export function ConfirmRecord(props: Props) {
           {...(!editing && { onEdit: () => setEditing(true) })}
           onCancel={onCancel}
         >
+          {drafts.map((d, i) =>
+            d.type === 'milk_session' && (editing || !slotOf(d)) ? (
+              <SelectField
+                key={`milking-${i}`}
+                id={`milking-${i}`}
+                label={t('milking.slot')}
+                value={slotOf(d) ?? ''}
+                onChange={(v) =>
+                  v && update(i, { payload: { ...(d.payload as object), milking: v } } as never)
+                }
+                options={[
+                  { value: '', label: t('form.choose') },
+                  ...allowedMilkings(milkingsPerDay).map((value) => ({
+                    value,
+                    label: t(`milking.slot.${value}`),
+                  })),
+                ]}
+              />
+            ) : null,
+          )}
           {editing &&
             drafts.map((d, i) => (
               <div key={i} className="mt-3 flex flex-wrap items-end gap-3">

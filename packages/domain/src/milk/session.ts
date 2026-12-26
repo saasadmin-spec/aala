@@ -62,7 +62,7 @@ export const milkingCowIds = (cows: readonly MilkCow[]): string[] =>
 const slotOf = (milking: MilkingSlot | undefined): MilkingSlot => milking ?? 'day';
 
 /** Aynı gün ve aynı sağımın iptal edilmemiş son kaydı. */
-export function findMilkRecord<T extends 'milk_session' | 'herd_milk_total'>(
+export function findMilkRecord<T extends 'milk_session'>(
   events: readonly DomainEvent[],
   type: T,
   date: ISODate,
@@ -150,30 +150,50 @@ export function suggestMilking(time: string, milkingTimes: readonly string[]): M
   return milkingTimes.length ? slots[best]! : 'day';
 }
 
+/** O günün iptal edilmemiş son tank toplamı. Tank günde bir kez okunur; sağım ayrımı yoktur. */
+export function findHerdTotal(
+  events: readonly DomainEvent[],
+  date: ISODate,
+): EventOf<'herd_milk_total'> | undefined {
+  return events
+    .filter((e): e is EventOf<'herd_milk_total'> => e.type === 'herd_milk_total')
+    .filter((e) => e.date === date && !e.voidedAt)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .at(-1);
+}
+
 /**
  * Yeni tank toplamlarının yerine geçeceği kayıtlar (taslak sırası → eski olay). Aynı partide aynı
- * gün ve sağım birden çok kez geçiyorsa hiçbiri değiştirilmez: hangi değerin kalacağı belli değildir.
+ * gün birden çok kez geçiyorsa hiçbiri değiştirilmez: hangi değerin kalacağı belli değildir.
  */
 export function matchHerdTotals(
-  drafts: readonly {
-    type: string;
-    date: ISODate;
-    payload: unknown;
-    replacesEventId?: string | undefined;
-  }[],
+  drafts: readonly { type: string; date: ISODate; replacesEventId?: string | undefined }[],
   events: readonly DomainEvent[],
 ): Map<number, EventOf<'herd_milk_total'>> {
-  const slot = (payload: unknown) => (payload as { milking?: MilkingSlot }).milking;
-  const key = (d: { date: ISODate; payload: unknown }) => `${d.date}:${slotOf(slot(d.payload))}`;
   const totals = drafts.filter((d) => d.type === 'herd_milk_total');
   const matches = new Map<number, EventOf<'herd_milk_total'>>();
   drafts.forEach((d, i) => {
     if (d.type !== 'herd_milk_total' || d.replacesEventId !== undefined) return;
-    if (totals.filter((x) => key(x) === key(d)).length > 1) return;
-    const found = findMilkRecord(events, 'herd_milk_total', d.date, slot(d.payload));
+    if (totals.filter((x) => x.date === d.date).length > 1) return;
+    const found = findHerdTotal(events, d.date);
     if (found) matches.set(i, found);
   });
   return matches;
+}
+
+/**
+ * Sağımı söylenmemiş inek ölçümüne kayıt anına en yakın sağımı yazar. Kayıt gününden başka bir güne
+ * ait ölçüm tahmin edilmez; kullanıcı onay kartında seçer.
+ */
+export function assignMilking<D extends { type: string; date: ISODate; payload: unknown }>(
+  draft: D,
+  recorded: { date: ISODate; time: string; milkingTimes: readonly string[] },
+): D {
+  if (draft.type !== 'milk_session' || draft.date !== recorded.date) return draft;
+  const payload = draft.payload as { milking?: MilkingSlot };
+  if (payload.milking) return draft;
+  const milking = suggestMilking(recorded.time, recorded.milkingTimes);
+  return { ...draft, payload: { ...payload, milking } };
 }
 
 interface MilkDraft {
@@ -185,7 +205,7 @@ interface MilkDraft {
 }
 
 /**
- * Süt taslaklarını aynı gün ve sağımın kaydıyla birleştirir (K030). Tank toplamında yenisi eskisinin
+ * Süt taslaklarını aynı gün ve sağımın kaydıyla birleştirir (K030). Tank toplamı günde tektir, yenisi eskisinin
  * yerine geçer; inek ölçümlerinde yeni değer geçerli, söylenmeyenler korunur. Aynı partide bir inek
  * aynı sağım için iki kez geçiyorsa dokunulmaz: hangi değerin kalacağı belli değildir.
  */
@@ -200,6 +220,13 @@ export function mergeMilkDrafts<D extends MilkDraft>(
     merged[i] = { ...drafts[i]!, replacesEventId: old.id };
     replaced.push(old);
   }
+  // Tank toplamı sağım taşımaz.
+  merged.forEach((d, i) => {
+    if (d?.type !== 'herd_milk_total') return;
+    const payload = { ...(d.payload as { milking?: MilkingSlot }) };
+    delete payload.milking;
+    merged[i] = { ...d, payload };
+  });
 
   const groups = new Map<string, number[]>();
   drafts.forEach((d, i) => {

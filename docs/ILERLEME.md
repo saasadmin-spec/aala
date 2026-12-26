@@ -31,7 +31,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 - Yapılan: aynı gün ve sağımın tank toplamı hangi yoldan girilirse girilsin (ana ekran sesi, tank girişi) öncekinin yerine geçer; onay kartı bunu söyler; "Geri al" eski değeri yeni kayıt olarak geri yazar. E2E 108/108.
 - Firestore: tank toplamı kaydında o günün olayları iki kez okunur (kart ve kayıt; en çok 50'şer). Diğer kayıtlarda ek okuma yok.
 - Aynı dalda ek: ana ekran mikrofonundan söylenen inek bazlı süt ölçümü de aynı gün ve sağımın kaydına eklenir. E2E 110/110.
-- Açık: sağım söylenmezse kayıt "gün toplamı" sayılır; aynı gün "sabah" kaydıyla birleşmez ve toplamlar üst üste eklenir.
+- Ürün sahibinin kararı: inek sütü her sağım için ayrı kayıt, tank günde bir kez. Sağım söylenmezse kayıt saatinden yazılır ve onay kartında görünür; geçmiş güne ait ölçümde seçilmeden onaylanamaz. Tank girişinden sağım seçimi kalktı. Canlı modelde 7 cümle ×2: söylenen sağım doğru, söylenmeyen boş.
 
 ### 2026-12-26 — Faz 08 sağım modu (K030), elsiz dinleme hariç
 - Yapılan: ahır dinleme deneme sayfası (PR 23); sağım oturumu birleştirme; `/sagim` ekranı (düğmeyle konuşma, biriken liste, hayvanı bulunamayan ölçüm için seçim); tek onay listesi; çevrimdışı ses kuyruğu; tank toplamı girişi; ana ekranda "Sağım" düğmesi (süt takibi açıksa). Ölçeri olmayan işletme yalnızca tank girişini görür.
