@@ -1,13 +1,17 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import { MemberDocSchema } from '@suru/domain';
+import { getMessaging } from 'firebase-admin/messaging';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { MemberDocSchema, type Role } from '@suru/domain';
 import { logger, setGlobalOptions } from 'firebase-functions/v2';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { randomBytes } from 'node:crypto';
 import {
   adminClaimsStore,
+  adminDigestStore,
+  fcmSender,
   adminInviteStore,
   adminTenantStore,
   adminUsageStore,
@@ -18,6 +22,7 @@ import { createTenantCore } from './core/createTenant';
 import { acceptInviteCore, createInviteCore, type InviteDeps } from './core/invites';
 import { interpretPhotoCore } from './core/interpretPhoto';
 import { interpretVoiceCore } from './core/interpretVoice';
+import { sendDigestsCore } from './core/sendDigests';
 import { syncMemberClaims } from './core/syncMemberClaims';
 import { TenantError } from './core/types';
 
@@ -133,5 +138,20 @@ export const onMemberWrite = onDocumentWritten(
       parsed?.success ? parsed.data : undefined,
     );
     if (outcome === 'overflow') logger.warn('Claims boyut sınırı aşıldı', { tenantId, uid });
+  },
+);
+
+/** Sabah bildirimi (Faz 09). Tek Cloud Scheduler işi; yalnızca saati gelen kullanıcılar okunur. */
+export const sendDigests = onSchedule(
+  { schedule: '*/30 * * * *', timeZone: 'Europe/Istanbul', maxInstances: 1 },
+  async () => {
+    const result = await sendDigestsCore({
+      store: adminDigestStore(db),
+      roles: async (uid) =>
+        ((await auth.getUser(uid)).customClaims?.t ?? {}) as Record<string, Role>,
+      send: fcmSender(getMessaging(app)),
+      now: () => new Date(),
+    });
+    logger.info('sendDigests', result);
   },
 );

@@ -228,3 +228,11 @@ Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
 - Fiyatlar `tenants/{t}/prices/{id}`: `kind`, `item?`, `unit`, `unitPrice` (TL), `validFrom`. Güncellenmez ve silinmez; yalnızca `voidedAt` ile iptal. Okuma `finance.read`, yazma `finance.write`.
 - Bir günün fiyatı: iptal edilmemiş, o güne kadar başlamış en son kayıt (`priceOn`). Faz 12 `transactions` ve yem hesapları bunu okuyacak.
 
+## K033 — Bildirimler
+Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
+- K025'teki "zamanlanmış fonksiyon yok" kararı yalnızca bildirim için değişti: tek Cloud Scheduler işi (30 dakikada bir). Faturalama hesabında başka iş yoktu (ücretsiz 3). Günlük bakım yine istemcide; bildirim yalnızca özete yazılmış görevleri görür (30 günlük ufuk).
+- Tercih kullanıcıya bağlı: `users/{uid}.push.slot` + `devices`. Cihaz anahtarları üyelerin okuduğu özete konmaz; bu yüzden 100 işletmede tarama ≈200 okuma (faz ölçütü 100 idi).
+- İleti yalnızca veri taşır; `push-sw.js` gösterir. Görev adları `apps/web/src/i18n/tr.ts`'den functions paketine gömülür.
+- Sıra: doğum kaydı gecikmesi, uyarılar, sonra en yeni vadeli işler. Veteriner yalnızca üreme ve buzağı işleri; danışman almaz.
+- Ertelendi: arıza için anında bildirim (Faz 11), sessiz saatler (tek bildirim kullanıcının seçtiği saatte).
+

@@ -449,6 +449,17 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   await page.reload();
   await pct.waitFor({ timeout: 15000 });
   check('parametre: kaydedilen değer yeniden açılışta durur', (await pct.inputValue()) === '2,5');
+  await page.goto(origin + '/ayarlar/bildirimler');
+  // Emulator'da Web Push anahtarı yok (başsız tarayıcıda izin de kapalı olabilir): düğme çıkmaz,
+  // nedeni yazılır. Gönderim gerçek cihazda denenir.
+  await page.getByText(/Günde tek bildirim/).waitFor({ timeout: 15000 });
+  const reason = page.getByText(/Bildirimler henüz kurulmadı|bildirim izni kapalı/);
+  check(
+    'bildirim: kullanılamazken düğme yerine nedeni görünür',
+    (await reason.count()) === 1 && (await button('Bildirimleri aç').count()) === 0,
+  );
+  await shot('../08/mobil-13-bildirimler');
+
   await page.goto(origin + '/ayarlar/fiyatlar');
   await page.getByText('Henüz fiyat girilmedi.').waitFor({ timeout: 15000 });
   await page.getByLabel('Birim fiyat (TL)').fill('21,5');
