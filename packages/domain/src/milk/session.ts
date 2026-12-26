@@ -80,52 +80,57 @@ export function planMilkSession(input: {
   milking?: MilkingSlot | undefined;
   measurements: readonly Measurement[];
   existing?: EventOf<'milk_session'> | undefined;
+  /** Onay listesinde silinenler: önceki kayıttan da çıkarılır. */
+  removed?: readonly string[] | undefined;
   cows: readonly MilkCow[];
 }): SessionPlan {
   const { date, milking, existing, cows } = input;
+  const removed = new Set(input.removed);
+  const earlier = (existing?.payload.measurements ?? []).filter((m) => !removed.has(m.animalId));
   const byId = new Map(cows.map((c) => [c.id, c]));
-  const before = new Map((existing?.payload.measurements ?? []).map((m) => [m.animalId, m.liters]));
+  const before = new Map(earlier.map((m) => [m.animalId, m.liters]));
   const spoken = addMeasurements([], input.measurements);
   const said = new Set(spoken.map((m) => m.animalId));
 
-  const rows = addMeasurements(existing?.payload.measurements ?? [], spoken).map(
-    (m): SessionRow => {
-      const cow = byId.get(m.animalId);
-      const carried = !said.has(m.animalId);
-      const previous = before.get(m.animalId);
-      const warnings: MilkWarning[] = [];
-      if (cow?.male) warnings.push('male');
-      else if (cow && cow.stage !== 'lactating_cow') warnings.push('not_milking');
-      if (cow?.milkWithdrawalUntil !== undefined && cow.milkWithdrawalUntil >= date)
-        warnings.push('withdrawal');
-      return {
-        ...m,
-        carried,
-        ...(!carried && previous !== undefined && previous !== m.liters && { previous }),
-        warnings,
-      };
-    },
-  );
+  const rows = addMeasurements(earlier, spoken).map((m): SessionRow => {
+    const cow = byId.get(m.animalId);
+    const carried = !said.has(m.animalId);
+    const previous = before.get(m.animalId);
+    const warnings: MilkWarning[] = [];
+    if (cow?.male) warnings.push('male');
+    else if (cow && cow.stage !== 'lactating_cow') warnings.push('not_milking');
+    if (cow?.milkWithdrawalUntil !== undefined && cow.milkWithdrawalUntil >= date)
+      warnings.push('withdrawal');
+    return {
+      ...m,
+      carried,
+      ...(!carried && previous !== undefined && previous !== m.liters && { previous }),
+      warnings,
+    };
+  });
 
   const saved = rows.filter((r) => !r.warnings.includes('male'));
   const measured = new Set(saved.map((r) => r.animalId));
-  const changed = saved.some((r) => !r.carried && before.get(r.animalId) !== r.liters);
+  const changed =
+    earlier.length < (existing?.payload.measurements.length ?? 0) ||
+    saved.some((r) => !r.carried && before.get(r.animalId) !== r.liters);
   return {
     rows,
     missing: milkingCowIds(cows).filter((id) => !measured.has(id)),
     totalLiters: Math.round(saved.reduce((sum, r) => sum + r.liters, 0) * 100) / 100,
-    ...(changed && {
-      draft: {
-        type: 'milk_session' as const,
-        date,
-        animalIds: saved.map((r) => r.animalId),
-        payload: {
-          ...(milking && { milking }),
-          measurements: saved.map(({ animalId, liters }) => ({ animalId, liters })),
+    ...(changed &&
+      saved.length > 0 && {
+        draft: {
+          type: 'milk_session' as const,
+          date,
+          animalIds: saved.map((r) => r.animalId),
+          payload: {
+            ...(milking && { milking }),
+            measurements: saved.map(({ animalId, liters }) => ({ animalId, liters })),
+          },
+          ...(existing && { replacesEventId: existing.id }),
         },
-        ...(existing && { replacesEventId: existing.id }),
-      },
-    }),
+      }),
   };
 }
 

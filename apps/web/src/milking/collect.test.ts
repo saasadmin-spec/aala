@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { VoiceAction, VoiceItem } from '@suru/ai';
-import { assignUnmatched, collect, dropEntry, EMPTY_COLLECTED } from './collect';
+import { assignUnmatched, collect, dropEntry, EMPTY_COLLECTED, MILKING_NOTES } from './collect';
 
 const record = (
   measurements: { animalId: string; liters: number }[],
@@ -59,4 +59,8 @@ describe('sağım parçaları', () => {
     expect(s.ignored.map((i) => i.text)).toEqual(['hangisi', '']);
     expect(s.measurements).toEqual([]);
   });
+});
+
+it('sağım notları sunucuya kesilmeden gider (not başına 300 karakter)', () => {
+  expect(MILKING_NOTES.every((n) => n.length <= 300)).toBe(true);
 });

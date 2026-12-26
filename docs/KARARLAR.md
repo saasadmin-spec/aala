@@ -208,3 +208,6 @@ Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
 - Aynı gün ve sağımın ikinci kaydı öncekinin üstüne **birleştirilir**: yeni söylenen değer geçerli, söylenmeyenler korunur; eski olay `replacesEventId` ile iptal edilir. Değişiklik yoksa yeniden yazılmaz. (`milking` boşsa `day` sayılır.)
 - Erkek hayvanın ölçümü kaydedilmez; sağmal görünmeyen dişi uyarıyla kaydedilir (evre gecikmiş olabilir).
 - Arınma notu yalnızca **süt** arınma bitiş tarihinden (bitiş günü dahil) üretilir.
+- **Onaylanmamış oturum telefonda durur** (IndexedDB): ses parçaları yorumlanınca, oturum kaydedilince ya da silinince kaldırılır. Parçalar sırayla işlenir.
+- Sağım modunda model ad için soru sormaz (`MILKING_NOTES`): bilinmeyen ya da iki ineğe uyan ad olduğu gibi gelir, kullanıcı ekranda seçer. Canlı modelde 8 cümle × 2 tur doğrulandı. Sunucu ve ana ses talimatı değişmedi.
+- Sınır: çevrimdışıyken o günün kaydı önbellekte yoksa birleştirilemez, ikinci bir olay oluşur.

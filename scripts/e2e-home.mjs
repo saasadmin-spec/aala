@@ -268,6 +268,38 @@ export async function homeChecks({ browser, origin, check, signIn }) {
     'faz08: eşleşmeyen ölçüm seçilen ineğe yazılır',
     (await page.getByText('✓ 9,5 L').count()) === 1,
   );
+  const speak = async () => {
+    await button('Ölçümü söylemek için dokunun').click();
+    await page.waitForTimeout(500);
+    await button('Dinliyorum').click();
+  };
+  await page.reload();
+  await page.getByText('✓ 14 L').waitFor({ timeout: 20000 });
+  check('faz08: kaydedilmemiş oturum yeniden açılışta durur', true);
+  await button('Listeyi kontrol et').click();
+  await button('2 ineğin sütünü kaydet').waitFor({ timeout: 20000 });
+  await shot('../08/mobil-2-onay');
+  await button('2 ineğin sütünü kaydet').click();
+  await page.getByText('Kaydedildi: 23,5 litre').waitFor({ timeout: 15000 });
+  check('faz08: onayla → sağım kaydı yazılır', true);
+
+  // Aynı sağım ikinci kez: çevrimdışı söylenir, bağlantı gelince işlenir, önceki kayıtla birleşir.
+  await ctx.setOffline(true);
+  await speak();
+  await page.getByText('1 ifade bekliyor').waitFor({ timeout: 10000 });
+  await shot('../08/mobil-3-cevrimdisi');
+  errors.length = 0;
+  await ctx.setOffline(false);
+  await page.getByText('hangi inek?').waitFor({ timeout: 20000 });
+  check('faz08: çevrimdışı ifade bağlantı gelince işlenir', true);
+  await page.getByLabel('hangi inek?').selectOption({ label: 'Pamuk (0203)' });
+  await button('Listeyi kontrol et').click();
+  await page.getByText('Bu sağım için kayıt var').waitFor({ timeout: 20000 });
+  await page.getByLabel('Pamuk (0203)').fill('11');
+  await shot('../08/mobil-4-birlestirme');
+  await button('3 ineğin sütünü kaydet').click();
+  await page.getByText('Kaydedildi: 34,5 litre').waitFor({ timeout: 15000 });
+  check('faz08: aynı sağım önceki kayıtla birleşir', true);
   await home();
 
   await button('Elle yaz').click();

@@ -1,64 +1,124 @@
-import { useMemo, useRef, useState } from 'react';
-import { planMilkSession, todayIstanbul, viewSummary } from '@suru/domain';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  allowedMilkings,
+  defaultSettings,
+  findMilkRecord,
+  planMilkSession,
+  suggestMilking,
+  timestampIstanbul,
+  todayIstanbul,
+  viewSummary,
+  type EventOf,
+  type MilkCow,
+  type MilkingSlot,
+  type SessionPlan,
+  type Settings,
+} from '@suru/domain';
 import { useAuth } from '../auth';
 import { BigButton } from '../components/BigButton';
 import { MicButton } from '../components/MicButton';
 import { SelectField } from '../components/SelectField';
 import { useSummaryState } from '../data/SummaryProvider';
+import { reportFailure, useRecords } from '../data/useRecords';
+import { dateLabel } from '../today/dates';
 import { ScreenHeader } from '../shells/ScreenHeader';
 import { t } from '../i18n/t';
-import type { TrKey } from '../i18n/tr';
 import { animalLabel } from '../today/taskText';
-import { interpretClip } from '../voice/interpret';
 import { useRecorder } from '../voice/useRecorder';
-import {
-  assignUnmatched,
-  collect,
-  dropEntry,
-  EMPTY_COLLECTED,
-  MILKING_NOTE,
-  type Collected,
-} from './collect';
+import { assignUnmatched, dropEntry } from './collect';
+import { MilkingReview } from './MilkingReview';
+import { useMilkingSession } from './useMilkingSession';
 
 const litres = (value: number) => t('milking.litres', { n: value.toLocaleString('tr-TR') });
 
 /** Sağım modu: her ifade ayrı parça; ölçümler listede birikir. Kayıt onaydan sonra (5. adım). */
 export function MilkingScreen() {
   const tenantId = useAuth((s) => s.activeTenantId);
+  const userId = useAuth((s) => s.user?.uid);
+  const records = useRecords();
   const state = useSummaryState();
+  const now = timestampIstanbul(new Date());
   const today = todayIstanbul(new Date());
   const summary = state.status === 'ready' ? state.summary : undefined;
   const animals = useMemo(
     () => new Map(summary && viewSummary(summary, today).animals.map((a) => [a.id, a])),
     [summary, today],
   );
-  const [collected, setCollected] = useState<Collected>(EMPTY_COLLECTED);
-  const [pending, setPending] = useState(0);
-  const [error, setError] = useState<TrKey>();
-  // Parçalar sırayla yorumlanır: sonradan söylenen değer geçerli kalsın.
-  const chain = useRef(Promise.resolve());
-  const herd = useRef(animals);
-  herd.current = animals;
+  const herd = useMemo(() => (summary ? [...animals.values()] : undefined), [summary, animals]);
+  const [settings, setSettings] = useState<Settings>(defaultSettings);
+  useEffect(() => void records?.settings().then(setSettings, console.error), [records]);
+  const session = useMilkingSession(tenantId ?? undefined, userId, herd, {
+    date: today,
+    milking: suggestMilking(now.slice(11, 16), settings.milkingTimes),
+  });
+  const { collected, date, milking, setCollected } = session;
+  const [micError, setMicError] = useState(false);
+  const [review, setReview] = useState<{
+    existing: EventOf<'milk_session'> | undefined;
+    cows: MilkCow[];
+  }>();
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [result, setResult] = useState<string>();
+  const { recording, level, start, stop } = useRecorder((clip) => {
+    setResult(undefined);
+    void session.add(clip).catch(reportFailure);
+  });
 
-  const onClip = (clip: Blob) => {
-    if (!tenantId) return;
-    setError(undefined);
-    setPending((n) => n + 1);
-    chain.current = chain.current.then(async () => {
-      try {
-        const { actions } = await interpretClip(tenantId, clip, [...herd.current.values()], today, [
-          MILKING_NOTE,
-        ]);
-        setCollected((c) => collect(c, actions));
-      } catch (e) {
-        console.error('[sağım]', e);
-        setError(navigator.onLine ? 'voice.error.failed' : 'voice.error.offline');
-      } finally {
-        setPending((n) => n - 1);
-      }
-    });
+  const openReview = async () => {
+    if (!records) return;
+    try {
+      const flagged = collected.measurements
+        .map((m) => m.animalId)
+        .filter((id) => animals.get(id)?.flags.includes('withdrawal'));
+      const context = await records.milkContext(date, flagged);
+      setReview({
+        existing: findMilkRecord(context.events, 'milk_session', date, milking),
+        cows: [...animals.values()].map((a) => ({
+          id: a.id,
+          stage: a.stage,
+          male: a.male,
+          milkWithdrawalUntil: context.milkWithdrawal.get(a.id),
+        })),
+      });
+    } catch (e) {
+      reportFailure(e);
+    }
   };
-  const { recording, level, start, stop } = useRecorder(onClip);
+
+  const saving = useRef(false);
+  const save = async (plan: SessionPlan, edited: boolean) => {
+    // İkinci dokunuş ikinci kayıt yazmasın.
+    if (!records || saving.current) return;
+    saving.current = true;
+    const litres = plan.totalLiters.toLocaleString('tr-TR');
+    try {
+      if (plan.draft) {
+        const { replacesEventId, ...rest } = plan.draft;
+        const draft = { ...rest, source: 'voice' as const };
+        const source = {
+          trace: {
+            kind: 'voice' as const,
+            transcript: session.transcripts.join(' · '),
+            toolCalls: session.toolCalls,
+          },
+          outcome: edited ? ('corrected' as const) : ('confirmed' as const),
+          correctedFields: edited ? ['liters'] : [],
+        };
+        const written = replacesEventId
+          ? await records.correctEvent(replacesEventId, draft, source)
+          : await records.commitRecord([draft], [], source);
+        // Sunucu onayı beklenmez (çevrimdışı); red gelirse uyarı gösterilir.
+        void written.server.catch(reportFailure);
+      }
+      setReview(undefined);
+      await session.reset();
+      setResult(plan.draft ? t('milking.saved', { litres }) : t('milking.unchanged'));
+    } catch (e) {
+      reportFailure(e);
+    } finally {
+      saving.current = false;
+    }
+  };
 
   const plan = planMilkSession({
     date: today,
@@ -74,9 +134,47 @@ export function MilkingScreen() {
     return a ? animalLabel(a) : id;
   };
 
+  if (review)
+    return (
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-gutter py-4">
+        <ScreenHeader title={t('milking.title')} />
+        <MilkingReview
+          date={date}
+          milking={milking}
+          measurements={collected.measurements}
+          existing={review.existing}
+          cows={review.cows}
+          name={name}
+          unresolved={collected.unmatched.length}
+          onSave={(p, edited) => void save(p, edited)}
+          onBack={() => setReview(undefined)}
+        />
+      </div>
+    );
+
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-gutter py-4">
       <ScreenHeader title={t('milking.title')} />
+      {result && (
+        <p role="status" className="t-title">
+          {result}
+        </p>
+      )}
+      {session.active && date !== today && (
+        <p className="t-body text-alarm">
+          {t('milking.session.date', { date: dateLabel(date, today) })}
+        </p>
+      )}
+      <SelectField
+        id="milking-slot"
+        label={t('milking.slot')}
+        value={milking}
+        onChange={(v) => session.setMilking(v as MilkingSlot)}
+        options={allowedMilkings(settings.milkingsPerDay).map((value) => ({
+          value,
+          label: t(`milking.slot.${value}`),
+        }))}
+      />
       <p role="status" className="t-title">
         {t('milking.progress', {
           done: plan.rows.length,
@@ -91,14 +189,29 @@ export function MilkingScreen() {
           idleLabel={t('milking.speak')}
           onPress={() => {
             if (recording) stop();
-            else void start().then((e) => e && setError('voice.error.failed'));
+            else void start().then((e) => setMicError(!!e));
           }}
         />
-        {pending > 0 && <p className="t-meta">{t('milking.pending', { n: pending })}</p>}
-        {error && (
+        {micError && (
           <p role="alert" className="t-body text-alarm">
-            {t(error)}
+            {t('voice.error.failed')}
           </p>
+        )}
+        {session.pending > 0 && (
+          <p className="t-meta">
+            {t(session.online ? 'milking.pending' : 'milking.offline', { n: session.pending })}
+          </p>
+        )}
+        {session.failed && session.online && (
+          <div className="flex gap-3">
+            <p className="t-body text-alarm">{t('milking.failed')}</p>
+            <BigButton variant="text" onClick={session.retry}>
+              {t('milking.retry')}
+            </BigButton>
+            <BigButton variant="text" onClick={() => void session.skip()}>
+              {t('milking.skip')}
+            </BigButton>
+          </div>
         )}
       </div>
 
@@ -159,6 +272,27 @@ export function MilkingScreen() {
           </li>
         ))}
       </ul>
+      {session.active && (
+        <>
+          <BigButton
+            fullWidth
+            disabled={session.pending > 0 || collected.measurements.length === 0 || !records}
+            onClick={() => void openReview()}
+          >
+            {t('milking.finish')}
+          </BigButton>
+          <BigButton
+            variant="text"
+            onClick={() => {
+              if (!confirmDiscard) return setConfirmDiscard(true);
+              setConfirmDiscard(false);
+              void session.reset();
+            }}
+          >
+            {t(confirmDiscard ? 'milking.discard.confirm' : 'milking.discard')}
+          </BigButton>
+        </>
+      )}
     </div>
   );
 }

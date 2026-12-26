@@ -99,6 +99,19 @@ describe('sağım oturumu', () => {
     expect(plan.missing).toEqual([]);
   });
 
+  it('onay listesinde silinen inek önceki kayıttan da çıkar', () => {
+    const existing = event('s1', [m('a', 10), m('b', 8)]);
+    const plan = planMilkSession({
+      date: TODAY,
+      measurements: [m('a', 10)],
+      existing,
+      removed: ['b'],
+      cows,
+    });
+    expect(plan.draft?.payload.measurements).toEqual([m('a', 10)]);
+    expect(plan.draft?.replacesEventId).toBe('s1');
+  });
+
   it('önceki kayıtla aynı değerler yeniden yazılmaz', () => {
     const existing = event('s1', [m('a', 10)]);
     const plan = planMilkSession({ date: TODAY, measurements: [m('a', 10)], existing, cows });
