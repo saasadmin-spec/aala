@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EVENT_TYPES } from '@suru/domain';
+import { RANGE_KEYS, REPORT_IDS, REPORTS } from '@suru/reports';
 
 /**
  * Model → istemci araç şemaları (docs/04). Tek kaynak zod; Gemini işlev bildirimi buradan üretilir.
@@ -82,10 +83,13 @@ export const TOOL_SCHEMAS = {
   record_events: z.object({ transcript: T, events: z.array(ModelEvent).min(1) }),
   show_report: z.object({
     transcript: T,
-    reportId: z.string().describe('İngilizce snake_case rapor kimliği, ör. upcoming_calvings'),
+    reportId: z.enum(REPORT_IDS),
     params: z
       .object({
-        range: z.string().optional().describe('ör. this_month, last_7_days'),
+        range: z
+          .enum(RANGE_KEYS)
+          .optional()
+          .describe('Sözlü aralık ("son iki ay" → last_2_months). Tarih hesaplama.'),
         animalRef: z.string().optional(),
         group: z.string().optional(),
         from: Date10.optional(),
@@ -114,7 +118,10 @@ export const TOOL_NAMES = Object.keys(TOOL_SCHEMAS) as ToolName[];
 
 export const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
   record_events: 'Bir veya daha fazla olay kaydet (sağım, tohumlama, kuruya ayırma, tedavi…).',
-  show_report: 'Bir rapor aç veya bir soruyu raporla yanıtla (ör. bu ay kaç inek doğuracak).',
+  show_report: [
+    'Bir rapor aç veya bir soruyu raporla yanıtla (ör. bu ay kaç inek doğuracak). reportId:',
+    ...REPORTS.map((r) => `${r.id}: ${r.description}`),
+  ].join('\n'),
   show_animal: 'Bir hayvanın kartını aç.',
   ask_advisor:
     'Sağlık, besleme vb. danışma sorusu. İlaç dozu, teşhis veya arınma süresi söyleme; yalnızca soruyu ilet.',

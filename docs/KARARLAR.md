@@ -236,3 +236,11 @@ Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
 - Sıra: doğum kaydı gecikmesi, uyarılar, sonra en yeni vadeli işler. Veteriner yalnızca üreme ve buzağı işleri; danışman almaz.
 - Ertelendi: arıza için anında bildirim (Faz 11), sessiz saatler (tek bildirim kullanıcının seçtiği saatte).
 
+
+## K034 — Raporlar ve KPI
+Tarih: 2026-12-27 / Durum: kabul (ürün sahibi planı onayladı)
+- Katalog ve seçiciler `packages/reports` (React'siz); bileşenler `apps/web/src/reports`. `show_report` açıklaması katalogdan üretilir; model yalnızca kimlik ve sözlü aralık seçer, tarihleri istemci hesaplar.
+- KPI'lar rapor açılınca olaylardan hesaplanır ve `summary.kpi` içine günde bir yazılır; aynı gün yeniden okuma yapılmaz, "Yeniden hesapla" düğmesi vardır. Yalnızca önbellekten hesaplanan değer saklanmaz.
+- Gebe kalınan tohumlama: pozitif muayeneden önceki son tohumlama. Sonucu belli olmayan tohumlama gebe kalma oranına girmez. n < 5 gri gösterilir.
+- Sürü süt eğilimi aylık sayaçlardan okunur; kurallar gereği yalnızca sahip ve yönetici görür.
+- Referans aralıkları docs/06'dan, yalnızca bilgi amaçlı. TODO(uzman): onay; "uygun dönem" tanımı.

@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { ReportScreen } from './reports/ReportScreen';
+import { ReportsScreen } from './reports/ReportsScreen';
 import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { authStore } from './auth';
 import { AuthGate } from './auth/AuthGate';
@@ -53,6 +55,8 @@ export function App() {
             <Route path="/ayarlar/fiyatlar" element={<PricesScreen />} />
             <Route path="/ayarlar/bildirimler" element={<NotificationsScreen />} />
             <Route path="/ekranlar" element={<AllScreens />} />
+            <Route path="/raporlar" element={<ReportsScreen />} />
+            <Route path="/raporlar/:id" element={<ReportScreen />} />
             <Route path="/hayvanlar" element={<AnimalListScreen />} />
             <Route path="/hayvan/:id" element={<AnimalScreen />} />
             <Route path="/kayit" element={<RecordScreen />} />

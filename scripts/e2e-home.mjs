@@ -8,6 +8,7 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   mkdirSync(OUT, { recursive: true });
   mkdirSync(`${OUT}../06/`, { recursive: true });
   mkdirSync(`${OUT}../07/`, { recursive: true });
+  mkdirSync(`${OUT}../10/`, { recursive: true });
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     colorScheme: 'light',
@@ -483,6 +484,56 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   await button('Evet, bu fiyatı iptal et').click();
   await page.getByText('İptal edildi').waitFor({ timeout: 10000 });
   check('fiyat: yanlış giriş iptal edilir, silinmez', true);
+  // Faz 10: raporlar.
+  await page.goto(origin + '/raporlar');
+  await page.getByRole('link', { name: /Sürü özeti/ }).waitFor({ timeout: 15000 });
+  await shot('../10/mobil-1-liste');
+  await page.getByRole('link', { name: /Sürü özeti/ }).click();
+  await page.getByText(/^Toplam \d+ hayvan$/).waitFor({ timeout: 15000 });
+  await shot('../10/mobil-2-ozet');
+  await page.goto(origin + '/raporlar/upcoming_calvings');
+  await page
+    .getByText(/muayene bekliyor$/)
+    .first()
+    .waitFor({ timeout: 15000 });
+  check('rapor: beklenen doğumlar açılır', true);
+  await shot('../10/mobil-3-dogumlar');
+  await page.goto(origin + '/raporlar/animal_milk_curve');
+  await page.getByRole('link', { name: 'Sarıkız (0101)' }).click();
+  await page.getByText(/En yüksek gün|henüz kayıt yok/).waitFor({ timeout: 20000 });
+  await page.waitForTimeout(800);
+  check('rapor: süt grafiği çizilir', (await page.locator('.recharts-line').count()) === 1);
+  await shot('../10/mobil-4-sut-egrisi');
+  await page.goto(origin + '/raporlar/herd_milk_trend');
+  await page.getByText(/Tank toplamı|henüz kayıt yok/).waitFor({ timeout: 20000 });
+  await page.waitForTimeout(800);
+  check('rapor: sürü süt eğilimi çizilir', (await page.locator('.recharts-bar').count()) > 0);
+  await shot('../10/mobil-5-egilim');
+  await page.goto(origin + '/raporlar/kpi_milk');
+  await page.getByText(/Hesaplanma/).waitFor({ timeout: 20000 });
+  check(
+    'rapor: az veride KPI gri uyarıyla gösterilir',
+    (await page.getByText(/Henüz yeterli veri yok/).count()) > 0,
+  );
+  await shot('../10/mobil-6-kpi-sut');
+  await page.waitForTimeout(1500);
+  reads.length = 0;
+  await page.reload();
+  await page.getByText(/Hesaplanma/).waitFor({ timeout: 20000 });
+  await page.waitForTimeout(1000);
+  check(
+    'rapor: aynı gün KPI yeniden hesaplanmaz',
+    !reads.some((r) => r.label === 'events' || r.label === 'animals'),
+    reads.map((r) => `${r.label}:${r.n}`).join(', ') || 'önbellekten',
+  );
+  await page.goto(origin + '/raporlar/kpi_repro');
+  await page.getByText(/Hesaplanma/).waitFor({ timeout: 20000 });
+  await shot('../10/mobil-7-kpi-ureme');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(origin + '/raporlar');
+  await page.getByRole('link', { name: /Sürü özeti/ }).waitFor({ timeout: 15000 });
+  await shot('../10/masaustu-1-liste');
+  await page.setViewportSize({ width: 390, height: 844 });
   await home();
 
   await button('Elle yaz').click();

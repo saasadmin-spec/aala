@@ -7,5 +7,9 @@
   "scripts": {
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@suru/domain": "workspace:*",
+    "zod": "^4.6.7"
   }
 }

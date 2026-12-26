@@ -11,6 +11,7 @@ import {
   type EventType,
   type ISODate,
 } from '@suru/domain';
+import { reportById, resolveRange, type ReportId, type ReportParams } from '@suru/reports';
 import { TOOL_SCHEMAS, type ModelEvent, type ToolCall } from './tools';
 import type { z } from 'zod';
 
@@ -49,8 +50,9 @@ export type VoiceAction =
   | { kind: 'complete_task'; transcript: string; taskRef: string }
   | { kind: 'correct'; transcript: string; field: string; newValue: string }
   | { kind: 'undo'; transcript: string }
-  /** Rapor ve danışman sonraki fazlarda (Faz 10, 14). */
-  | { kind: 'not_yet'; transcript: string; feature: 'report' | 'advisor' }
+  | { kind: 'show_report'; transcript: string; reportId: ReportId; params: ReportParams }
+  /** Danışman sonraki fazda (Faz 14). */
+  | { kind: 'not_yet'; transcript: string; feature: 'advisor' }
   | { kind: 'not_understood' };
 
 /** Ekipman, stok ve tarla kayıtları için sesli eşleme henüz yok. */
@@ -217,14 +219,38 @@ function toAction(call: ToolCall, idx: AliasIndex, today: ISODate): VoiceAction 
       const a = args as z.infer<typeof TOOL_SCHEMAS.correct_pending>;
       return { kind: 'correct', transcript: a.transcript, field: a.field, newValue: a.newValue };
     }
-    case 'show_report':
+    case 'show_report': {
+      const a = args as z.infer<typeof TOOL_SCHEMAS.show_report>;
+      return {
+        kind: 'show_report',
+        transcript: a.transcript,
+        reportId: a.reportId,
+        params: reportParams(a, idx, today),
+      };
+    }
     case 'ask_advisor':
       return {
         kind: 'not_yet',
         transcript: (args as { transcript: string }).transcript,
-        feature: call.tool === 'show_report' ? 'report' : 'advisor',
+        feature: 'advisor',
       };
   }
+}
+
+/** Yalnızca raporun kabul ettiği parametreler. Eşlenemeyen hayvan boş kalır: ekran seçtirir. */
+function reportParams(
+  call: z.infer<typeof TOOL_SCHEMAS.show_report>,
+  idx: AliasIndex,
+  today: ISODate,
+): ReportParams {
+  const accepts = reportById(call.reportId).params;
+  const { animalRef, ...span } = call.params ?? {};
+  const animal = animalRef ? resolve(animalRef, idx) : undefined;
+  const range = resolveRange(span, today);
+  return {
+    ...(accepts.includes('animalId') && animal && 'id' in animal && { animalId: animal.id }),
+    ...(accepts.includes('from') && range),
+  };
 }
 
 const FIELD_ALIASES: Record<string, string> = {

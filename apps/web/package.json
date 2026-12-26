@@ -13,10 +13,12 @@
   "dependencies": {
     "@suru/ai": "workspace:*",
     "@suru/domain": "workspace:*",
+    "@suru/reports": "workspace:*",
     "firebase": "^11.1.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.28.0",
+    "recharts": "^3.11.3",
     "zustand": "^5.0.2"
   },
   "devDependencies": {
