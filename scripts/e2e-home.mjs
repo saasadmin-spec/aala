@@ -264,10 +264,8 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   await button('Onayla').click();
   await page.getByText('Kaydedildi: 210 litre').waitFor({ timeout: 15000 });
   await tank('215');
-  check(
-    'faz08: ikinci tank girişi öncekinin yerine geçer',
-    (await page.getByText('210 litrelik kayıt var').count()) === 1,
-  );
+  await page.getByText('210 litrelik kayıt var').waitFor({ timeout: 15000 });
+  check('faz08: ikinci tank girişi öncekinin yerine geçer', true);
   await button('Onayla').click();
   await page.getByText('Kaydedildi: 215 litre').waitFor({ timeout: 15000 });
   check(
@@ -282,6 +280,43 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   check('faz08: ana ekrandaki Sağım düğmesi ekranı açar', true);
   await shot('../08/mobil-7-sagim-tank');
   await home();
+
+  // Ana ekranda sesle tank toplamı: model yanıtı tank toplamına çevrilir (ses taklidi).
+  await page.route('**/interpretVoice', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const args = body.result?.toolCalls?.[0]?.args;
+    if (args?.events) {
+      args.transcript = 'tanka yüz doksan litre';
+      args.events = [
+        {
+          type: 'herd_milk_total',
+          animalRefs: [],
+          date: args.events[0].date,
+          payload: { liters: 190, milking: 'day' },
+        },
+      ];
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await button('Konuşmak için dokunun').click();
+  await page.getByText('Bitirmek için dokunun').waitFor();
+  await page.waitForTimeout(500);
+  await button('Dinliyorum').click();
+  await page.getByText('215 litrelik kayıt var').waitFor({ timeout: 20000 });
+  check('tank: sesle söylenen toplam önceki kaydın yerine geçeceğini söyler', true);
+  await shot('../08/mobil-8-ses-tank');
+  await button('Onayla').click();
+  await button('Geri al').click();
+  await page.getByText('Geri alındı').waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await page.unroute('**/interpretVoice');
+  // Geri alınca 215 geri gelmeli: yeni giriş onu görür.
+  await page.goto(origin + '/sagim');
+  await tank('200');
+  await page.getByText('215 litrelik kayıt var').waitFor({ timeout: 15000 });
+  check('tank: geri al önceki değeri döndürür', true);
+  await button('Vazgeç').click();
 
   // Profilden ölçer açılır: aynı ekranda sağım listesi gelir.
   await page.goto(origin + '/ayarlar/isletme');

@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { validateDraft, type AnimalView, type ISODate, type Summary } from '@suru/domain';
 import { ConfirmationSheet } from '../components/ConfirmationSheet';
 import { BigButton } from '../components/BigButton';
 import { SelectField } from '../components/SelectField';
 import { TextField } from '../components/TextField';
 import type { EventDraft } from '../data/records';
+import { reportFailure, useRecords } from '../data/useRecords';
 import { t } from '../i18n/t';
 import type { TrKey } from '../i18n/tr';
 import { dateLabel } from '../today/dates';
@@ -43,6 +44,21 @@ export function ConfirmRecord(props: Props) {
   const [drafts, setDrafts] = useState(props.drafts);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const records = useRecords();
+  const [replaced, setReplaced] = useState<string[]>([]);
+  useEffect(() => {
+    let current = true;
+    records
+      ?.replacedTotals(drafts)
+      .then((found) => {
+        const litres = [...found.values()].map((e) => e.payload.liters.toLocaleString('tr-TR'));
+        if (current) setReplaced(litres);
+      })
+      .catch(reportFailure);
+    return () => {
+      current = false;
+    };
+  }, [records, drafts]);
 
   const checks = drafts.map((d) => validateDraft(d, animals.get(d.animalIds?.[0] ?? ''), today));
   const issues = [...new Set(checks.flatMap((c) => [...c.errors, ...c.warnings]))];
@@ -78,7 +94,11 @@ export function ConfirmRecord(props: Props) {
               dateLabel: dateLabel(d.date, today),
             };
           })}
-          notes={[...issues.map((i) => t(`issue.${i}`)), ...(props.extraNotes ?? [])]}
+          notes={[
+            ...issues.map((i) => t(`issue.${i}`)),
+            ...replaced.map((n) => t('milking.tank.replaces', { n })),
+            ...(props.extraNotes ?? []),
+          ]}
           {...(props.heard && { heard: props.heard })}
           disabled={busy || blocked}
           {...(choices && {

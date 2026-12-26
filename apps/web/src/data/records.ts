@@ -21,6 +21,7 @@ import {
   type RawInputOutcome,
   type TaskAction,
   type VoiceTrace,
+  matchHerdTotals,
 } from '@suru/domain';
 import { applyOps } from './applyOps';
 import { readAnimal, readDayEvents, readEvent, readSettings, readTask } from './reads';
@@ -118,6 +119,45 @@ export function createRecordService(deps: RecordDeps) {
     };
   }
 
+  /** Tank toplamı taslaklarının yerine geçeceği kayıtlar; tank taslağı yoksa okuma yapılmaz. */
+  async function replacedTotals(drafts: readonly EventDraft[]) {
+    const dates = new Set(
+      drafts.filter((d) => d.type === 'herd_milk_total').map((d) => d.date as string),
+    );
+    const days = await Promise.all([...dates].map((date) => readDayEvents(db, tenantId, date)));
+    return matchHerdTotals(drafts, days.flat());
+  }
+
+  /** Aynı gün ve sağımın tank toplamı varsa yenisi onun yerine geçer (K030). */
+  async function commitMerged(
+    drafts: readonly EventDraft[],
+    completeTaskIds: readonly string[],
+    voice?: VoiceSource,
+    photo?: Blob,
+  ) {
+    const replaced = await replacedTotals(drafts);
+    const merged = drafts.map((d, i) => {
+      const old = replaced.get(i);
+      return old ? ({ ...d, replacesEventId: old.id } as EventDraft) : d;
+    });
+    return commit(merged, [...replaced.values()], completeTaskIds, voice, photo);
+  }
+
+  /** Geri alma: yerine geçilmiş tank toplamı yeni kayıt olarak geri yazılır. */
+  async function undo(events: readonly DomainEvent[]) {
+    const drafts = await Promise.all(
+      events.map(async (e) => {
+        if (e.type !== 'herd_milk_total' || !e.replacesEventId) return [];
+        const old = await readEvent(db, tenantId, e.replacesEventId);
+        if (!old) return [];
+        const own = ['id', 'createdAt', 'createdBy', 'voidedAt', 'voidedBy', 'replacesEventId'];
+        const rest = Object.fromEntries(Object.entries(old).filter(([k]) => !own.includes(k)));
+        return [{ ...rest, replacesEventId: e.id } as unknown as EventDraft];
+      }),
+    );
+    return commit(drafts.flat(), events);
+  }
+
   async function mustReadEvent(id: string) {
     const event = await readEvent(db, tenantId, id);
     if (!event) throw new Error(`Olay bulunamadı: ${id}`);
@@ -130,7 +170,8 @@ export function createRecordService(deps: RecordDeps) {
       completeTaskIds: readonly string[] = [],
       voice?: VoiceSource,
       photo?: Blob,
-    ) => commit(drafts, [], completeTaskIds, voice, photo),
+    ) => commitMerged(drafts, completeTaskIds, voice, photo),
+    replacedTotals,
     /** Onaylanan fatura/plaka taslağı ve izi tek batch'te; muhasebeye yazılmaz. */
     async saveDraft(draft: PhotoDraft, source: VoiceSource) {
       const time = await clock();
@@ -149,7 +190,7 @@ export function createRecordService(deps: RecordDeps) {
       return { server: applyOps(db, tenantId, [op]) };
     },
     /** Az önce yazılan kayıtları geri alır. */
-    undo: (events: readonly DomainEvent[]) => commit([], events),
+    undo,
     settings: async () => (await clock()).settings,
     voidEvent: async (eventId: string) => commit([], [await mustReadEvent(eventId)]),
     /** Düzeltme: eski olay iptal edilir, yenisi `replacesEventId` ile aynı batch'te yazılır. */

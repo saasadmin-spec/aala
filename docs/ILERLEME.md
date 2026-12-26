@@ -26,6 +26,12 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-26 — Tank toplamı çift sayılmıyor (K030 eki)
+- PR 24 birleştirildi ve yayında.
+- Yapılan: aynı gün ve sağımın tank toplamı hangi yoldan girilirse girilsin (ana ekran sesi, tank girişi) öncekinin yerine geçer; onay kartı bunu söyler; "Geri al" eski değeri yeni kayıt olarak geri yazar. E2E 108/108.
+- Firestore: tank toplamı kaydında o günün olayları iki kez okunur (kart ve kayıt; en çok 50'şer). Diğer kayıtlarda ek okuma yok.
+- Açık: ana ekran mikrofonundan söylenen bireysel süt ölçümü (`milk_session`) hâlâ birleşmiyor; yalnızca Sağım ekranı birleştiriyor.
+
 ### 2026-12-26 — Faz 08 sağım modu (K030), elsiz dinleme hariç
 - Yapılan: ahır dinleme deneme sayfası (PR 23); sağım oturumu birleştirme; `/sagim` ekranı (düğmeyle konuşma, biriken liste, hayvanı bulunamayan ölçüm için seçim); tek onay listesi; çevrimdışı ses kuyruğu; tank toplamı girişi; ana ekranda "Sağım" düğmesi (süt takibi açıksa). Ölçeri olmayan işletme yalnızca tank girişini görür.
 - Giderildi: süt, tank, aşı, tırnak, kondisyon ve satın alma kayıtlarında onay kartında olay adı boştu.

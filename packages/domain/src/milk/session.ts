@@ -149,3 +149,29 @@ export function suggestMilking(time: string, milkingTimes: readonly string[]): M
   });
   return milkingTimes.length ? slots[best]! : 'day';
 }
+
+/**
+ * Yeni tank toplamlarının yerine geçeceği kayıtlar (taslak sırası → eski olay). Aynı partide aynı
+ * gün ve sağım birden çok kez geçiyorsa hiçbiri değiştirilmez: hangi değerin kalacağı belli değildir.
+ */
+export function matchHerdTotals(
+  drafts: readonly {
+    type: string;
+    date: ISODate;
+    payload: unknown;
+    replacesEventId?: string | undefined;
+  }[],
+  events: readonly DomainEvent[],
+): Map<number, EventOf<'herd_milk_total'>> {
+  const slot = (payload: unknown) => (payload as { milking?: MilkingSlot }).milking;
+  const key = (d: { date: ISODate; payload: unknown }) => `${d.date}:${slotOf(slot(d.payload))}`;
+  const totals = drafts.filter((d) => d.type === 'herd_milk_total');
+  const matches = new Map<number, EventOf<'herd_milk_total'>>();
+  drafts.forEach((d, i) => {
+    if (d.type !== 'herd_milk_total' || d.replacesEventId !== undefined) return;
+    if (totals.filter((x) => key(x) === key(d)).length > 1) return;
+    const found = findMilkRecord(events, 'herd_milk_total', d.date, slot(d.payload));
+    if (found) matches.set(i, found);
+  });
+  return matches;
+}

@@ -1,3 +1,4 @@
+import type { DomainEvent } from '../schemas/events';
 import { describe, expect, it } from 'vitest';
 import { DomainEventSchema, type EventOf } from '../schemas/events';
 import {
@@ -6,6 +7,7 @@ import {
   planMilkSession,
   suggestMilking,
   type MilkCow,
+  matchHerdTotals,
 } from './session';
 
 const TODAY = '2026-10-15';
@@ -140,5 +142,36 @@ describe('sağım oturumu', () => {
     expect(suggestMilking('13:00', ['05:00', '13:00', '21:00'])).toBe('noon');
     expect(suggestMilking('23:50', ['00:30', '12:00'])).toBe('morning');
     expect(suggestMilking('10:00', [])).toBe('day');
+  });
+});
+
+describe('matchHerdTotals', () => {
+  const draft = (milking?: string, date = '2026-03-10') => ({
+    type: 'herd_milk_total',
+    date,
+    payload: { liters: 200, ...(milking && { milking }) },
+  });
+  const old = (id: string, extra: object = {}) =>
+    ({
+      id,
+      type: 'herd_milk_total',
+      date: '2026-03-10',
+      createdAt: '2026-03-10T06:00:00+03:00',
+      payload: { liters: 180 },
+      ...extra,
+    }) as unknown as DomainEvent;
+
+  it('aynı gün ve sağımın kaydını bulur; boş sağım gün toplamıdır', () => {
+    expect(matchHerdTotals([draft('day')], [old('a')]).get(0)?.id).toBe('a');
+  });
+  it('başka sağım, başka gün ve iptal edilmiş kayıt eşleşmez', () => {
+    expect(matchHerdTotals([draft('morning')], [old('a')]).size).toBe(0);
+    expect(matchHerdTotals([draft(undefined, '2026-03-11')], [old('a')]).size).toBe(0);
+    const voided = old('a', { voidedAt: '2026-03-10T07:00:00+03:00' });
+    expect(matchHerdTotals([draft()], [voided]).size).toBe(0);
+  });
+  it('aynı partide iki toplam ya da hazır düzeltme varsa dokunmaz', () => {
+    expect(matchHerdTotals([draft(), draft('day')], [old('a')]).size).toBe(0);
+    expect(matchHerdTotals([{ ...draft(), replacesEventId: 'x' }], [old('a')]).size).toBe(0);
   });
 });
