@@ -8,7 +8,7 @@ import {
 } from '@suru/domain';
 import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
-import type { UsageStore } from './core/interpretVoice';
+import type { UsageStore } from './core/authorize';
 import type { ClaimsStore, InviteStore, TenantStore, UserFlagStore, WriteOp } from './core/types';
 
 function applyOps(tx: FirebaseFirestore.Transaction, db: Firestore, ops: readonly WriteOp[]) {
@@ -107,12 +107,12 @@ export function adminInviteStore(db: Firestore): InviteStore {
 /** `usage/{gün}.voiceCalls`: tenant başına günlük sesli kayıt sayacı (1 okuma + 1 yazma). */
 export function adminUsageStore(db: Firestore): UsageStore {
   return {
-    reserve: (tenantId, day, limit) =>
+    reserve: (tenantId, day, limit, field) =>
       db.runTransaction(async (tx) => {
         const ref = db.doc(`tenants/${tenantId}/usage/${day}`);
-        const used = Number((await tx.get(ref)).data()?.voiceCalls ?? 0);
+        const used = Number((await tx.get(ref)).data()?.[field] ?? 0);
         if (used >= limit) return false;
-        tx.set(ref, { voiceCalls: used + 1 }, { merge: true });
+        tx.set(ref, { [field]: used + 1 }, { merge: true });
         return true;
       }),
   };

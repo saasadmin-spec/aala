@@ -1,19 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useOnline } from '../data/useOnline';
 import { allClips, deleteClip, putClip, type QueuedClip } from './queue';
-
-function useOnline(): boolean {
-  const [online, setOnline] = useState(() => navigator.onLine);
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  }, []);
-  return online;
-}
 
 /** Bu kullanıcının bu işletmedeki bekleyen kayıtları. */
 export function useVoiceQueue(tenantId: string | undefined, userId: string | undefined) {

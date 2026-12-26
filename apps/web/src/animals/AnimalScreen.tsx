@@ -9,6 +9,7 @@ import { useSummaryState } from '../data/SummaryProvider';
 import { animalEvents } from '../data/queries';
 import { db } from '../firebase/client';
 import { t } from '../i18n/t';
+import { photoUrl } from '../photo/uploads';
 import { ScreenHeader } from '../shells/ScreenHeader';
 import { dateLabel } from '../today/dates';
 import { animalLabel, taskTitle } from '../today/taskText';
@@ -28,6 +29,7 @@ export function AnimalScreen() {
     [state, today],
   );
   const [history, setHistory] = useState<History>('loading');
+  const [photoFailed, setPhotoFailed] = useState(false);
 
   useEffect(() => {
     if (!tenantId) return;
@@ -43,6 +45,20 @@ export function AnimalScreen() {
       live = false;
     };
   }, [tenantId, id]);
+
+  // Sekme tıklamada açılır; adres sonradan yazılır (açılır pencere engeline takılmamak için).
+  const openPhoto = async (path: string) => {
+    const tab = window.open('', '_blank');
+    try {
+      const url = await photoUrl(path);
+      if (tab) tab.location.href = url;
+      else window.location.href = url;
+    } catch (e) {
+      console.error('[fotoğraf]', e);
+      tab?.close();
+      setPhotoFailed(true);
+    }
+  };
 
   const animal = view?.animals.find((a) => a.id === id);
   const tasks = view?.openTasks.filter((task) => task.animalId === id) ?? [];
@@ -84,6 +100,7 @@ export function AnimalScreen() {
       )}
       <section className="flex flex-col gap-2">
         <h2 className="t-title">{t('animal.history')}</h2>
+        {photoFailed && <p className="t-body">{t('photo.openFailed')}</p>}
         {history === 'loading' && <p className="t-body">{t('today.loading')}</p>}
         {history === 'error' && <p className="t-body">{t('animal.historyError')}</p>}
         {Array.isArray(history) && history.length === 0 && (
@@ -93,6 +110,11 @@ export function AnimalScreen() {
           history.map((e) => (
             <p key={e.id} className="t-body rounded-row bg-surface p-3">
               <strong>{dateLabel(e.date, today)}</strong> {eventText(e)}
+              {e.photos?.map((path) => (
+                <BigButton key={path} variant="text" onClick={() => void openPhoto(path)}>
+                  {t('photo.open')}
+                </BigButton>
+              ))}
             </p>
           ))}
       </section>

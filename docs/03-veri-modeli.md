@@ -16,6 +16,7 @@ tenants/{t}/events/{eventId}                tüm kayıtlar (hayvan, ekipman, tar
 tenants/{t}/tasks/{taskId}                  kural motorunun ürettiği görevler
 tenants/{t}/equipment/{equipmentId}         ekipman + bakım planları
 tenants/{t}/transactions/{txId}             gelir/gider
+tenants/{t}/drafts/{draftId}                fotoğraftan fatura/plaka taslağı (Faz 07)
 tenants/{t}/feedItems/{feedId}              yem kalemleri ve stok
 tenants/{t}/protocols/{protocolId}          aşı/bakım protokolleri (tenant'a özel kopya)
 tenants/{t}/stats/{YYYY-MM}                 aylık özetler (raporlar bunu okur)
@@ -81,6 +82,7 @@ interface DomainEvent {
   payload: EventPayload;       // type'a göre ayrışan birleşim (discriminated union)
   source: 'voice' | 'photo' | 'manual' | 'device' | 'import';
   rawInputId?: string;
+  photos?: string[];           // Storage: tenants/{t}/events/{eventId}/{n}.jpg
   createdBy: string; createdAt: string;
   voidedAt?: string; voidedBy?: string; replacesEventId?: string;
 }

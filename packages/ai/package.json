@@ -11,7 +11,8 @@
   "scripts": {
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc -p tsconfig.json",
-    "eval:voice": "tsx src/eval-voice.ts"
+    "eval:voice": "tsx src/eval-voice.ts",
+    "eval:photo": "tsx src/eval-photo.ts"
   },
   "dependencies": {
     "@suru/domain": "workspace:*",

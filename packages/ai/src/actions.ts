@@ -38,6 +38,8 @@ export interface VoiceItem {
   unknown: UnknownRef[];
   /** Eksik ya da geçersiz alanlar; doluysa bu satır kaydedilemez. */
   invalid: string[];
+  /** Fotoğraftan net okunamayan satır: kartta vurgulanır. */
+  lowConfidence?: boolean;
 }
 
 export type VoiceAction =
@@ -53,6 +55,7 @@ export type VoiceAction =
 
 /** Ekipman, stok ve tarla kayıtları için sesli eşleme henüz yok. */
 const SUPPORTED = new Set<EventType>(EVENT_TYPES.livestock.filter((t) => t !== 'purchase'));
+export const isSupportedEvent = (type: EventType): boolean => SUPPORTED.has(type);
 
 export function animalIndex(animals: readonly KnownAnimal[]): AliasIndex {
   const idx = buildAliasIndex(
@@ -74,10 +77,11 @@ function payloadFor(type: EventType, raw: Record<string, unknown>): Record<strin
   return Object.fromEntries(Object.entries(raw).filter(([k]) => k in shape));
 }
 
-function toItem(
+export function toItem(
   event: z.infer<typeof ModelEvent>,
   animalRefs: readonly string[],
   idx: AliasIndex,
+  source: 'voice' | 'photo' = 'voice',
 ): VoiceItem {
   const type = event.type as EventType;
   const unknown: UnknownRef[] = [];
@@ -119,7 +123,7 @@ function toItem(
     date: event.date,
     ...(event.time && { time: event.time }),
     ...(ids.length > 0 && { animalIds: [...new Set(ids)] }),
-    source: 'voice' as const,
+    source,
     payload,
   } as VoiceDraft;
   return { draft, unknown, invalid: invalidFields(draft, unknown) };
@@ -155,7 +159,13 @@ export function assignAnimal(item: VoiceItem, animalId: string): VoiceItem {
     };
   }
   const draft = { ...item.draft, animalIds, payload } as VoiceDraft;
-  return { draft, unknown, invalid: invalidFields(draft, unknown) };
+  return { ...item, draft, unknown, invalid: invalidFields(draft, unknown) };
+}
+
+/** Okunamayan tarihi kullanıcının girdiğiyle doldurur (saf). */
+export function withDate<T extends VoiceItem>(item: T, date: ISODate): T {
+  const draft = { ...item.draft, date } as VoiceDraft;
+  return { ...item, draft, invalid: invalidFields(draft, item.unknown) };
 }
 
 function toAction(call: ToolCall, idx: AliasIndex, today: ISODate): VoiceAction {

@@ -12,6 +12,7 @@
     "test": "pnpm -r --if-present test",
     "test:rules": "firebase emulators:exec --only firestore,storage --project demo-suru \"pnpm --filter @suru/rules-tests rules\"",
     "eval:voice": "pnpm --filter @suru/ai eval:voice",
+    "eval:photo": "pnpm --filter @suru/ai eval:photo",
     "lint": "eslint . && prettier --check . && node scripts/check-tokens.mjs",
     "format": "prettier --write .",
     "typecheck": "pnpm -r --if-present typecheck",

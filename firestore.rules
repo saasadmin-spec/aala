@@ -36,13 +36,14 @@ service cloud.firestore {
     function validEventShape(d, id) {
       return d.keys().hasAll(['id', 'type', 'date', 'payload', 'source', 'createdBy', 'createdAt'])
         && d.keys().hasOnly(['id', 'type', 'date', 'time', 'animalIds', 'equipmentId', 'parcelId', 'seasonId',
-             'payload', 'source', 'rawInputId', 'createdBy', 'createdAt', 'replacesEventId'])
+             'payload', 'source', 'rawInputId', 'createdBy', 'createdAt', 'replacesEventId', 'photos'])
         && d.id == id
         && d.type in eventTypes()
         && d.date is string && d.date.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
         && d.payload is map
         && d.source in ['voice', 'photo', 'manual', 'device', 'import']
-        && d.createdAt is string;
+        && d.createdAt is string
+        && d.get('photos', []) is list && d.get('photos', []).size() <= 4;
     }
     function validEventCreate(t, id) {
       let d = request.resource.data;
@@ -165,6 +166,16 @@ service cloud.firestore {
 
       match /rawInputs/{id} {
         allow read, write: if canWriteEvents(t);
+      }
+
+      // Fotoğraftan taslaklar (Faz 07): fatura yalnızca owner/manager; değiştirilmez.
+      match /drafts/{id} {
+        allow read: if resource.data.kind == 'invoice' ? canManage(t) : isMember(t);
+        allow create: if request.resource.data.id == id
+          && request.resource.data.createdBy == request.auth.uid
+          && ((request.resource.data.kind == 'invoice' && canManage(t))
+              || (request.resource.data.kind == 'equipment' && canWriteEvents(t)));
+        allow delete: if canManage(t);
       }
 
       // Bitkisel üretim: modül kapalıyken yazma reddedilir; eski veri okunabilir.

@@ -1,3 +1,5 @@
+import { idbStore } from '../data/idbStore';
+
 /**
  * Çevrimdışı ses kuyruğu (IndexedDB). Ses yalnızca işlenip onaylanana ya da reddedilene kadar
  * telefonda durur (CLAUDE.md: ses varsayılan olarak saklanmaz).
@@ -29,29 +31,7 @@ export function nextToProcess<T extends Pick<QueuedClip, 'id' | 'createdAt'>>(
     .find((i) => !failed.has(i.id) && !isStale(i, now));
 }
 
-const STORE = 'clips';
-
-function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const open = indexedDB.open('suru-voice', 1);
-    open.onupgradeneeded = () => open.result.createObjectStore(STORE, { keyPath: 'id' });
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const db = open.result;
-      const tx = db.transaction(STORE, mode);
-      const request = work(tx.objectStore(STORE));
-      tx.oncomplete = () => {
-        db.close();
-        resolve(request.result);
-      };
-      tx.onabort = () => {
-        db.close();
-        reject(tx.error);
-      };
-    };
-  });
-}
-
-export const putClip = (item: QueuedClip) => run('readwrite', (s) => s.put(item));
-export const deleteClip = (id: string) => run('readwrite', (s) => s.delete(id));
-export const allClips = () => run('readonly', (s) => s.getAll() as IDBRequest<QueuedClip[]>);
+const clips = idbStore<QueuedClip>('suru-voice', 'clips');
+export const putClip = clips.put;
+export const deleteClip = clips.remove;
+export const allClips = clips.all;

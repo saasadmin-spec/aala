@@ -7,6 +7,7 @@ const OUT = new URL('../docs/screenshots/05/', import.meta.url).pathname;
 export async function homeChecks({ browser, origin, check, signIn }) {
   mkdirSync(OUT, { recursive: true });
   mkdirSync(`${OUT}../06/`, { recursive: true });
+  mkdirSync(`${OUT}../07/`, { recursive: true });
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     colorScheme: 'light',
@@ -20,6 +21,9 @@ export async function homeChecks({ browser, origin, check, signIn }) {
     const hit = /\[readCounter\] \+(\d+) okuma \((.+)\) toplam/.exec(m.text());
     if (hit) reads.push({ n: Number(hit[1]), label: hit[2] });
     if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('response', (r) => {
+    if (r.status() === 403) console.log('403', r.request().method(), r.url().slice(0, 200));
   });
   const shot = async (name) => {
     for (const scheme of ['light', 'dark']) {
@@ -149,6 +153,72 @@ export async function homeChecks({ browser, origin, check, signIn }) {
     (await page.getByText('sesli kayıt bekliyor').count()) === 0,
   );
 
+  // Faz 07: fotoğraf → onay kartı. Model emulator taklididir; görsel içeriği önemsizdir.
+  const photo = { name: 'kupe.png', mimeType: 'image/png', buffer: await page.screenshot() };
+  const shoot = (testId = 'photo-input') => page.getByTestId(testId).setInputFiles(photo);
+  await shot('../07/mobil-0-ana');
+  await shoot();
+  await page.getByText('Küpe net okunamadı. Numarayı kontrol edin.').waitFor({ timeout: 20000 });
+  await shot('../07/mobil-1-kupe');
+  await button('1 hayvanı kaydet').click();
+  await page.getByText('1 hayvan eklendi').waitFor({ timeout: 15000 });
+  check('faz07: küpe fotoğrafı onayla hayvan olur', true);
+  await shoot();
+  await page.getByText('Bu küpe kayıtlı').waitFor({ timeout: 20000 });
+  check('faz07: kayıtlı küpe yeniden eklenmez', true);
+  await shot('../07/mobil-2-kayitli');
+
+  await button('Fatura').click();
+  await page.getByText('Fatura taslağı').waitFor({ timeout: 20000 });
+  await shot('../07/mobil-3-fatura');
+  await button('Taslağı sakla').click();
+  await page.getByText('Taslak saklandı').waitFor({ timeout: 15000 });
+  check('faz07: fatura taslağı saklanır', true);
+
+  await shoot();
+  await button('Sağlık').click();
+  await page.getByText('Uygulama fotoğraftan teşhis koymaz.').waitFor({ timeout: 20000 });
+  await page.getByLabel('Hayvan').selectOption({ label: 'Sarıkız (0101)' });
+  await shot('../07/mobil-4-saglik');
+  await button('Devam et').click();
+  await page.getByText('Fotoğraf bu kayda eklenecek.').waitFor();
+  await shot('../07/mobil-5-saglik-onay');
+  await button('Onayla').click();
+  await page.getByText('Kaydedildi').waitFor({ timeout: 15000 });
+  const uploaded = async () => {
+    const url = 'http://127.0.0.1:9199/v0/b/demo-suru.appspot.com/o';
+    const res = await fetch(url, { headers: { Authorization: 'Bearer owner' } });
+    const { items = [] } = await res.json();
+    return items.some((i) => /\/events\/[^/]+\/1\.jpg$/.test(i.name));
+  };
+  let found = false;
+  for (let i = 0; i < 20 && !(found = await uploaded()); i++) await page.waitForTimeout(500);
+  check("faz07: sağlık fotoğrafı Storage'a yüklenir", found);
+
+  await page.goto(origin + '/toplu-kurulum');
+  await button('Küpeyi çek').waitFor({ timeout: 20000 });
+  await shot('../07/mobil-6-toplu');
+  await shoot('bulk-input');
+  await button('Adını söyle').click();
+  await button('Bitir').waitFor();
+  await page.waitForTimeout(400);
+  await button('Bitir').click();
+  await shoot('bulk-input');
+  await shot('../07/mobil-7-toplu-ad');
+  await button('Adsız devam et').click();
+  await button('Listeyi kontrol et (2)').click({ timeout: 30000 });
+  // Taklit model hep aynı küpeyi okur: ikisi de yinelenen; numaralar elle düzeltilir.
+  await button('2 hayvanı kaydet').click();
+  await page.getByText('Bu küpe zaten kayıtlı').first().waitFor();
+  await shot('../07/mobil-8-toplu-liste');
+  const tags = page.getByLabel(/Küpe numarası/);
+  await tags.nth(0).fill('TR340000000901');
+  await tags.nth(1).fill('TR340000000902');
+  await button('2 hayvanı kaydet').click();
+  await page.getByText('2 hayvan eklendi').waitFor({ timeout: 15000 });
+  check('faz07: toplu kurulum iki hayvanı tek onayla ekler', true);
+  await home();
+
   await button('Elle yaz').click();
   await page.getByLabel('Hayvan').selectOption({ label: 'Sarıkız (0101)' });
   await shot('mobil-4-kayit');
@@ -167,6 +237,8 @@ export async function homeChecks({ browser, origin, check, signIn }) {
     .first()
     .waitFor({ timeout: 15000 });
   check('faz05: hayvan kartında yeni kayıt görünür', true);
+  await button('Fotoğrafı aç').first().waitFor({ timeout: 15000 });
+  check('faz07: sağlık kaydında fotoğraf bağlantısı var', true);
   await shot('mobil-7-hayvan');
 
   await page.goto(origin + '/hayvan-ekle');

@@ -107,3 +107,39 @@ describe('storage: işletme logosu', () => {
     await assertFails(uploadBytes(ref(st, `random/file`), bytes(10), webp));
   });
 });
+
+describe('storage: olay fotoğrafı', () => {
+  const jpeg = { contentType: 'image/jpeg' };
+  // `clearStorage` alt klasörleri silmez: her sınama kendi olayını ve koşusunu kullanır.
+  const run = Date.now();
+  let n = 0;
+  let eventId = '';
+  beforeEach(() => {
+    eventId = `e-${run}-${n++}`;
+  });
+  const photo = (st: ReturnType<typeof as>, t = A, file = '1.jpg') =>
+    ref(st, `tenants/${t}/events/${eventId}/${file}`);
+
+  for (const role of ROLES) {
+    const writes = role !== 'advisor';
+    it(`${role}: ${writes ? 'ekler' : 'ekleyemez'}`, async () => {
+      const upload = uploadBytes(photo(as(role)), bytes(100), jpeg);
+      await (writes ? assertSucceeds(upload) : assertFails(upload));
+    });
+  }
+  it('boyut, biçim, dosya adı ve üzerine yazma sınırı', async () => {
+    const st = as('worker');
+    await assertFails(uploadBytes(photo(st), bytes(500 * 1024 + 1), jpeg));
+    await assertFails(uploadBytes(photo(st), bytes(10), webp));
+    await assertFails(uploadBytes(photo(st, A, '9.jpg'), bytes(10), jpeg));
+    await assertSucceeds(uploadBytes(photo(st), bytes(500 * 1024), jpeg));
+    await assertFails(uploadBytes(photo(st), bytes(10), jpeg));
+    await assertFails(deleteObject(photo(st)));
+  });
+  it('başka işletme okuyamaz ve yazamaz', async () => {
+    await assertSucceeds(uploadBytes(photo(as('owner')), bytes(10), jpeg));
+    const other = as('owner', B);
+    await assertFails(getBytes(photo(other)));
+    await assertFails(uploadBytes(photo(other, A, '2.jpg'), bytes(10), jpeg));
+  });
+});

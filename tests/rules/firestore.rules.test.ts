@@ -50,6 +50,7 @@ const COLLECTIONS = [
   'stats',
   'usage',
   'rawInputs',
+  'drafts',
   'parcels',
   'leases',
   'seasons',
@@ -523,5 +524,29 @@ describe('kullanıcı profili', () => {
   });
   it('üyesi olmadığı işletmeyi tercih edilen yapamaz', async () => {
     await assertFails(updateDoc(doc(as('owner', A, 'u1'), 'users/u1'), { preferredTenantId: B }));
+  });
+});
+
+describe('fotoğraf taslakları', () => {
+  const draft = (kind: string, uid = 'u1') => ({ id: 'n1', kind, createdBy: uid, lines: [] });
+  const ref = (role: Role) => doc(as(role), `tenants/${A}/drafts/n1`);
+
+  it('faturayı yalnızca owner/manager yazar ve okur', async () => {
+    for (const role of ['worker', 'vet', 'advisor'] as const)
+      await assertFails(setDoc(ref(role), draft('invoice')));
+    await assertSucceeds(setDoc(ref('manager'), draft('invoice')));
+    await assertSucceeds(getDoc(ref('owner')));
+    for (const role of ['worker', 'vet', 'advisor'] as const) await assertFails(getDoc(ref(role)));
+  });
+  it('plakayı işçi yazar, danışman yazamaz; taslak değiştirilmez', async () => {
+    await assertFails(setDoc(ref('advisor'), draft('equipment')));
+    await assertSucceeds(setDoc(ref('worker'), draft('equipment')));
+    await assertSucceeds(getDoc(ref('advisor')));
+    await assertFails(updateDoc(ref('owner'), { brand: 'x' }));
+  });
+  it('başkası adına, bilinmeyen türle ya da başka kimlikle yazılamaz', async () => {
+    await assertFails(setDoc(ref('owner'), draft('equipment', 'baskasi')));
+    await assertFails(setDoc(ref('owner'), draft('other')));
+    await assertFails(setDoc(ref('owner'), { ...draft('equipment', 'u1'), id: 'baska' }));
   });
 });

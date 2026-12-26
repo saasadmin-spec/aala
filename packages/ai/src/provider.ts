@@ -1,4 +1,5 @@
 import type { InterpretContext } from './context';
+import type { PhotoCall, PhotoKind } from './photo/tools';
 import type { ToolCall } from './tools';
 
 /** K002: sağlayıcı soyutlaması. Model adı ve bölge koda gömülmez; çağıran verir (config). */
@@ -19,4 +20,23 @@ export interface InterpretResult {
 
 export interface AiProvider {
   interpret(input: InterpretInput): Promise<InterpretResult>;
+}
+
+export interface PhotoInput {
+  image: { mimeType: string; dataBase64: string };
+  /** Toplu kurulumda küpe fotoğrafıyla birlikte söylenen ad. */
+  audio?: { mimeType: string; dataBase64: string } | undefined;
+  /** Kullanıcı türü seçtiyse model yalnızca o aracı çağırabilir. */
+  kind?: PhotoKind | undefined;
+  context: InterpretContext;
+}
+
+export interface PhotoResult {
+  toolCalls: PhotoCall[];
+  usage?: { inputTokens: number; outputTokens: number };
+  latencyMs: number;
+}
+
+export interface PhotoReader {
+  readPhoto(input: PhotoInput): Promise<PhotoResult>;
 }

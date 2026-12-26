@@ -87,3 +87,17 @@ describe('R-BULL-01 ve priorLactations', () => {
     expect(r.state).toMatchObject({ stage: 'lactating_cow', lactationNo: 2, repro: 'eligible' });
   });
 });
+
+describe('priorDry (kurulumda kuru girilen inek)', () => {
+  const dryCow = cow({ priorLactations: 1, priorDry: true });
+
+  it('kuru döneme koyar; eksik bayrakta sağmal', () => {
+    expect(run([], 0, dryCow).state.stage).toBe('dry_cow');
+    expect(run([], 0, cow({ priorLactations: 1 })).state.stage).toBe('lactating_cow');
+  });
+  it('doğum kaydı bayrağı geçersiz kılar, kayıt iptal edilince kuru döner', () => {
+    const calving = { id: 'c1', type: 'calving' as const, date: day(0) };
+    expect(run([calving], 0, dryCow).state.stage).toBe('lactating_cow');
+    expect(run([], 0, dryCow).state.stage).toBe('dry_cow');
+  });
+});

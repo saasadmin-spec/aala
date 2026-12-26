@@ -17,13 +17,21 @@ export interface HerdAnimal {
   aliases?: readonly string[] | undefined;
 }
 
-async function toBase64(blob: Blob): Promise<string> {
+export async function toBase64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000)
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(binary);
 }
+
+/** Modele giden kısa hayvan listesi. */
+export const toRequestAnimals = (animals: readonly HerdAnimal[]) =>
+  animals.map((a) => ({
+    shortTag: a.tag ?? '',
+    ...(a.name && { name: a.name }),
+    aliases: [...(a.aliases ?? [])].slice(0, 10),
+  }));
 
 /** Sesi sunucuda yorumlatır ve öneriye çevirir. Hiçbir şey yazmaz. */
 export async function interpretClip(
@@ -45,11 +53,7 @@ export async function interpretClip(
     tenantId,
     recordedOn,
     audio: { mimeType, dataBase64: await toBase64(clip) },
-    animals: animals.map((a) => ({
-      shortTag: a.tag ?? '',
-      ...(a.name && { name: a.name }),
-      aliases: [...(a.aliases ?? [])].slice(0, 10),
-    })),
+    animals: toRequestAnimals(animals),
     ...(notes.length > 0 && { notes: notes.map((n) => n.slice(0, 300)).slice(0, 10) }),
   });
   const toolCalls = data.toolCalls as ToolCall[];
