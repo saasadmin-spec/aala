@@ -36,6 +36,10 @@ export function SettingsHome() {
       {DEV_TOOLS_ENABLED && (
         <section className="flex flex-col gap-3">
           <h2 className="t-title text-steel-text">{t('devTools.title')}</h2>
+          <Link to="/dev/sagim" className="block min-h-primary rounded-row bg-surface p-4">
+            <span className="t-title block">{t('devTools.barn')}</span>
+            <span className="t-meta block text-steel-text">{t('devTools.barn.desc')}</span>
+          </Link>
           <Link to="/dev/mikrofon" className="block min-h-primary rounded-row bg-surface p-4">
             <span className="t-title block">{t('devTools.mic')}</span>
             <span className="t-meta block text-steel-text">{t('devTools.mic.desc')}</span>

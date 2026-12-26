@@ -3,6 +3,7 @@ import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { authStore } from './auth';
 import { AuthGate } from './auth/AuthGate';
 import { LoginScreen } from './auth/LoginScreen';
+import { BarnTest } from './dev/BarnTest';
 import { ComponentShowcase } from './dev/ComponentShowcase';
 import { DEV_TOOLS_ENABLED } from './dev/devTools';
 import { MicTest } from './dev/MicTest';
@@ -35,6 +36,7 @@ export function App() {
       <Routes>
         {import.meta.env.DEV && <Route path="/dev/components" element={<ComponentShowcase />} />}
         {DEV_TOOLS_ENABLED && <Route path="/dev/mikrofon" element={<MicTest />} />}
+        {DEV_TOOLS_ENABLED && <Route path="/dev/sagim" element={<BarnTest />} />}
         <Route path="/giris" element={<LoginScreen />} />
         <Route path="/davet/:tenantId/:code" element={<InviteAccept />} />
         <Route path="/kurulum" element={<OnboardingFlow />} />
