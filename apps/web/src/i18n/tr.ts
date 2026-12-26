@@ -139,7 +139,7 @@ export const tr = {
   'price.amount': '{n} TL/{unit}',
   'price.history': 'Fiyat geçmişi',
   'price.none': 'Henüz fiyat girilmedi.',
-  'price.since': '{date} tarihinden itibaren',
+  'price.since': 'Başlangıç: {date}',
   'price.voided': 'İptal edildi',
   'price.void': 'İptal et',
   'price.void.confirm': 'Evet, bu fiyatı iptal et',
