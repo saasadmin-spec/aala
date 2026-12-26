@@ -264,10 +264,8 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   await button('Onayla').click();
   await page.getByText('Kaydedildi: 210 litre').waitFor({ timeout: 15000 });
   await tank('215');
-  check(
-    'faz08: ikinci tank girişi öncekinin yerine geçer',
-    (await page.getByText('210 litrelik kayıt var').count()) === 1,
-  );
+  await page.getByText('210 litrelik kayıt var').waitFor({ timeout: 15000 });
+  check('faz08: ikinci tank girişi öncekinin yerine geçer', true);
   await button('Onayla').click();
   await page.getByText('Kaydedildi: 215 litre').waitFor({ timeout: 15000 });
   check(
@@ -282,6 +280,92 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   check('faz08: ana ekrandaki Sağım düğmesi ekranı açar', true);
   await shot('../08/mobil-7-sagim-tank');
   await home();
+
+  // Ana ekranda sesle süt: model yanıtı verilen olaya çevrilir (ses taklidi).
+  let spoken;
+  await page.route('**/interpretVoice', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const args = body.result?.toolCalls?.[0]?.args;
+    // Sağım ekranının isteği (milk_session taklidi) olduğu gibi kalır.
+    if (spoken && args?.events) {
+      args.transcript = spoken.transcript;
+      args.events = [{ date: args.events[0].date, animalRefs: [], ...spoken.event }];
+    }
+    await route.fulfill({ response, json: body });
+  });
+  spoken = {
+    transcript: 'tanka yüz doksan litre',
+    event: { type: 'herd_milk_total', payload: { liters: 190 } },
+  };
+  await button('Konuşmak için dokunun').click();
+  await page.getByText('Bitirmek için dokunun').waitFor();
+  await page.waitForTimeout(500);
+  await button('Dinliyorum').click();
+  await page.getByText('215 litrelik kayıt var').waitFor({ timeout: 20000 });
+  check('tank: sesle söylenen toplam önceki kaydın yerine geçeceğini söyler', true);
+  await shot('../08/mobil-8-ses-tank');
+  await button('Onayla').click();
+  await button('Geri al').click();
+  await page.getByText('Geri alındı').waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  // Geri alınca 215 geri gelmeli: yeni giriş onu görür.
+  await page.goto(origin + '/sagim');
+  await tank('200');
+  await page.getByText('215 litrelik kayıt var').waitFor({ timeout: 15000 });
+  check('tank: geri al önceki değeri döndürür', true);
+  await button('Vazgeç').click();
+
+  const sayMilk = async (animalRef, liters) => {
+    spoken = {
+      transcript: `${animalRef} ${liters}`,
+      event: { type: 'milk_session', payload: { measurements: [{ animalRef, liters }] } },
+    };
+    await home();
+    await button('Konuşmak için dokunun').click();
+    await page.getByText('Bitirmek için dokunun').waitFor();
+    await page.waitForTimeout(500);
+    await button('Dinliyorum').click();
+    await page.getByRole('dialog').waitFor({ timeout: 20000 });
+  };
+  await sayMilk('Sarıkız', 16);
+  await button('Onayla').click();
+  await page.getByText('Kaydedildi').waitFor({ timeout: 15000 });
+  await sayMilk('Benekli', 9);
+  await page.getByText('Bu sağım için kayıt var').waitFor({ timeout: 15000 });
+  check('süt: sesle ikinci ölçüm önceki kayda eklenir', true);
+  check(
+    'süt: sağım söylenmeyince kayıt saatinden yazılır ve kartta görünür',
+    (await page
+      .getByRole('dialog')
+      .getByText(/Sağım: (Sabah|Akşam)/)
+      .count()) === 1,
+  );
+  await button('Onayla').click();
+  await page.getByText('Kaydedildi').waitFor({ timeout: 15000 });
+  const yesterday = new Date(Date.now() - 86400000).toLocaleDateString('sv-SE', {
+    timeZone: 'Europe/Istanbul',
+  });
+  spoken = {
+    transcript: 'dün Sarıkız on iki',
+    event: {
+      type: 'milk_session',
+      date: yesterday,
+      payload: { measurements: [{ animalRef: 'Sarıkız', liters: 12 }] },
+    },
+  };
+  await home();
+  await button('Konuşmak için dokunun').click();
+  await page.getByText('Bitirmek için dokunun').waitFor();
+  await page.waitForTimeout(500);
+  await button('Dinliyorum').click();
+  await page.getByText('Hangi sağım olduğunu seçin.').waitFor({ timeout: 20000 });
+  check('süt: geçmiş günde sağım seçilmeden onaylanamaz', await button('Onayla').isDisabled());
+  await shot('../08/mobil-9-sagim-sec');
+  await page.getByRole('dialog').getByLabel('Sağım').selectOption({ label: 'Akşam' });
+  check('süt: sağım seçilince onaylanabilir', await button('Onayla').isEnabled());
+  await button('Vazgeç').click();
+  await page.unroute('**/interpretVoice');
 
   // Profilden ölçer açılır: aynı ekranda sağım listesi gelir.
   await page.goto(origin + '/ayarlar/isletme');
@@ -316,6 +400,10 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   check('faz08: kaydedilmemiş oturum yeniden açılışta durur', true);
   await button('Listeyi kontrol et').click();
   await button('2 ineğin sütünü kaydet').waitFor({ timeout: 20000 });
+  check(
+    'süt: ana ekran ölçümleri aynı sağımın kaydında',
+    (await page.getByText('Önceki kayıtta: 9 L').count()) === 1,
+  );
   await shot('../08/mobil-2-onay');
   await button('2 ineğin sütünü kaydet').click();
   await page.getByText('Kaydedildi: 23,5 litre').waitFor({ timeout: 15000 });

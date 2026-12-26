@@ -22,6 +22,7 @@ type Payload = Partial<{
   calves: { sex: 'female' | 'male'; name?: string; stillborn?: boolean }[];
   vaccine: string;
   text: string;
+  milking: string;
   cause: string;
   buyer: string;
   notes: string;
@@ -43,6 +44,9 @@ export function draftDetail(
   );
   return [
     draft.time,
+    draft.type === 'milk_session' &&
+      p.milking &&
+      `${t('milking.slot')}: ${t(`milking.slot.${p.milking}` as TrKey)}`,
     ...(p.measurements?.map(
       (m) => `${who(m.animalId)} ${t('detail.liters', { n: num(m.liters) })}`,
     ) ?? []),

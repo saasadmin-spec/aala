@@ -19,7 +19,7 @@ export function MilkPage() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-gutter py-4">
       <ScreenHeader title={t('milking.title')} />
-      <TankEntry milkingsPerDay={settings.milkingsPerDay} />
+      <TankEntry />
     </div>
   );
 }

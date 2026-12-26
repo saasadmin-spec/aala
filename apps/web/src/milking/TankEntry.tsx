@@ -1,13 +1,6 @@
 import { useState } from 'react';
-import {
-  allowedMilkings,
-  findMilkRecord,
-  todayIstanbul,
-  type MilkingSlot,
-  type Settings,
-} from '@suru/domain';
+import { todayIstanbul } from '@suru/domain';
 import { BigButton } from '../components/BigButton';
-import { SelectField } from '../components/SelectField';
 import { TextField } from '../components/TextField';
 import type { EventDraft } from '../data/records';
 import { reportFailure, useRecords } from '../data/useRecords';
@@ -15,50 +8,33 @@ import { t } from '../i18n/t';
 import { ConfirmRecord } from '../record/ConfirmRecord';
 import { parseLiters } from './MilkingReview';
 
-/** Tank sütü hızlı girişi. Aynı gün ve sağımın kaydı varsa yenisi onun yerine geçer (K030). */
-export function TankEntry({ milkingsPerDay }: { milkingsPerDay: Settings['milkingsPerDay'] }) {
+/** Tank kantarındaki günlük değer. Günde tek kayıttır; ikincisi öncekinin yerine geçer (K030). */
+export function TankEntry() {
   const records = useRecords();
   const today = todayIstanbul(new Date());
   const [text, setText] = useState('');
-  const [milking, setMilking] = useState<MilkingSlot>('day');
-  const [pending, setPending] = useState<{ draft: EventDraft; replaced?: number | undefined }>();
+  const [pending, setPending] = useState<EventDraft>();
   const [saved, setSaved] = useState<string>();
   const liters = parseLiters(text);
 
-  const existingFor = async (date: string, slot: MilkingSlot | undefined) => {
-    const { events } = await records!.milkContext(date, []);
-    return findMilkRecord(events, 'herd_milk_total', date, slot);
+  const review = () => {
+    if (liters === undefined) return;
+    setSaved(undefined);
+    setPending({
+      type: 'herd_milk_total',
+      date: today,
+      source: 'manual',
+      payload: { liters },
+    } as EventDraft);
   };
 
-  const review = async () => {
-    if (!records || liters === undefined) return;
-    try {
-      const existing = await existingFor(today, milking);
-      setSaved(undefined);
-      setPending({
-        draft: {
-          type: 'herd_milk_total',
-          date: today,
-          source: 'manual',
-          payload: { liters, milking },
-        } as EventDraft,
-        replaced: existing?.payload.liters,
-      });
-    } catch (e) {
-      reportFailure(e);
-    }
-  };
-
+  // Önceki kaydın yerine geçme uyarısı onay kartında, birleştirme kayıt servisindedir.
   const save = async (draft: EventDraft) => {
     if (!records) return;
     setPending(undefined);
-    const { liters: n, milking: slot } = draft.payload as { liters: number; milking?: MilkingSlot };
+    const { liters: n } = draft.payload as { liters: number };
     try {
-      // Kartta tarih değiştirilmiş olabilir: önceki kayıt yeniden aranır.
-      const existing = await existingFor(draft.date, slot);
-      const written = existing
-        ? await records.correctEvent(existing.id, draft)
-        : await records.commitRecord([draft]);
+      const written = await records.commitRecord([draft]);
       void written.server.catch(reportFailure);
       setText('');
       setSaved(t('milking.saved', { litres: n.toLocaleString('tr-TR') }));
@@ -75,16 +51,6 @@ export function TankEntry({ milkingsPerDay }: { milkingsPerDay: Settings['milkin
           {saved}
         </p>
       )}
-      <SelectField
-        id="tank-slot"
-        label={t('milking.tank.slot')}
-        value={milking}
-        onChange={(v) => setMilking(v as MilkingSlot)}
-        options={allowedMilkings(milkingsPerDay).map((value) => ({
-          value,
-          label: t(`milking.slot.${value}`),
-        }))}
-      />
       <TextField
         id="tank-liters"
         label={t('milking.tank.liters')}
@@ -96,20 +62,15 @@ export function TankEntry({ milkingsPerDay }: { milkingsPerDay: Settings['milkin
         variant="secondary"
         fullWidth
         disabled={liters === undefined || !records}
-        onClick={() => void review()}
+        onClick={review}
       >
         {t('milking.tank.save')}
       </BigButton>
       {pending && (
         <ConfirmRecord
-          drafts={[pending.draft]}
+          drafts={[pending]}
           animals={new Map()}
           today={today}
-          {...(pending.replaced !== undefined && {
-            extraNotes: [
-              t('milking.tank.replaces', { n: pending.replaced.toLocaleString('tr-TR') }),
-            ],
-          })}
           onConfirm={([draft]) => void save(draft!)}
           onCancel={() => setPending(undefined)}
         />

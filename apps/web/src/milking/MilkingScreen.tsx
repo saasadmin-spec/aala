@@ -292,7 +292,7 @@ export function MilkingScreen({ settings }: { settings: Settings }) {
         </>
       )}
       {/* Ölçüm sürerken tank girişi gösterilmez: iki onay birbirine karışmasın. */}
-      {!session.active && <TankEntry milkingsPerDay={settings.milkingsPerDay} />}
+      {!session.active && <TankEntry />}
     </div>
   );
 }

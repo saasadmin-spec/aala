@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { applyCorrection, type ToolCall, type VoiceAction, type VoiceItem } from '@suru/ai';
-import { correctedFields, type AnimalView, type ISODate, type TaskView } from '@suru/domain';
+import {
+  correctedFields,
+  type AnimalView,
+  type ISODate,
+  type TaskView,
+  assignMilking,
+  defaultSettings,
+  timestampIstanbul,
+} from '@suru/domain';
 import { useAuth } from '../auth';
+import { useRecords } from '../data/useRecords';
 import { BigButton } from '../components/BigButton';
 import { MicButton } from '../components/MicButton';
 import { Sheet } from '../components/Sheet';
@@ -131,6 +140,8 @@ export function VoiceControl(props: Props) {
     }
   };
 
+  const records = useRecords();
+
   const handle = async (clip: Blob, queued?: QueuedClip) => {
     if (!tenantId) return;
     const current = view;
@@ -150,7 +161,18 @@ export function VoiceControl(props: Props) {
         recordedOn,
         notesFor(current, animals),
       );
-      const action = actions.find((a) => a.kind === 'record') ?? actions[0]!;
+      let action = actions.find((a) => a.kind === 'record') ?? actions[0]!;
+      // Sağımı söylenmeyen ölçüm, sesin KAYDEDİLDİĞİ saate göre sabah/akşam yazılır.
+      if (action.kind === 'record' && action.items.some((i) => i.draft.type === 'milk_session')) {
+        const settings = await records?.settings();
+        const recorded = {
+          date: recordedOn,
+          time: timestampIstanbul(new Date(queued?.createdAt ?? Date.now())).slice(11, 16),
+          milkingTimes: settings?.milkingTimes ?? defaultSettings.milkingTimes,
+        };
+        const items = action.items.map((i) => ({ ...i, draft: assignMilking(i.draft, recorded) }));
+        action = { ...action, items };
+      }
       if (current?.kind === 'review') {
         const items =
           action.kind === 'correct' ? applyCorrection(current.items, action, herd, today) : null;

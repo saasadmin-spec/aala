@@ -1,3 +1,4 @@
+import type { DomainEvent } from '../schemas/events';
 import { describe, expect, it } from 'vitest';
 import { DomainEventSchema, type EventOf } from '../schemas/events';
 import {
@@ -6,6 +7,9 @@ import {
   planMilkSession,
   suggestMilking,
   type MilkCow,
+  matchHerdTotals,
+  mergeMilkDrafts,
+  assignMilking,
 } from './session';
 
 const TODAY = '2026-10-15';
@@ -131,7 +135,6 @@ describe('sağım oturumu', () => {
     ];
     expect(findMilkRecord(events, 'milk_session', TODAY, 'morning')?.id).toBe('new');
     expect(findMilkRecord(events, 'milk_session', TODAY, 'evening')).toBeUndefined();
-    expect(findMilkRecord(events, 'herd_milk_total', TODAY, 'morning')).toBeUndefined();
   });
 
   it('saate en yakın sağımı önerir (gece yarısı sarar)', () => {
@@ -140,5 +143,120 @@ describe('sağım oturumu', () => {
     expect(suggestMilking('13:00', ['05:00', '13:00', '21:00'])).toBe('noon');
     expect(suggestMilking('23:50', ['00:30', '12:00'])).toBe('morning');
     expect(suggestMilking('10:00', [])).toBe('day');
+  });
+});
+
+describe('matchHerdTotals', () => {
+  const draft = (milking?: string, date = '2026-03-10') => ({
+    type: 'herd_milk_total',
+    date,
+    payload: { liters: 200, ...(milking && { milking }) },
+  });
+  const old = (id: string, extra: object = {}) =>
+    ({
+      id,
+      type: 'herd_milk_total',
+      date: '2026-03-10',
+      createdAt: '2026-03-10T06:00:00+03:00',
+      payload: { liters: 180 },
+      ...extra,
+    }) as unknown as DomainEvent;
+
+  it('aynı günün kaydını bulur; sağım ayrımı yoktur', () => {
+    expect(matchHerdTotals([draft('evening')], [old('a')]).get(0)?.id).toBe('a');
+  });
+  it('başka gün ve iptal edilmiş kayıt eşleşmez', () => {
+    expect(matchHerdTotals([draft(undefined, '2026-03-11')], [old('a')]).size).toBe(0);
+    const voided = old('a', { voidedAt: '2026-03-10T07:00:00+03:00' });
+    expect(matchHerdTotals([draft()], [voided]).size).toBe(0);
+  });
+  it('aynı partide iki toplam ya da hazır düzeltme varsa dokunmaz', () => {
+    expect(matchHerdTotals([draft(), draft('day')], [old('a')]).size).toBe(0);
+    expect(matchHerdTotals([{ ...draft(), replacesEventId: 'x' }], [old('a')]).size).toBe(0);
+  });
+});
+
+describe('mergeMilkDrafts', () => {
+  const session = (measurements: [string, number][], milking?: string) => ({
+    type: 'milk_session',
+    date: '2026-03-10',
+    animalIds: measurements.map(([id]) => id),
+    payload: {
+      ...(milking && { milking }),
+      measurements: measurements.map(([animalId, liters]) => ({ animalId, liters })),
+    },
+  });
+  const old = {
+    ...session([
+      ['a', 10],
+      ['b', 8],
+    ]),
+    id: 'eski',
+    createdAt: '2026-03-10T06:00:00+03:00',
+  } as unknown as DomainEvent;
+
+  it('yeni değer geçerli, söylenmeyenler korunur', () => {
+    const { drafts, replaced } = mergeMilkDrafts(
+      [
+        session([
+          ['b', 9],
+          ['c', 7],
+        ]),
+      ],
+      [old],
+    );
+    expect(replaced.map((e) => e.id)).toEqual(['eski']);
+    expect(drafts).toEqual([
+      {
+        ...session([
+          ['a', 10],
+          ['b', 9],
+          ['c', 7],
+        ]),
+        replacesEventId: 'eski',
+      },
+    ]);
+  });
+  it('aynı sağımın iki taslağı tek kayda iner', () => {
+    const { drafts } = mergeMilkDrafts([session([['b', 9]]), session([['c', 7]])], [old]);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]!.animalIds).toEqual(['a', 'b', 'c']);
+  });
+  it('kayıt yoksa, sağım farklıysa ya da inek iki kez geçiyorsa dokunmaz', () => {
+    const twice = [session([['b', 9]]), session([['b', 5]])];
+    for (const [drafts, events] of [
+      [[session([['b', 9]])], []],
+      [[session([['b', 9]], 'morning')], [old]],
+      [twice, [old]],
+    ] as const) {
+      const result = mergeMilkDrafts([...drafts], [...events]);
+      expect(result.drafts).toEqual(drafts);
+      expect(result.replaced).toEqual([]);
+    }
+  });
+});
+
+describe('assignMilking', () => {
+  const recorded = { date: '2026-03-10', time: '18:10', milkingTimes: ['05:30', '17:30'] };
+  const draft = (extra: object = {}, date = '2026-03-10', type = 'milk_session') => ({
+    type,
+    date,
+    payload: { measurements: [], ...extra },
+  });
+
+  it('söylenmeyen sağımı kayıt saatinden yazar (gece yarısı sınırı dahil)', () => {
+    expect(assignMilking(draft(), recorded).payload).toMatchObject({ milking: 'evening' });
+    const night = assignMilking(draft(), { ...recorded, time: '23:00' });
+    expect(night.payload).toMatchObject({ milking: 'evening' });
+    const dawn = assignMilking(draft(), { ...recorded, time: '04:00' });
+    expect(dawn.payload).toMatchObject({ milking: 'morning' });
+  });
+  it('söylenen sağımı, başka günü ve tank toplamını değiştirmez', () => {
+    for (const d of [
+      draft({ milking: 'morning' }),
+      draft({}, '2026-03-09'),
+      draft({}, '2026-03-10', 'herd_milk_total'),
+    ])
+      expect(assignMilking(d, recorded)).toBe(d);
   });
 });

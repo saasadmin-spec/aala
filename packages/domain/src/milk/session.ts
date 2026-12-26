@@ -62,7 +62,7 @@ export const milkingCowIds = (cows: readonly MilkCow[]): string[] =>
 const slotOf = (milking: MilkingSlot | undefined): MilkingSlot => milking ?? 'day';
 
 /** Aynı gün ve aynı sağımın iptal edilmemiş son kaydı. */
-export function findMilkRecord<T extends 'milk_session' | 'herd_milk_total'>(
+export function findMilkRecord<T extends 'milk_session'>(
   events: readonly DomainEvent[],
   type: T,
   date: ISODate,
@@ -148,4 +148,108 @@ export function suggestMilking(time: string, milkingTimes: readonly string[]): M
     if (distance(t) < distance(milkingTimes[best]!)) best = i;
   });
   return milkingTimes.length ? slots[best]! : 'day';
+}
+
+/** O günün iptal edilmemiş son tank toplamı. Tank günde bir kez okunur; sağım ayrımı yoktur. */
+export function findHerdTotal(
+  events: readonly DomainEvent[],
+  date: ISODate,
+): EventOf<'herd_milk_total'> | undefined {
+  return events
+    .filter((e): e is EventOf<'herd_milk_total'> => e.type === 'herd_milk_total')
+    .filter((e) => e.date === date && !e.voidedAt)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .at(-1);
+}
+
+/**
+ * Yeni tank toplamlarının yerine geçeceği kayıtlar (taslak sırası → eski olay). Aynı partide aynı
+ * gün birden çok kez geçiyorsa hiçbiri değiştirilmez: hangi değerin kalacağı belli değildir.
+ */
+export function matchHerdTotals(
+  drafts: readonly { type: string; date: ISODate; replacesEventId?: string | undefined }[],
+  events: readonly DomainEvent[],
+): Map<number, EventOf<'herd_milk_total'>> {
+  const totals = drafts.filter((d) => d.type === 'herd_milk_total');
+  const matches = new Map<number, EventOf<'herd_milk_total'>>();
+  drafts.forEach((d, i) => {
+    if (d.type !== 'herd_milk_total' || d.replacesEventId !== undefined) return;
+    if (totals.filter((x) => x.date === d.date).length > 1) return;
+    const found = findHerdTotal(events, d.date);
+    if (found) matches.set(i, found);
+  });
+  return matches;
+}
+
+/**
+ * Sağımı söylenmemiş inek ölçümüne kayıt anına en yakın sağımı yazar. Kayıt gününden başka bir güne
+ * ait ölçüm tahmin edilmez; kullanıcı onay kartında seçer.
+ */
+export function assignMilking<D extends { type: string; date: ISODate; payload: unknown }>(
+  draft: D,
+  recorded: { date: ISODate; time: string; milkingTimes: readonly string[] },
+): D {
+  if (draft.type !== 'milk_session' || draft.date !== recorded.date) return draft;
+  const payload = draft.payload as { milking?: MilkingSlot };
+  if (payload.milking) return draft;
+  const milking = suggestMilking(recorded.time, recorded.milkingTimes);
+  return { ...draft, payload: { ...payload, milking } };
+}
+
+interface MilkDraft {
+  type: string;
+  date: ISODate;
+  payload: unknown;
+  animalIds?: string[] | undefined;
+  replacesEventId?: string | undefined;
+}
+
+/**
+ * Süt taslaklarını aynı gün ve sağımın kaydıyla birleştirir (K030). Tank toplamı günde tektir, yenisi eskisinin
+ * yerine geçer; inek ölçümlerinde yeni değer geçerli, söylenmeyenler korunur. Aynı partide bir inek
+ * aynı sağım için iki kez geçiyorsa dokunulmaz: hangi değerin kalacağı belli değildir.
+ */
+export function mergeMilkDrafts<D extends MilkDraft>(
+  drafts: readonly D[],
+  events: readonly DomainEvent[],
+): { drafts: D[]; replaced: EventOf<'herd_milk_total' | 'milk_session'>[] } {
+  type Payload = { milking?: MilkingSlot; measurements: Measurement[] };
+  const merged: (D | undefined)[] = [...drafts];
+  const replaced: EventOf<'herd_milk_total' | 'milk_session'>[] = [];
+  for (const [i, old] of matchHerdTotals(drafts, events)) {
+    merged[i] = { ...drafts[i]!, replacesEventId: old.id };
+    replaced.push(old);
+  }
+  // Tank toplamı sağım taşımaz.
+  merged.forEach((d, i) => {
+    if (d?.type !== 'herd_milk_total') return;
+    const payload = { ...(d.payload as { milking?: MilkingSlot }) };
+    delete payload.milking;
+    merged[i] = { ...d, payload };
+  });
+
+  const groups = new Map<string, number[]>();
+  drafts.forEach((d, i) => {
+    if (d.type !== 'milk_session' || d.replacesEventId !== undefined) return;
+    const key = `${d.date}:${slotOf((d.payload as Payload).milking)}`;
+    groups.set(key, [...(groups.get(key) ?? []), i]);
+  });
+  for (const indexes of groups.values()) {
+    const first = drafts[indexes[0]!]!;
+    const { milking } = first.payload as Payload;
+    const said = indexes.flatMap((i) => (drafts[i]!.payload as Payload).measurements);
+    if (new Set(said.map((m) => m.animalId)).size < said.length) continue;
+    const old = findMilkRecord(events, 'milk_session', first.date, milking);
+    if (!old) continue;
+    const measurements = addMeasurements(old.payload.measurements, said);
+    merged[indexes[0]!] = {
+      ...first,
+      animalIds: measurements.map((m) => m.animalId),
+      payload: { ...(first.payload as Payload), measurements },
+      replacesEventId: old.id,
+    };
+    for (const i of indexes.slice(1)) merged[i] = undefined;
+    replaced.push(old);
+  }
+  return { drafts: merged.filter((d): d is D => d !== undefined), replaced };
 }
