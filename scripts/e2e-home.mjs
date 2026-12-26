@@ -156,6 +156,40 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   // Faz 07: fotoğraf → onay kartı. Model emulator taklididir; görsel içeriği önemsizdir.
   const photo = { name: 'kupe.png', mimeType: 'image/png', buffer: await page.screenshot() };
   const shoot = (testId = 'photo-input') => page.getByTestId(testId).setInputFiles(photo);
+  const waiting = (n) => page.getByRole('button', { name: `${n} fotoğraf bekliyor` });
+
+  // Çevrimdışı tek fotoğraf küpe sayılmaz: bağlantı gelince türü tanınarak okunur.
+  await ctx.setOffline(true);
+  await shoot();
+  await waiting(1).waitFor({ timeout: 10000 });
+  await shot('../07/mobil-9-cevrimdisi');
+  errors.length = 0;
+  await ctx.setOffline(false);
+  await waiting(1).click();
+  // Taklit model türsüz istekte küpe döner; kullanıcı türü değiştirir, fotoğraf aynı kalır.
+  await page.getByText('Küpe net okunamadı. Numarayı kontrol edin.').waitFor({ timeout: 20000 });
+  await button('Fatura').click();
+  await page.getByText('Fatura taslağı').waitFor({ timeout: 20000 });
+  await button('Vazgeç').click();
+  await waiting(1).waitFor({ state: 'detached', timeout: 5000 });
+  check('faz07: çevrimdışı tek fotoğraf tanınarak okunur, vazgeçince silinir', true);
+  await ctx.setOffline(true);
+  await shoot();
+  await waiting(1).waitFor({ timeout: 10000 });
+  errors.length = 0;
+  await ctx.setOffline(false);
+  await waiting(1).click();
+  await page.getByText('Küpe net okunamadı. Numarayı kontrol edin.').waitFor({ timeout: 20000 });
+  await button('Sağlık').click();
+  await page.getByText('Uygulama fotoğraftan teşhis koymaz.').waitFor({ timeout: 20000 });
+  await page.getByLabel('Hayvan').selectOption({ label: 'Sarıkız (0101)' });
+  await button('Devam et').click();
+  await page.getByText('Fotoğraf bu kayda eklenecek.').waitFor();
+  check('faz07: onaylanmadan kuyruktaki sağlık fotoğrafı durur', (await waiting(1).count()) === 1);
+  await button('Vazgeç').click();
+  await waiting(1).waitFor({ state: 'detached', timeout: 5000 });
+  check('faz07: çevrimdışı sağlık fotoğrafı onay kartına kadar gelir', true);
+
   await shot('../07/mobil-0-ana');
   await shoot();
   await page.getByText('Küpe net okunamadı. Numarayı kontrol edin.').waitFor({ timeout: 20000 });

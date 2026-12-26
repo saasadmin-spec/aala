@@ -18,6 +18,8 @@ export interface PhotoCapture {
   kind?: PhotoKind | undefined;
   /** Toplu kurulumda söylenen ad. */
   audio?: Blob | undefined;
+  /** Kuyruktan okunan fotoğraf; kayıt ya da vazgeçme ile kuyruktan silinir. */
+  queuedId?: string | undefined;
 }
 
 /** Fotoğrafı sunucuda okutur ve öneriye çevirir. Hiçbir şey yazmaz. */

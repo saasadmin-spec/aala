@@ -10,8 +10,8 @@ export interface EarTagRead {
 }
 
 /**
- * Toplu kurulum ve çevrimdışı fotoğraf kuyruğu. Görsel ve ses yalnızca hayvanlar onaylanana
- * ya da satır silinene kadar telefonda durur.
+ * Toplu kurulum ve çevrimdışı fotoğraf kuyruğu. Görsel ve ses yalnızca onaylanana, vazgeçilene
+ * ya da silinene kadar telefonda durur.
  */
 export interface QueuedPhoto {
   id: string;
@@ -22,6 +22,8 @@ export interface QueuedPhoto {
   recordedOn: string;
   createdAt: number;
   read?: EarTagRead | undefined;
+  /** Ana ekrandan çevrimdışı çekilen tek fotoğraf: türü bilinmez, küpe diye okunmaz. */
+  single?: boolean | undefined;
 }
 
 export const photoQueue = idbStore<QueuedPhoto>('suru-photo', 'photos');

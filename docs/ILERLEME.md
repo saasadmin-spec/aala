@@ -26,6 +26,11 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-26 — Düzeltme: çevrimdışı tek fotoğraf
+- Hata (PR 20 ile yayında): ana ekrandan çevrimdışı çekilen her fotoğraf toplu kurulum kuyruğunda küpe olarak okunuyordu; işçi ve veteriner bu ekrana erişemediği için fotoğrafları işlenemiyordu.
+- Düzeltme: K029 eki. E2E 97/97 (`docs/screenshots/07/mobil-9-*`). Yalnızca web; dağıtım gerekmez.
+- Düzeltmeden önce kuyruğa girmiş tekli fotoğraf varsa toplu kurulum listesinde kalır.
+
 ### 2026-12-26 — Faz 07 fotoğraf girişi (K029)
 - Yapılan: kamera düğmesi, istemcide küçültme, küpe / fatura / plaka / sağlık / defter akışları (hepsi onaydan geçer), toplu kurulum ekranı, fotoğraf kuyruğu.
 - Testler: birim, kurallar 152 (Firestore + Storage), E2E 94/94 (taklit model; `docs/screenshots/07/`).
