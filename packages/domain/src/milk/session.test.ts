@@ -8,6 +8,7 @@ import {
   suggestMilking,
   type MilkCow,
   matchHerdTotals,
+  mergeMilkDrafts,
 } from './session';
 
 const TODAY = '2026-10-15';
@@ -173,5 +174,65 @@ describe('matchHerdTotals', () => {
   it('aynı partide iki toplam ya da hazır düzeltme varsa dokunmaz', () => {
     expect(matchHerdTotals([draft(), draft('day')], [old('a')]).size).toBe(0);
     expect(matchHerdTotals([{ ...draft(), replacesEventId: 'x' }], [old('a')]).size).toBe(0);
+  });
+});
+
+describe('mergeMilkDrafts', () => {
+  const session = (measurements: [string, number][], milking?: string) => ({
+    type: 'milk_session',
+    date: '2026-03-10',
+    animalIds: measurements.map(([id]) => id),
+    payload: {
+      ...(milking && { milking }),
+      measurements: measurements.map(([animalId, liters]) => ({ animalId, liters })),
+    },
+  });
+  const old = {
+    ...session([
+      ['a', 10],
+      ['b', 8],
+    ]),
+    id: 'eski',
+    createdAt: '2026-03-10T06:00:00+03:00',
+  } as unknown as DomainEvent;
+
+  it('yeni değer geçerli, söylenmeyenler korunur', () => {
+    const { drafts, replaced } = mergeMilkDrafts(
+      [
+        session([
+          ['b', 9],
+          ['c', 7],
+        ]),
+      ],
+      [old],
+    );
+    expect(replaced.map((e) => e.id)).toEqual(['eski']);
+    expect(drafts).toEqual([
+      {
+        ...session([
+          ['a', 10],
+          ['b', 9],
+          ['c', 7],
+        ]),
+        replacesEventId: 'eski',
+      },
+    ]);
+  });
+  it('aynı sağımın iki taslağı tek kayda iner', () => {
+    const { drafts } = mergeMilkDrafts([session([['b', 9]]), session([['c', 7]])], [old]);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]!.animalIds).toEqual(['a', 'b', 'c']);
+  });
+  it('kayıt yoksa, sağım farklıysa ya da inek iki kez geçiyorsa dokunmaz', () => {
+    const twice = [session([['b', 9]]), session([['b', 5]])];
+    for (const [drafts, events] of [
+      [[session([['b', 9]])], []],
+      [[session([['b', 9]], 'morning')], [old]],
+      [twice, [old]],
+    ] as const) {
+      const result = mergeMilkDrafts([...drafts], [...events]);
+      expect(result.drafts).toEqual(drafts);
+      expect(result.replaced).toEqual([]);
+    }
   });
 });

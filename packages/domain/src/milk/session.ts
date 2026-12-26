@@ -175,3 +175,54 @@ export function matchHerdTotals(
   });
   return matches;
 }
+
+interface MilkDraft {
+  type: string;
+  date: ISODate;
+  payload: unknown;
+  animalIds?: string[] | undefined;
+  replacesEventId?: string | undefined;
+}
+
+/**
+ * Süt taslaklarını aynı gün ve sağımın kaydıyla birleştirir (K030). Tank toplamında yenisi eskisinin
+ * yerine geçer; inek ölçümlerinde yeni değer geçerli, söylenmeyenler korunur. Aynı partide bir inek
+ * aynı sağım için iki kez geçiyorsa dokunulmaz: hangi değerin kalacağı belli değildir.
+ */
+export function mergeMilkDrafts<D extends MilkDraft>(
+  drafts: readonly D[],
+  events: readonly DomainEvent[],
+): { drafts: D[]; replaced: EventOf<'herd_milk_total' | 'milk_session'>[] } {
+  type Payload = { milking?: MilkingSlot; measurements: Measurement[] };
+  const merged: (D | undefined)[] = [...drafts];
+  const replaced: EventOf<'herd_milk_total' | 'milk_session'>[] = [];
+  for (const [i, old] of matchHerdTotals(drafts, events)) {
+    merged[i] = { ...drafts[i]!, replacesEventId: old.id };
+    replaced.push(old);
+  }
+
+  const groups = new Map<string, number[]>();
+  drafts.forEach((d, i) => {
+    if (d.type !== 'milk_session' || d.replacesEventId !== undefined) return;
+    const key = `${d.date}:${slotOf((d.payload as Payload).milking)}`;
+    groups.set(key, [...(groups.get(key) ?? []), i]);
+  });
+  for (const indexes of groups.values()) {
+    const first = drafts[indexes[0]!]!;
+    const { milking } = first.payload as Payload;
+    const said = indexes.flatMap((i) => (drafts[i]!.payload as Payload).measurements);
+    if (new Set(said.map((m) => m.animalId)).size < said.length) continue;
+    const old = findMilkRecord(events, 'milk_session', first.date, milking);
+    if (!old) continue;
+    const measurements = addMeasurements(old.payload.measurements, said);
+    merged[indexes[0]!] = {
+      ...first,
+      animalIds: measurements.map((m) => m.animalId),
+      payload: { ...(first.payload as Payload), measurements },
+      replacesEventId: old.id,
+    };
+    for (const i of indexes.slice(1)) merged[i] = undefined;
+    replaced.push(old);
+  }
+  return { drafts: merged.filter((d): d is D => d !== undefined), replaced };
+}

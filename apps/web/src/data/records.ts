@@ -21,7 +21,7 @@ import {
   type RawInputOutcome,
   type TaskAction,
   type VoiceTrace,
-  matchHerdTotals,
+  mergeMilkDrafts,
 } from '@suru/domain';
 import { applyOps } from './applyOps';
 import { readAnimal, readDayEvents, readEvent, readSettings, readTask } from './reads';
@@ -119,35 +119,33 @@ export function createRecordService(deps: RecordDeps) {
     };
   }
 
-  /** Tank toplamı taslaklarının yerine geçeceği kayıtlar; tank taslağı yoksa okuma yapılmaz. */
-  async function replacedTotals(drafts: readonly EventDraft[]) {
+  const MILK_TYPES = new Set(['herd_milk_total', 'milk_session']);
+
+  /** Süt taslakları için günün kaydıyla birleştirme; süt taslağı yoksa okuma yapılmaz. */
+  async function mergeMilk(drafts: readonly EventDraft[]) {
     const dates = new Set(
-      drafts.filter((d) => d.type === 'herd_milk_total').map((d) => d.date as string),
+      drafts.filter((d) => MILK_TYPES.has(d.type)).map((d) => d.date as string),
     );
     const days = await Promise.all([...dates].map((date) => readDayEvents(db, tenantId, date)));
-    return matchHerdTotals(drafts, days.flat());
+    return mergeMilkDrafts(drafts, days.flat());
   }
 
-  /** Aynı gün ve sağımın tank toplamı varsa yenisi onun yerine geçer (K030). */
+  /** Aynı gün ve sağımın süt kaydı varsa yenisi onunla birleşir (K030). */
   async function commitMerged(
     drafts: readonly EventDraft[],
     completeTaskIds: readonly string[],
     voice?: VoiceSource,
     photo?: Blob,
   ) {
-    const replaced = await replacedTotals(drafts);
-    const merged = drafts.map((d, i) => {
-      const old = replaced.get(i);
-      return old ? ({ ...d, replacesEventId: old.id } as EventDraft) : d;
-    });
-    return commit(merged, [...replaced.values()], completeTaskIds, voice, photo);
+    const merged = await mergeMilk(drafts);
+    return commit(merged.drafts, merged.replaced, completeTaskIds, voice, photo);
   }
 
-  /** Geri alma: yerine geçilmiş tank toplamı yeni kayıt olarak geri yazılır. */
+  /** Geri alma: yerine geçilmiş süt kaydı yeni kayıt olarak geri yazılır. */
   async function undo(events: readonly DomainEvent[]) {
     const drafts = await Promise.all(
       events.map(async (e) => {
-        if (e.type !== 'herd_milk_total' || !e.replacesEventId) return [];
+        if (!MILK_TYPES.has(e.type) || !e.replacesEventId) return [];
         const old = await readEvent(db, tenantId, e.replacesEventId);
         if (!old) return [];
         const own = ['id', 'createdAt', 'createdBy', 'voidedAt', 'voidedBy', 'replacesEventId'];
@@ -171,7 +169,8 @@ export function createRecordService(deps: RecordDeps) {
       voice?: VoiceSource,
       photo?: Blob,
     ) => commitMerged(drafts, completeTaskIds, voice, photo),
-    replacedTotals,
+    /** Onay kartı için: bu taslaklar hangi kayıtların yerine geçecek? */
+    replacedBy: async (drafts: readonly EventDraft[]) => (await mergeMilk(drafts)).replaced,
     /** Onaylanan fatura/plaka taslağı ve izi tek batch'te; muhasebeye yazılmaz. */
     async saveDraft(draft: PhotoDraft, source: VoiceSource) {
       const time = await clock();

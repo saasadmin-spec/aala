@@ -49,10 +49,16 @@ export function ConfirmRecord(props: Props) {
   useEffect(() => {
     let current = true;
     records
-      ?.replacedTotals(drafts)
+      ?.replacedBy(drafts)
       .then((found) => {
-        const litres = [...found.values()].map((e) => e.payload.liters.toLocaleString('tr-TR'));
-        if (current) setReplaced(litres);
+        const lines = found.map((e) =>
+          e.type === 'herd_milk_total'
+            ? t('milking.tank.replaces', {
+                n: (e.payload as { liters: number }).liters.toLocaleString('tr-TR'),
+              })
+            : t('milking.review.merge'),
+        );
+        if (current) setReplaced(lines);
       })
       .catch(reportFailure);
     return () => {
@@ -94,11 +100,7 @@ export function ConfirmRecord(props: Props) {
               dateLabel: dateLabel(d.date, today),
             };
           })}
-          notes={[
-            ...issues.map((i) => t(`issue.${i}`)),
-            ...replaced.map((n) => t('milking.tank.replaces', { n })),
-            ...(props.extraNotes ?? []),
-          ]}
+          notes={[...issues.map((i) => t(`issue.${i}`)), ...replaced, ...(props.extraNotes ?? [])]}
           {...(props.heard && { heard: props.heard })}
           disabled={busy || blocked}
           {...(choices && {
