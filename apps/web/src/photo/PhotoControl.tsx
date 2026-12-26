@@ -42,8 +42,11 @@ interface Props {
   onSaveDraft: (draft: PhotoDraft, source: VoiceSource) => void;
   /** Defter satırları tek batch'te yazılır. */
   onSaveEvents: (drafts: EventDraft[], source: VoiceSource) => void;
-  /** Sağlık fotoğrafı: kayıt ana ekranın onay kartından geçer, görsel onunla eklenir. */
-  onHealth: (draft: EventDraft, source: VoiceSource, photo: Blob) => void;
+  /**
+   * Sağlık fotoğrafı: kayıt ana ekranın onay kartından geçer, görsel onunla eklenir.
+   * `done` kart onaylanınca ya da kapatılınca çağrılır.
+   */
+  onHealth: (draft: EventDraft, source: VoiceSource, photo: Blob, done: () => void) => void;
   onManualAnimal: () => void;
 }
 
@@ -87,9 +90,11 @@ export function PhotoControl(props: Props) {
   const read = async (capture: PhotoCapture) => {
     if (!tenantId) return;
     setView(undefined);
-    // Çevrimdışıyken fotoğraf kuyruğa girer; toplu kurulum ekranında okunur.
+    // Çevrimdışıyken fotoğraf kuyruğa girer; bağlantı gelince ana ekrandan okutulur.
     if (!navigator.onLine) {
-      await queue.add(capture);
+      if (capture.queuedId)
+        setView({ capture, toolCalls: [], kind: 'message', text: 'photo.error.offline' });
+      else await queue.add(capture, true);
       return;
     }
     setReading(true);
@@ -170,6 +175,16 @@ export function PhotoControl(props: Props) {
     </div>
   );
 
+  /** Kayıt ya da vazgeçme: kuyruktan gelen fotoğraf telefondan silinir. */
+  const discard = (capture: PhotoCapture) => {
+    if (capture.queuedId) void queue.remove([capture.queuedId]);
+  };
+  const finish = () => {
+    if (view) discard(view.capture);
+    setView(undefined);
+  };
+  const waiting = queue.singles[0];
+
   const known = view?.kind === 'known' ? animals.get(view.animalId) : undefined;
   return (
     <>
@@ -184,10 +199,27 @@ export function PhotoControl(props: Props) {
           e.target.value = '';
         }}
       />
-      {queue.items.length > 0 && (
-        <Link to="/toplu-kurulum" className="t-meta absolute -top-6 right-0 underline">
-          {t('photo.queue.waiting', { n: queue.items.length })}
-        </Link>
+      {(waiting || queue.items.length > 0) && (
+        <div className="absolute bottom-0 right-0 flex w-24 flex-col items-center gap-2 text-center">
+          {waiting && (
+            <button
+              type="button"
+              className="t-meta underline"
+              disabled={!props.ready || reading}
+              onClick={() => {
+                const { id, image, recordedOn } = waiting;
+                void read({ image, recordedOn, queuedId: id });
+              }}
+            >
+              {t('photo.queue.waiting', { n: queue.singles.length })}
+            </button>
+          )}
+          {queue.items.length > 0 && (
+            <Link to="/toplu-kurulum" className="t-meta underline">
+              {t('photo.queue.bulkWaiting', { n: queue.items.length })}
+            </Link>
+          )}
+        </div>
       )}
       <BigButton
         variant="secondary"
@@ -198,7 +230,7 @@ export function PhotoControl(props: Props) {
         <span className="t-meta">{t(reading ? 'photo.reading' : 'photo.button')}</span>
       </BigButton>
       {view?.kind === 'animals' && (
-        <Sheet title={t('photo.title.animals')} onClose={() => setView(undefined)}>
+        <Sheet title={t('photo.title.animals')} onClose={finish}>
           <AnimalsCard
             key={view.rows[0]!.key}
             initial={view.rows}
@@ -206,7 +238,7 @@ export function PhotoControl(props: Props) {
             knownEarTags={(rows) => knownFor(rows.map((r) => r.earTag))}
             onConfirm={(rows, knownTags) => {
               const changed = rows[0]!.earTag !== view.rows[0]!.earTag ? ['earTag'] : [];
-              setView(undefined);
+              finish();
               props.onAddAnimals(rows, knownTags, source(view.toolCalls, changed));
             }}
           />
@@ -214,11 +246,11 @@ export function PhotoControl(props: Props) {
         </Sheet>
       )}
       {view?.kind === 'known' && (
-        <Sheet title={t('photo.title.known')} onClose={() => setView(undefined)}>
+        <Sheet title={t('photo.title.known')} onClose={finish}>
           <BigButton
             fullWidth
             onClick={() => {
-              setView(undefined);
+              finish();
               props.onOpenAnimal(view.animalId);
             }}
           >
@@ -228,12 +260,12 @@ export function PhotoControl(props: Props) {
         </Sheet>
       )}
       {view?.kind === 'draft' && (
-        <Sheet title={t(`photo.title.${view.draft.kind}`)} onClose={() => setView(undefined)}>
+        <Sheet title={t(`photo.title.${view.draft.kind}`)} onClose={finish}>
           <DraftCard
             draft={view.draft}
             lowConfidence={view.lowConfidence}
             onConfirm={(draft, changed) => {
-              setView(undefined);
+              finish();
               props.onSaveDraft(draft, source(view.toolCalls, changed));
             }}
           />
@@ -241,13 +273,14 @@ export function PhotoControl(props: Props) {
         </Sheet>
       )}
       {view?.kind === 'health' && (
-        <Sheet title={t('photo.title.health')} onClose={() => setView(undefined)}>
+        <Sheet title={t('photo.title.health')} onClose={finish}>
           <HealthForm
             animals={animals}
-            today={today}
+            today={view.capture.recordedOn}
             onNext={(draft) => {
               setView(undefined);
-              props.onHealth(draft, source(view.toolCalls), view.capture.image);
+              const { capture } = view;
+              props.onHealth(draft, source(view.toolCalls), capture.image, () => discard(capture));
             }}
           />
           {kinds(view)}
@@ -259,19 +292,28 @@ export function PhotoControl(props: Props) {
           unsupported={view.unsupported}
           animals={animals}
           today={today}
-          onClose={() => setView(undefined)}
+          onClose={finish}
           onConfirm={(drafts) => {
-            setView(undefined);
+            finish();
             props.onSaveEvents(drafts, source(view.toolCalls));
           }}
         />
       )}
+      {/* Model yanıt vermediyse (bağlantı, sınır) kuyruktaki fotoğraf kalır. */}
       {view?.kind === 'message' && (
-        <Sheet title={t(view.text)} onClose={() => setView(undefined)}>
+        <Sheet
+          title={t(view.text)}
+          onClose={view.toolCalls.length ? finish : () => setView(undefined)}
+        >
           {kinds(view)}
           <Link to="/toplu-kurulum" className="t-body underline">
             {t('photo.bulk.title')}
           </Link>
+          {view.capture.queuedId && (
+            <BigButton variant="text" onClick={finish}>
+              {t('photo.queue.delete')}
+            </BigButton>
+          )}
           <BigButton variant="text" onClick={props.onManualAnimal}>
             {t('photo.manual')}
           </BigButton>

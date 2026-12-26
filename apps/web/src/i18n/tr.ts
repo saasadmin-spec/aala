@@ -365,6 +365,8 @@ export const tr = {
   'photo.open': 'Fotoğrafı aç',
   'photo.openFailed': 'Fotoğraf açılamadı. Bağlantıyı kontrol edin.',
   'photo.queue.waiting': '{n} fotoğraf bekliyor',
+  'photo.queue.bulkWaiting': '{n} küpe fotoğrafı bekliyor',
+  'photo.queue.delete': 'Fotoğrafı sil',
   'photo.bulk.title': 'Küpelerden toplu kurulum',
   'photo.bulk.intro': 'Her hayvanın küpesini çekin, sonra adını söyleyin. Liste sonunda onaylanır.',
   'photo.bulk.shoot': 'Küpeyi çek',

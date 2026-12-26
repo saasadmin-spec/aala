@@ -32,7 +32,12 @@ export function TodayScreen() {
 
   const [pending, setPending] = useState<CompletionCard & { task: TaskView }>();
   const [snoozing, setSnoozing] = useState<TaskView>();
-  const [health, setHealth] = useState<{ draft: EventDraft; source: VoiceSource; photo: Blob }>();
+  const [health, setHealth] = useState<{
+    draft: EventDraft;
+    source: VoiceSource;
+    photo: Blob;
+    done: () => void;
+  }>();
   const [done, setDone] = useState<Done>();
 
   /** Arayüz sunucu onayını beklemez (çevrimdışı); red gelirse uyarı gösterilir. */
@@ -165,7 +170,7 @@ export function TodayScreen() {
             );
           }}
           onSaveEvents={(drafts, source) => save(drafts, [], source)}
-          onHealth={(draft, source, photo) => setHealth({ draft, source, photo })}
+          onHealth={(draft, source, photo, done) => setHealth({ draft, source, photo, done })}
           onManualAnimal={() => navigate('/hayvan-ekle')}
         />
       </div>
@@ -191,9 +196,13 @@ export function TodayScreen() {
           extraNotes={[t('photo.health.attached')]}
           onConfirm={(drafts) => {
             setHealth(undefined);
+            health.done();
             save(drafts, [], health.source, health.photo);
           }}
-          onCancel={() => setHealth(undefined)}
+          onCancel={() => {
+            setHealth(undefined);
+            health.done();
+          }}
         />
       )}
       {snoozing && records && (

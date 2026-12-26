@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOnline } from '../data/useOnline';
 import { interpretCapture } from './interpret';
 import { photoQueue, type EarTagRead, type QueuedPhoto } from './queue';
 import type { HerdAnimal } from '../voice/interpret';
 
 /**
- * Bu kullanıcının bekleyen fotoğrafları. `herd` verilirse okunmamışlar sırayla okutulur;
- * verilmezse yalnızca listelenir.
+ * Bu kullanıcının bekleyen fotoğrafları. `items` toplu kurulumundur; `herd` verilirse okunmamışları
+ * sırayla küpe olarak okutulur. `singles` ana ekranda tek tek, türü tanınarak okunur.
  */
 export function usePhotoQueue(
   tenantId: string | undefined,
@@ -32,7 +32,9 @@ export function usePhotoQueue(
   }, [tenantId, userId]);
   useEffect(() => void reload(), [reload]);
 
-  const next = items.find((i) => !i.read);
+  const bulk = useMemo(() => items.filter((i) => !i.single), [items]);
+  const singles = useMemo(() => items.filter((i) => i.single), [items]);
+  const next = bulk.find((i) => !i.read);
   useEffect(() => {
     if (!tenantId || !herd || !next || !online || failed || busy.current) return;
     busy.current = true;
@@ -68,13 +70,18 @@ export function usePhotoQueue(
 
   return {
     online,
-    items,
+    items: bulk,
+    singles,
     failed,
     retry: () => setFailed(undefined),
-    async add(capture: { image: Blob; audio?: Blob | undefined; recordedOn: string }) {
+    async add(
+      capture: { image: Blob; audio?: Blob | undefined; recordedOn: string },
+      single = false,
+    ) {
       if (!tenantId || !userId) return;
       await photoQueue.put({
         ...capture,
+        ...(single && { single }),
         id: crypto.randomUUID(),
         tenantId,
         userId,
