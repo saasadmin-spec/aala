@@ -1,0 +1,275 @@
+[
+  {
+    "text": "Sarıkız on yedi",
+    "context": "herd-pilot / sağım modu",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "Sarıkız"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "Sarıkız",
+                  "liters": 17
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Gül on bir virgül beş",
+    "context": "herd-pilot / sağım modu",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "Gül"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "Gül",
+                  "liters": 11.5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Pamuk dokuz buçuk litre",
+    "context": "herd-pilot / sağım modu",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "Pamuk"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "Pamuk",
+                  "liters": 9.5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Üç yüz on iki on beş",
+    "context": "herd-pilot / sağım modu",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "312"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "312",
+                  "liters": 15
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Benekli sekiz, Lale on dört buçuk",
+    "context": "herd-pilot / sağım modu",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "Benekli",
+              "Lale"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "Benekli",
+                  "liters": 8
+                },
+                {
+                  "animalRef": "Lale",
+                  "liters": 14.5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Boncuk yirmi iki",
+    "context": "herd-pilot / sağım modu",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "Boncuk"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "Boncuk",
+                  "liters": 22
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Fındık on litre, Mercan on iki",
+    "context": "herd-pilot / sağım modu",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "Fındık",
+              "Mercan"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "Fındık",
+                  "liters": 10
+                },
+                {
+                  "animalRef": "Mercan",
+                  "liters": 12
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "İki yüz üç numara on üç",
+    "context": "herd-pilot / sağım modu",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "203"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "203",
+                  "liters": 13
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Karaca dokuz buçuk",
+    "context": "herd-pilot / sağım modu",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "milk_session",
+            "animalRefs": [
+              "Karaca"
+            ],
+            "date": "{today}",
+            "payload": {
+              "measurements": [
+                {
+                  "animalRef": "Karaca",
+                  "liters": 9.5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — listede olmayan ad: clarify yerine adıyla yazılır."
+  },
+  {
+    "text": "Bugün tanka iki yüz on litre",
+    "context": "herd-pilot / sağım modu",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "herd_milk_total",
+            "animalRefs": [],
+            "date": "{today}",
+            "payload": {
+              "liters": 210
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — sağım modunda tank toplamı."
+  }
+]

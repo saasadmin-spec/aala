@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { buildAliasIndex } from '@suru/domain';
 import { HERD_PILOT_TODAY, herdPilotAnimals } from '@suru/fixtures';
 import { resolvePlaceholders } from './context';
+import { MILKING_NOTES } from './milking';
 import { scoreCase, transcriptOf, wordErrorRate, type CaseScore, type ExpectedCall } from './score';
 import { synthesize } from './speak';
 import { VertexProvider } from './vertex';
@@ -111,6 +112,7 @@ const provider = new VertexProvider({
   location,
   model,
   systemPrompt: readFileSync(join(here, '../prompts/interpret.tr.md'), 'utf8'),
+  followUpPrompt: readFileSync(join(here, '../prompts/interpret-followup.tr.md'), 'utf8'),
   getToken: token,
 });
 
@@ -138,7 +140,12 @@ for (const u of all) {
     try {
       const res = await provider.interpret({
         ...(audioMode ? { audio: audioFor(u) } : { text: u.text }),
-        context: { today, animals },
+        // Sağım modu ifadeleri uygulamadaki gibi ekran notuyla gönderilir.
+        context: {
+          today,
+          animals,
+          ...(u.context.includes('sağım modu') && { notes: [...MILKING_NOTES] }),
+        },
       });
       heard = transcriptOf(res.toolCalls);
       if (audioMode) wers.push(heard === undefined ? 1 : wordErrorRate(u.text, heard));

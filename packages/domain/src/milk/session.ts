@@ -1,0 +1,151 @@
+import type { DomainEvent, EventOf } from '../schemas/events';
+import type { ISODate } from '../date';
+import type { LifecycleStage } from '../schemas/primitives';
+import { allowedMilkings, type MilkingSlot } from './milking';
+
+/**
+ * Sağım oturumu (K008, K021): parça parça gelen ölçümleri birleştirir, aynı gün ve sağımın önceki
+ * kaydıyla tek olaya indirir. Saf; hiçbir şeyi kendisi yazmaz.
+ */
+export interface Measurement {
+  animalId: string;
+  liters: number;
+}
+
+export interface MilkCow {
+  id: string;
+  stage: LifecycleStage;
+  male?: boolean | undefined;
+  /** Yalnızca SÜT arınması (kullanıcı girdisi); et arınması süt notu üretmez. */
+  milkWithdrawalUntil?: ISODate | undefined;
+}
+
+/** `not_milking`: sağmal görünmüyor (yine kaydedilir). `male`: kaydedilmez. */
+export type MilkWarning = 'male' | 'not_milking' | 'withdrawal';
+
+export interface SessionRow extends Measurement {
+  /** Bu oturumda yeniden söylendiyse önceki kayıttaki değer. */
+  previous?: number;
+  /** Bu oturumda söylenmedi; önceki kayıttan geliyor. */
+  carried: boolean;
+  warnings: MilkWarning[];
+}
+
+export interface SessionPlan {
+  rows: SessionRow[];
+  /** Ölçümü olmayan sağmal inekler. */
+  missing: string[];
+  totalLiters: number;
+  /** Kaydedilecek olay; yeni ölçüm yoksa `undefined` (önceki kayıt olduğu gibi kalır). */
+  draft?: {
+    type: 'milk_session';
+    date: ISODate;
+    animalIds: string[];
+    payload: EventOf<'milk_session'>['payload'];
+    replacesEventId?: string;
+  };
+}
+
+/** Sonradan söylenen değer geçerlidir; ilk söylenme sırası korunur. */
+export function addMeasurements(
+  current: readonly Measurement[],
+  incoming: readonly Measurement[],
+): Measurement[] {
+  const byId = new Map(current.map((m) => [m.animalId, m.liters]));
+  for (const m of incoming) byId.set(m.animalId, m.liters);
+  return [...byId].map(([animalId, liters]) => ({ animalId, liters }));
+}
+
+export const milkingCowIds = (cows: readonly MilkCow[]): string[] =>
+  cows.filter((c) => c.stage === 'lactating_cow').map((c) => c.id);
+
+const slotOf = (milking: MilkingSlot | undefined): MilkingSlot => milking ?? 'day';
+
+/** Aynı gün ve aynı sağımın iptal edilmemiş son kaydı. */
+export function findMilkRecord<T extends 'milk_session' | 'herd_milk_total'>(
+  events: readonly DomainEvent[],
+  type: T,
+  date: ISODate,
+  milking: MilkingSlot | undefined,
+): EventOf<T> | undefined {
+  return events
+    .filter((e): e is EventOf<T> => e.type === type && e.date === date && !e.voidedAt)
+    .filter((e) => slotOf(e.payload.milking) === slotOf(milking))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .at(-1);
+}
+
+export function planMilkSession(input: {
+  date: ISODate;
+  milking?: MilkingSlot | undefined;
+  measurements: readonly Measurement[];
+  existing?: EventOf<'milk_session'> | undefined;
+  /** Onay listesinde silinenler: önceki kayıttan da çıkarılır. */
+  removed?: readonly string[] | undefined;
+  cows: readonly MilkCow[];
+}): SessionPlan {
+  const { date, milking, existing, cows } = input;
+  const removed = new Set(input.removed);
+  const earlier = (existing?.payload.measurements ?? []).filter((m) => !removed.has(m.animalId));
+  const byId = new Map(cows.map((c) => [c.id, c]));
+  const before = new Map(earlier.map((m) => [m.animalId, m.liters]));
+  const spoken = addMeasurements([], input.measurements);
+  const said = new Set(spoken.map((m) => m.animalId));
+
+  const rows = addMeasurements(earlier, spoken).map((m): SessionRow => {
+    const cow = byId.get(m.animalId);
+    const carried = !said.has(m.animalId);
+    const previous = before.get(m.animalId);
+    const warnings: MilkWarning[] = [];
+    if (cow?.male) warnings.push('male');
+    else if (cow && cow.stage !== 'lactating_cow') warnings.push('not_milking');
+    if (cow?.milkWithdrawalUntil !== undefined && cow.milkWithdrawalUntil >= date)
+      warnings.push('withdrawal');
+    return {
+      ...m,
+      carried,
+      ...(!carried && previous !== undefined && previous !== m.liters && { previous }),
+      warnings,
+    };
+  });
+
+  const saved = rows.filter((r) => !r.warnings.includes('male'));
+  const measured = new Set(saved.map((r) => r.animalId));
+  const changed =
+    earlier.length < (existing?.payload.measurements.length ?? 0) ||
+    saved.some((r) => !r.carried && before.get(r.animalId) !== r.liters);
+  return {
+    rows,
+    missing: milkingCowIds(cows).filter((id) => !measured.has(id)),
+    totalLiters: Math.round(saved.reduce((sum, r) => sum + r.liters, 0) * 100) / 100,
+    ...(changed &&
+      saved.length > 0 && {
+        draft: {
+          type: 'milk_session' as const,
+          date,
+          animalIds: saved.map((r) => r.animalId),
+          payload: {
+            ...(milking && { milking }),
+            measurements: saved.map(({ animalId, liters }) => ({ animalId, liters })),
+          },
+          ...(existing && { replacesEventId: existing.id }),
+        },
+      }),
+  };
+}
+
+const minutes = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/** Şu ana (`HH:MM`) en yakın sağım; saatler işletme ayarından gelir. */
+export function suggestMilking(time: string, milkingTimes: readonly string[]): MilkingSlot {
+  const slots = allowedMilkings(milkingTimes.length === 3 ? 3 : 2);
+  const distance = (other: string) => {
+    const d = Math.abs(minutes(time) - minutes(other));
+    return Math.min(d, 24 * 60 - d);
+  };
+  let best = 0;
+  milkingTimes.forEach((t, i) => {
+    if (distance(t) < distance(milkingTimes[best]!)) best = i;
+  });
+  return milkingTimes.length ? slots[best]! : 'day';
+}

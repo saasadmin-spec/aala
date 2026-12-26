@@ -117,15 +117,13 @@ export function ComponentShowcase() {
           rows={[
             {
               id: '1',
-              shortTag: '0312',
-              stage: 'lactating_cow',
+              tag: { shortTag: '0312', stage: 'lactating_cow' },
               sentence: 'Sarıkız kuruya ayrıldı',
               dateLabel: 'Bugün',
             },
             {
               id: '2',
-              shortTag: '0147',
-              stage: 'dry_cow',
+              tag: { shortTag: '0147', stage: 'dry_cow' },
               sentence: 'Benekli tohumlandı',
               dateLabel: 'Dün',
               lowConfidence: true,

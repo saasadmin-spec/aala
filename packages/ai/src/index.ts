@@ -4,5 +4,6 @@ export * from './provider';
 export * from './score';
 export * from './actions';
 export * from './api';
+export * from './milking';
 export * from './photo/tools';
 export * from './photo/actions';

@@ -16,7 +16,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 05 Ana ekran | 🟨 | Kod bitti, E2E 83/83 (K026); ürün sahibinin canlıda ve sahada denemesi bekliyor |
 | 06 Ses girişi | ✅ | Kod bitti, E2E 88/88 (K027); canlıda (PR 16) ve ürün sahibinin ilk denemesi başarılı. Telefonda uçak modu denemesi geçti; sahada kullanım geri bildirimi beklenecek |
 | 07 Fotoğraf girişi | 🟨 | Dağıtıldı ve yayında (PR 20), E2E 94/94 (K029). Bekleyen: telefonda deneme, gerçek fotoğraflarla `eval:photo`, 20 hayvan / 10 dk saha testi |
-| 08 Sağım modu | ⬜ | |
+| 08 Sağım modu | 🟨 | Düğmeyle konuşan sağım ekranı, onay listesi, çevrimdışı kuyruk ve tank girişi bitti (K030). Bekleyen: ahır dinleme denemesi ve elsiz dinleme (4. adım), sahada 8 ineklik oturum |
 | 09 Bildirimler | ⬜ | |
 | 10 Raporlar ve KPI | ⬜ | |
 | 11 Ekipman bakımı | ⬜ | |
@@ -25,6 +25,15 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-26 — Faz 08 sağım modu (K030), elsiz dinleme hariç
+- Yapılan: ahır dinleme deneme sayfası (PR 23); sağım oturumu birleştirme; `/sagim` ekranı (düğmeyle konuşma, biriken liste, hayvanı bulunamayan ölçüm için seçim); tek onay listesi; çevrimdışı ses kuyruğu; tank toplamı girişi; ana ekranda "Sağım" düğmesi (süt takibi açıksa). Ölçeri olmayan işletme yalnızca tank girişini görür.
+- Giderildi: süt, tank, aşı, tırnak, kondisyon ve satın alma kayıtlarında onay kartında olay adı boştu.
+- Testler: birim, E2E 106/106 (`docs/screenshots/08/`), metin eval'i 47/47 (10 yeni sağım cümlesi, uydurma).
+- Firestore: oturum başına ~2–5 okuma, ~4–5 yazma; tank girişi ~1 okuma, ~3 yazma. Ana ekrandaki düğme özellik bayrağını önbellekten okur. Kurallar ve veri modeli değişmedi; yalnızca web.
+- Öz-eleştiri: ana ekrandaki "Sağım" düğmesi görev listesinden bir satırlık yer alıyor.
+- Açık: ana ekran mikrofonundan söylenen tank toplamı önceki kayıtla birleşmiyor (iki kez söylenirse iki kayıt olur); elsiz dinleme ve kulaklık düğmesi denenmedi.
+- Sonraki adım: sağımda `/dev/sagim` denemesi, sonucuna göre 4. adım.
 
 ### 2026-12-26 — Düzeltme: çevrimdışı tek fotoğraf
 - Hata (PR 20 ile yayında): ana ekrandan çevrimdışı çekilen her fotoğraf toplu kurulum kuyruğunda küpe olarak okunuyordu; işçi ve veteriner bu ekrana erişemediği için fotoğrafları işlenemiyordu.

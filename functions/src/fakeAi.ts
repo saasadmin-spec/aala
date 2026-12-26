@@ -20,6 +20,32 @@ export const emulatorProvider: AiProvider & PhotoReader = {
   async interpret({ context }) {
     const first = [...context.animals].sort((a, b) => a.shortTag.localeCompare(b.shortTag))[0];
     const ref = first?.name ?? first?.shortTag ?? 'Sarıkız';
+    // Sağım modu notu varsa: bir bilinen, bir bilinmeyen inek için süt ölçümü.
+    if (context.notes?.some((n) => n.startsWith('Sağım modu'))) {
+      const measurements = [
+        { animalRef: ref, liters: 14 },
+        { animalRef: 'Karaca', liters: 9.5 },
+      ];
+      return {
+        latencyMs: 1,
+        toolCalls: [
+          {
+            tool: 'record_events',
+            args: {
+              transcript: `${ref} on dört, Karaca dokuz buçuk`,
+              events: [
+                {
+                  type: 'milk_session',
+                  animalRefs: [],
+                  date: context.today,
+                  payload: { measurements },
+                },
+              ],
+            },
+          },
+        ],
+      };
+    }
     const transcript = `${ref} kızgınlık gösterdi`;
     return {
       latencyMs: 1,

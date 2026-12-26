@@ -42,3 +42,5 @@ dört cümlenin (1, 3, 4, 7) ahır gürültüsünde tekrarıdır.
 14. Boncuk üç gün önce yavru attı  _(gürültülü ortamda)_
 15. Boncuk dün yavruladı  _(gürültülü ortamda)_
 16. Benekliyle Pamuğu dün kuruya ayırdık  _(gürültülü ortamda)_
+
+`sagim-set.json` uydurma sağım cümleleridir; bağlamında "sağım modu" geçen ifadeler uygulamanın sağım notuyla (`MILKING_NOTES`) gönderilir.

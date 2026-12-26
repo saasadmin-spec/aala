@@ -1,4 +1,13 @@
-import { doc, getDoc, type Firestore } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  where,
+  type Firestore,
+} from 'firebase/firestore';
 import {
   animalFromDoc,
   resolveSettings,
@@ -45,6 +54,19 @@ export async function readEvent(
 ): Promise<DomainEvent | undefined> {
   const data = await readDoc(db, `tenants/${tenantId}/events/${eventId}`);
   return data ? (DomainEventSchema.parse(data) as DomainEvent) : undefined;
+}
+
+/** Bir günün olayları (en çok 50). Çevrimdışıyken yalnızca önbellektekiler. */
+export async function readDayEvents(
+  db: Firestore,
+  tenantId: string,
+  date: string,
+): Promise<DomainEvent[]> {
+  const snap = await getDocs(
+    query(collection(db, `tenants/${tenantId}/events`), where('date', '==', date), limit(50)),
+  );
+  if (!snap.metadata.fromCache) countReads(Math.max(1, snap.size), 'events');
+  return snap.docs.map((d) => DomainEventSchema.parse(d.data()) as DomainEvent);
 }
 
 export async function readTask(

@@ -4,6 +4,7 @@ import { todayIstanbul, viewSummary, type DomainEvent, type TaskView } from '@su
 import { BigButton } from '../components/BigButton';
 import type { EventDraft, VoiceSource } from '../data/records';
 import { reportFailure, useRecordError, useRecords } from '../data/useRecords';
+import { useFeatures } from '../data/useFeatures';
 import { useSummaryState } from '../data/SummaryProvider';
 import { t } from '../i18n/t';
 import { ConfirmRecord } from '../record/ConfirmRecord';
@@ -26,6 +27,7 @@ export function TodayScreen() {
   const state = useSummaryState();
   const records = useRecords();
   const failed = useRecordError((s) => s.failed);
+  const features = useFeatures();
   const today = todayIstanbul(new Date());
   const summary = state.status === 'ready' ? state.summary : undefined;
   const view = useMemo(() => summary && viewSummary(summary, today), [summary, today]);
@@ -126,6 +128,12 @@ export function TodayScreen() {
           onClose={() => setDone(undefined)}
           {...(undoLast && { onUndo: undoLast })}
         />
+      )}
+
+      {features?.milking && (
+        <BigButton variant="secondary" fullWidth onClick={() => navigate('/sagim')}>
+          {t('milking.title')}
+        </BigButton>
       )}
 
       <div className="relative flex shrink-0 items-center justify-center gap-6 pt-2">

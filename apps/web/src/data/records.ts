@@ -23,7 +23,7 @@ import {
   type VoiceTrace,
 } from '@suru/domain';
 import { applyOps } from './applyOps';
-import { readAnimal, readEvent, readSettings, readTask } from './reads';
+import { readAnimal, readDayEvents, readEvent, readSettings, readTask } from './reads';
 
 /** Sesli kayıtta saklanan iz: kayıtlarla aynı batch'te bir `rawInputs` dokümanı. */
 export interface VoiceSource {
@@ -153,11 +153,24 @@ export function createRecordService(deps: RecordDeps) {
     settings: async () => (await clock()).settings,
     voidEvent: async (eventId: string) => commit([], [await mustReadEvent(eventId)]),
     /** Düzeltme: eski olay iptal edilir, yenisi `replacesEventId` ile aynı batch'te yazılır. */
-    correctEvent: async (eventId: string, draft: EventDraft) =>
+    correctEvent: async (eventId: string, draft: EventDraft, voice?: VoiceSource) =>
       commit(
         [{ ...draft, replacesEventId: eventId } as EventDraft],
         [await mustReadEvent(eventId)],
+        [],
+        voice,
       ),
+    /** Sağım onayı için: günün olayları ve işaretli ineklerin SÜT arınma bitişleri. */
+    async milkContext(date: string, flaggedIds: readonly string[]) {
+      const [events, animals] = await Promise.all([
+        readDayEvents(db, tenantId, date),
+        readAnimals([...flaggedIds]),
+      ]);
+      const milkWithdrawal = new Map(
+        [...animals].map(([id, r]) => [id, r.animal.milkWithdrawalUntil]),
+      );
+      return { events, milkWithdrawal };
+    },
     actOnTask: closeTask,
     /** Verilen hayvanların tam küpeleri → kimlik (özet yalnızca son 4 haneyi tutar). */
     async earTags(animalIds: string[]): Promise<Record<string, string>> {

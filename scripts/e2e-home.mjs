@@ -253,6 +253,94 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   check('faz07: toplu kurulum iki hayvanı tek onayla ekler', true);
   await home();
 
+  await page.goto(origin + '/sagim');
+  const tank = async (liters) => {
+    await page.getByLabel('Tankta kaç litre?').fill(liters);
+    await button('Tank toplamını kontrol et').click();
+    await page.getByRole('dialog').waitFor({ timeout: 20000 });
+  };
+  await tank('210');
+  await shot('../08/mobil-5-tank-onay');
+  await button('Onayla').click();
+  await page.getByText('Kaydedildi: 210 litre').waitFor({ timeout: 15000 });
+  await tank('215');
+  check(
+    'faz08: ikinci tank girişi öncekinin yerine geçer',
+    (await page.getByText('210 litrelik kayıt var').count()) === 1,
+  );
+  await button('Onayla').click();
+  await page.getByText('Kaydedildi: 215 litre').waitFor({ timeout: 15000 });
+  check(
+    'faz08: ölçeri olmayan işletmede yalnızca tank girişi',
+    (await button('Ölçümü söylemek için dokunun').count()) === 0,
+  );
+  await home();
+  await button('Sağım').waitFor({ timeout: 15000 });
+  await shot('../08/mobil-6-ana-ekran');
+  await button('Sağım').click();
+  await page.getByLabel('Tankta kaç litre?').waitFor({ timeout: 15000 });
+  check('faz08: ana ekrandaki Sağım düğmesi ekranı açar', true);
+  await shot('../08/mobil-7-sagim-tank');
+  await home();
+
+  // Profilden ölçer açılır: aynı ekranda sağım listesi gelir.
+  await page.goto(origin + '/ayarlar/isletme');
+  await page.getByLabel('Çiftlik adı').waitFor({ timeout: 15000 });
+  await page.getByLabel('Çiftlik adı').fill('Saha Çiftliği');
+  await page.getByRole('radio', { name: /^Mekanik ölçer/ }).check();
+  await button('Kaydet').click();
+  await button('Onayla ve kaydet').click();
+  await page.getByRole('heading', { name: 'Kaydedildi.' }).waitFor({ timeout: 10000 });
+  // Faz 08: sağım ekranı — ses parçası → listede ölçüm; bilinmeyen ad seçtirilir.
+  mkdirSync(`${OUT}../08/`, { recursive: true });
+  await page.goto(origin + '/sagim');
+  await button('Ölçümü söylemek için dokunun').waitFor({ timeout: 20000 });
+  await button('Ölçümü söylemek için dokunun').click();
+  await page.waitForTimeout(500);
+  await button('Dinliyorum').click();
+  await page.getByText('hangi inek?').waitFor({ timeout: 20000 });
+  check('faz08: ölçüm listede birikir', (await page.getByText('✓ 14 L').count()) === 1);
+  await shot('../08/mobil-1-sagim');
+  await page.getByLabel('hangi inek?').selectOption({ label: 'Benekli (0147)' });
+  check(
+    'faz08: eşleşmeyen ölçüm seçilen ineğe yazılır',
+    (await page.getByText('✓ 9,5 L').count()) === 1,
+  );
+  const speak = async () => {
+    await button('Ölçümü söylemek için dokunun').click();
+    await page.waitForTimeout(500);
+    await button('Dinliyorum').click();
+  };
+  await page.reload();
+  await page.getByText('✓ 14 L').waitFor({ timeout: 20000 });
+  check('faz08: kaydedilmemiş oturum yeniden açılışta durur', true);
+  await button('Listeyi kontrol et').click();
+  await button('2 ineğin sütünü kaydet').waitFor({ timeout: 20000 });
+  await shot('../08/mobil-2-onay');
+  await button('2 ineğin sütünü kaydet').click();
+  await page.getByText('Kaydedildi: 23,5 litre').waitFor({ timeout: 15000 });
+  check('faz08: onayla → sağım kaydı yazılır', true);
+
+  // Aynı sağım ikinci kez: çevrimdışı söylenir, bağlantı gelince işlenir, önceki kayıtla birleşir.
+  await ctx.setOffline(true);
+  await speak();
+  await page.getByText('1 ifade bekliyor').waitFor({ timeout: 10000 });
+  await shot('../08/mobil-3-cevrimdisi');
+  errors.length = 0;
+  await ctx.setOffline(false);
+  await page.getByText('hangi inek?').waitFor({ timeout: 20000 });
+  check('faz08: çevrimdışı ifade bağlantı gelince işlenir', true);
+  await page.getByLabel('hangi inek?').selectOption({ label: 'Pamuk (0203)' });
+  await button('Listeyi kontrol et').click();
+  await page.getByText('Bu sağım için kayıt var').waitFor({ timeout: 20000 });
+  await page.getByLabel('Pamuk (0203)').fill('11');
+  await shot('../08/mobil-4-birlestirme');
+  await button('3 ineğin sütünü kaydet').click();
+  await page.getByText('Kaydedildi: 34,5 litre').waitFor({ timeout: 15000 });
+  check('faz08: aynı sağım önceki kayıtla birleşir', true);
+
+  await home();
+
   await button('Elle yaz').click();
   await page.getByLabel('Hayvan').selectOption({ label: 'Sarıkız (0101)' });
   await shot('mobil-4-kayit');

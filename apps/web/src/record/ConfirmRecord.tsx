@@ -71,8 +71,9 @@ export function ConfirmRecord(props: Props) {
               id: String(i),
               ...(props.lowConfidence?.(d) && { lowConfidence: true }),
               ...(detail && { detail }),
-              shortTag: animal?.tag ?? '—',
-              stage: animal?.stage ?? 'suckling_calf',
+              ...(d.animalIds?.length && {
+                tag: { shortTag: animal?.tag ?? '—', stage: animal?.stage ?? 'suckling_calf' },
+              }),
               sentence: names.length > 0 ? `${names.join(', ')}: ${sentence(d)}` : sentence(d),
               dateLabel: dateLabel(d.date, today),
             };
