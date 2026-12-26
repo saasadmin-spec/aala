@@ -7,7 +7,8 @@
         "tool": "show_report",
         "reportId": "animal_milk_curve",
         "params": {
-          "animalRef": "Sarıkız"
+          "animalRef": "Sarıkız",
+          "range": "last_2_months"
         }
       }
     ],
@@ -33,7 +34,10 @@
     "expected": [
       {
         "tool": "show_report",
-        "reportId": "upcoming_calvings"
+        "reportId": "upcoming_calvings",
+        "params": {
+          "range": "this_year"
+        }
       }
     ],
     "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
@@ -44,7 +48,10 @@
     "expected": [
       {
         "tool": "show_report",
-        "reportId": "upcoming_calvings"
+        "reportId": "upcoming_calvings",
+        "params": {
+          "range": "this_month"
+        }
       }
     ],
     "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
@@ -55,7 +62,10 @@
     "expected": [
       {
         "tool": "show_report",
-        "reportId": "upcoming_calvings"
+        "reportId": "upcoming_calvings",
+        "params": {
+          "range": "next_month"
+        }
       }
     ],
     "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
@@ -154,7 +164,10 @@
     "expected": [
       {
         "tool": "show_report",
-        "reportId": "herd_milk_trend"
+        "reportId": "herd_milk_trend",
+        "params": {
+          "range": "last_6_months"
+        }
       }
     ],
     "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."

@@ -42,6 +42,16 @@ describe('show_report', () => {
     expect(run({ reportId: 'feed_cost_per_liter' })).toEqual({ kind: 'not_understood' });
   });
 
+  it('puanlayıcı rapor hayvanını ve dönemini ölçer', () => {
+    const idx = animalIndex(animals);
+    const expected = [
+      { tool: 'show_report', params: { animalRef: 'Sarıkız', range: 'last_2_months' } },
+    ];
+    const good = call({ params: { animalRef: '0101', range: 'last_2_months' } });
+    expect(scoreCase(expected, [good], idx)).toMatchObject({ animals: true, date: true });
+    expect(scoreCase(expected, [call({})], idx)).toMatchObject({ animals: false, date: false });
+  });
+
   it('puanlayıcı rapor kimliğini yalnızca beklenende varsa karşılaştırır', () => {
     const idx = animalIndex(animals);
     const actual = [call({ reportId: 'kpi_milk' })];

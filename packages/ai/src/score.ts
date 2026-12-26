@@ -28,6 +28,8 @@ function refsOf(calls: Loose[]): string[] {
   const out: string[] = [];
   for (const c of calls) {
     if (typeof c.animalRef === 'string') out.push(c.animalRef);
+    const reportRef = (c.params as Loose | undefined)?.animalRef;
+    if (typeof reportRef === 'string') out.push(reportRef);
     for (const e of eventsOf(c)) {
       for (const r of (e.animalRefs as string[] | undefined) ?? []) out.push(r);
       const ms = ((e.payload as Loose | undefined)?.measurements as Loose[] | undefined) ?? [];
@@ -92,10 +94,18 @@ export function scoreCase(
 
   const expEvents = exp.flatMap(eventsOf).filter((e) => typeof e.date === 'string');
   const actEvents = act.flatMap(eventsOf);
+  // Rapor dönemi (sözlü aralık) da tarih boyutunda ölçülür.
+  const rangesOf = (cs: Loose[]) =>
+    cs.flatMap((c) => {
+      const range = (c.params as Loose | undefined)?.range;
+      return typeof range === 'string' ? [range] : [];
+    });
+  const expRanges = rangesOf(exp);
   const date =
-    expEvents.length === 0
+    expEvents.length === 0 && expRanges.length === 0
       ? null
-      : expEvents.every((e) => actEvents.some((a) => a.type === e.type && a.date === e.date));
+      : expEvents.every((e) => actEvents.some((a) => a.type === e.type && a.date === e.date)) &&
+        expRanges.every((r) => rangesOf(act).includes(r));
 
   const expNums = numbersOf(exp);
   const numbers = expNums.length === 0 ? null : same(expNums, numbersOf(act));
