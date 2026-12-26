@@ -7,6 +7,7 @@ import { BarnTest } from './dev/BarnTest';
 import { ComponentShowcase } from './dev/ComponentShowcase';
 import { DEV_TOOLS_ENABLED } from './dev/devTools';
 import { MicTest } from './dev/MicTest';
+import { MilkingScreen } from './milking/MilkingScreen';
 import { ReadCounterBadge } from './dev/ReadCounterBadge';
 import { InviteAccept } from './team/InviteAccept';
 import { TeamScreen } from './team/TeamScreen';
@@ -51,6 +52,7 @@ export function App() {
             <Route path="/kayit" element={<RecordScreen />} />
             <Route path="/hayvan-ekle" element={<AddAnimalScreen />} />
             <Route path="/toplu-kurulum" element={<BulkSetupScreen />} />
+            <Route path="/sagim" element={<MilkingScreen />} />
             {isDesktop ? (
               <Route index element={<DesktopHome />} />
             ) : (

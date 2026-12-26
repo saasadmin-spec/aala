@@ -253,6 +253,23 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   check('faz07: toplu kurulum iki hayvanı tek onayla ekler', true);
   await home();
 
+  // Faz 08: sağım ekranı — ses parçası → listede ölçüm; bilinmeyen ad seçtirilir.
+  mkdirSync(`${OUT}../08/`, { recursive: true });
+  await page.goto(origin + '/sagim');
+  await button('Ölçümü söylemek için dokunun').waitFor({ timeout: 20000 });
+  await button('Ölçümü söylemek için dokunun').click();
+  await page.waitForTimeout(500);
+  await button('Dinliyorum').click();
+  await page.getByText('hangi inek?').waitFor({ timeout: 20000 });
+  check('faz08: ölçüm listede birikir', (await page.getByText('✓ 14 L').count()) === 1);
+  await shot('../08/mobil-1-sagim');
+  await page.getByLabel('hangi inek?').selectOption({ label: 'Benekli (0147)' });
+  check(
+    'faz08: eşleşmeyen ölçüm seçilen ineğe yazılır',
+    (await page.getByText('✓ 9,5 L').count()) === 1,
+  );
+  await home();
+
   await button('Elle yaz').click();
   await page.getByLabel('Hayvan').selectOption({ label: 'Sarıkız (0101)' });
   await shot('mobil-4-kayit');
