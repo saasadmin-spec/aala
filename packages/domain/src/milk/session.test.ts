@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import { DomainEventSchema, type EventOf } from '../schemas/events';
+import {
+  addMeasurements,
+  findMilkRecord,
+  planMilkSession,
+  suggestMilking,
+  type MilkCow,
+} from './session';
+
+const TODAY = '2026-10-15';
+const cows: MilkCow[] = [
+  { id: 'a', stage: 'lactating_cow' },
+  { id: 'b', stage: 'lactating_cow', milkWithdrawalUntil: TODAY },
+  { id: 'c', stage: 'lactating_cow', milkWithdrawalUntil: '2026-10-14' },
+  { id: 'd', stage: 'dry_cow' },
+  { id: 'e', stage: 'young_bull', male: true },
+];
+const m = (animalId: string, liters: number) => ({ animalId, liters });
+
+const event = (
+  id: string,
+  measurements: { animalId: string; liters: number }[],
+  extra: Record<string, unknown> = {},
+) =>
+  DomainEventSchema.parse({
+    id,
+    type: 'milk_session',
+    date: TODAY,
+    animalIds: measurements.map((x) => x.animalId),
+    payload: { milking: 'morning', measurements },
+    source: 'voice',
+    createdBy: 'u1',
+    createdAt: `${TODAY}T06:00:00+03:00`,
+    ...extra,
+  }) as EventOf<'milk_session'>;
+
+describe('sağım oturumu', () => {
+  it('parçalar birleşir; sonradan söylenen geçerli', () => {
+    expect(addMeasurements([m('a', 10), m('b', 8)], [m('a', 12), m('c', 5)])).toEqual([
+      m('a', 12),
+      m('b', 8),
+      m('c', 5),
+    ]);
+  });
+
+  it('eksik sağmallar, toplam, taslak', () => {
+    const plan = planMilkSession({
+      date: TODAY,
+      milking: 'morning',
+      measurements: [m('a', 14), m('b', 11.5)],
+      cows,
+    });
+    expect(plan.missing).toEqual(['c']);
+    expect(plan.totalLiters).toBe(25.5);
+    expect(plan.draft).toEqual({
+      type: 'milk_session',
+      date: TODAY,
+      animalIds: ['a', 'b'],
+      payload: { milking: 'morning', measurements: [m('a', 14), m('b', 11.5)] },
+    });
+  });
+
+  it('süt arınması bitiş günü dahil not düşer, geçmiş arınma düşmez', () => {
+    const plan = planMilkSession({ date: TODAY, measurements: [m('b', 9), m('c', 9)], cows });
+    expect(plan.rows.map((r) => r.warnings)).toEqual([['withdrawal'], []]);
+  });
+
+  it('erkek kaydedilmez; kurudaki uyarıyla kaydedilir', () => {
+    const plan = planMilkSession({ date: TODAY, measurements: [m('d', 3), m('e', 4)], cows });
+    expect(plan.rows.map((r) => r.warnings)).toEqual([['not_milking'], ['male']]);
+    expect(plan.draft?.animalIds).toEqual(['d']);
+    expect(plan.totalLiters).toBe(3);
+  });
+
+  it('ölçüm yoksa ya da yalnızca erkekse taslak yok; bilinmeyen kimlik uyarısız geçer', () => {
+    expect(planMilkSession({ date: TODAY, measurements: [], cows }).draft).toBeUndefined();
+    expect(planMilkSession({ date: TODAY, measurements: [m('e', 4)], cows }).draft).toBeUndefined();
+    const plan = planMilkSession({ date: TODAY, measurements: [m('x', 4)], cows });
+    expect(plan.rows[0]?.warnings).toEqual([]);
+  });
+
+  it('aynı sağımın önceki kaydıyla birleşir ve onu iptal eder', () => {
+    const existing = event('s1', [m('a', 10), m('b', 8)]);
+    const plan = planMilkSession({
+      date: TODAY,
+      milking: 'morning',
+      measurements: [m('b', 9), m('c', 7)],
+      existing,
+      cows,
+    });
+    expect(plan.rows.map((r) => [r.animalId, r.liters, r.carried, r.previous])).toEqual([
+      ['a', 10, true, undefined],
+      ['b', 9, false, 8],
+      ['c', 7, false, undefined],
+    ]);
+    expect(plan.draft?.replacesEventId).toBe('s1');
+    expect(plan.draft?.payload.measurements).toHaveLength(3);
+    expect(plan.missing).toEqual([]);
+  });
+
+  it('önceki kayıtla aynı değerler yeniden yazılmaz', () => {
+    const existing = event('s1', [m('a', 10)]);
+    const plan = planMilkSession({ date: TODAY, measurements: [m('a', 10)], existing, cows });
+    expect(plan.draft).toBeUndefined();
+  });
+
+  it('önceki kayıt: aynı gün + sağım, iptal edilmemiş, en son', () => {
+    const events = [
+      event('old', [m('a', 1)]),
+      event('new', [m('a', 2)], { createdAt: `${TODAY}T07:00:00+03:00` }),
+      event('void', [m('a', 3)], {
+        createdAt: `${TODAY}T08:00:00+03:00`,
+        voidedAt: `${TODAY}T08:01:00+03:00`,
+        voidedBy: 'u1',
+      }),
+      event('other', [m('a', 4)], { date: '2026-10-14' }),
+    ];
+    expect(findMilkRecord(events, 'milk_session', TODAY, 'morning')?.id).toBe('new');
+    expect(findMilkRecord(events, 'milk_session', TODAY, 'evening')).toBeUndefined();
+    expect(findMilkRecord(events, 'herd_milk_total', TODAY, 'morning')).toBeUndefined();
+  });
+
+  it('saate en yakın sağımı önerir (gece yarısı sarar)', () => {
+    expect(suggestMilking('06:10', ['05:30', '17:30'])).toBe('morning');
+    expect(suggestMilking('16:00', ['05:30', '17:30'])).toBe('evening');
+    expect(suggestMilking('13:00', ['05:00', '13:00', '21:00'])).toBe('noon');
+    expect(suggestMilking('23:50', ['00:30', '12:00'])).toBe('morning');
+    expect(suggestMilking('10:00', [])).toBe('day');
+  });
+});

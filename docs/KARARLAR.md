@@ -202,3 +202,9 @@ Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
 - **Fatura ve plaka:** yalnızca `drafts/{id}` (fatura owner/manager). `transactions`/`equipment` Faz 12/11'de.
 - **Saklama:** yalnızca sağlık fotoğrafı Storage'a gider (≤ 500 KB). Toplu kurulum ve çevrimdışı fotoğraflar onaylanana ya da silinene kadar telefonda (IndexedDB) durur. İz `rawInputs`'ta (`kind: photo`, 90 gün).
 - **Ek (çevrimdışı tek fotoğraf):** ana ekrandan çevrimdışı çekilen fotoğraf kuyrukta `single` işaretlidir; küpe diye okunmaz, bağlantı gelince kullanıcı "fotoğraf bekliyor"a dokununca türü tanınarak okunur. Onay ya da vazgeçmeyle silinir; model yanıt vermezse durur.
+
+## K030 — Sağım oturumu birleştirme (Faz 08, K021 eki)
+Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
+- Aynı gün ve sağımın ikinci kaydı öncekinin üstüne **birleştirilir**: yeni söylenen değer geçerli, söylenmeyenler korunur; eski olay `replacesEventId` ile iptal edilir. Değişiklik yoksa yeniden yazılmaz. (`milking` boşsa `day` sayılır.)
+- Erkek hayvanın ölçümü kaydedilmez; sağmal görünmeyen dişi uyarıyla kaydedilir (evre gecikmiş olabilir).
+- Arınma notu yalnızca **süt** arınma bitiş tarihinden (bitiş günü dahil) üretilir.
