@@ -6,8 +6,8 @@ import type { Stage } from './stages';
 
 export interface ConfirmationRow {
   id: string;
-  shortTag: string;
-  stage: Stage;
+  /** Hayvana bağlı olmayan kayıtta (ör. tank sütü) küpe gösterilmez. */
+  tag?: { shortTag: string; stage: Stage };
   sentence: string;
   dateLabel: string;
   /** Yazılacak ayrıntılar (litre, sonuç, ilaç…). */
@@ -57,7 +57,7 @@ export function ConfirmationSheet({
             key={row.id}
             className="flex items-center gap-3 border-b border-line pb-3 last:border-b-0"
           >
-            <EarTag size="sm" shortTag={row.shortTag} stage={row.stage} />
+            {row.tag && <EarTag size="sm" {...row.tag} />}
             <div>
               <p
                 className={`t-title ${row.lowConfidence ? 'underline decoration-dashed decoration-2 underline-offset-4' : ''}`}

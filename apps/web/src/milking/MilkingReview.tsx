@@ -23,7 +23,7 @@ interface Props {
   onBack: () => void;
 }
 
-const parse = (text: string): number | undefined => {
+export const parseLiters = (text: string): number | undefined => {
   const value = Number(text.trim().replace(',', '.'));
   return text.trim() && Number.isFinite(value) && value >= 0 ? value : undefined;
 };
@@ -36,12 +36,12 @@ export function MilkingReview(props: Props) {
 
   const text = (id: string, liters: number) => edits[id] ?? String(liters).replace('.', ',');
   const values = base.rows.flatMap((r) => {
-    const liters = parse(text(r.animalId, r.liters));
+    const liters = parseLiters(text(r.animalId, r.liters));
     return liters === undefined ? [] : [{ animalId: r.animalId, liters }];
   });
   // Boşaltılan satır önceki kayıttan da çıkarılır.
   const removed = base.rows
-    .filter((r) => parse(text(r.animalId, r.liters)) === undefined)
+    .filter((r) => parseLiters(text(r.animalId, r.liters)) === undefined)
     .map((r) => r.animalId);
   const final = planMilkSession({
     date,

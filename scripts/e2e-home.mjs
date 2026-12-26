@@ -253,6 +253,44 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   check('faz07: toplu kurulum iki hayvanı tek onayla ekler', true);
   await home();
 
+  await page.goto(origin + '/sagim');
+  const tank = async (liters) => {
+    await page.getByLabel('Tankta kaç litre?').fill(liters);
+    await button('Tank toplamını kontrol et').click();
+    await page.getByRole('dialog').waitFor({ timeout: 20000 });
+  };
+  await tank('210');
+  await shot('../08/mobil-5-tank-onay');
+  await button('Onayla').click();
+  await page.getByText('Kaydedildi: 210 litre').waitFor({ timeout: 15000 });
+  await tank('215');
+  check(
+    'faz08: ikinci tank girişi öncekinin yerine geçer',
+    (await page.getByText('210 litrelik kayıt var').count()) === 1,
+  );
+  await button('Onayla').click();
+  await page.getByText('Kaydedildi: 215 litre').waitFor({ timeout: 15000 });
+  check(
+    'faz08: ölçeri olmayan işletmede yalnızca tank girişi',
+    (await button('Ölçümü söylemek için dokunun').count()) === 0,
+  );
+  await home();
+  await button('Sağım').waitFor({ timeout: 15000 });
+  await shot('../08/mobil-6-ana-ekran');
+  await button('Sağım').click();
+  await page.getByLabel('Tankta kaç litre?').waitFor({ timeout: 15000 });
+  check('faz08: ana ekrandaki Sağım düğmesi ekranı açar', true);
+  await shot('../08/mobil-7-sagim-tank');
+  await home();
+
+  // Profilden ölçer açılır: aynı ekranda sağım listesi gelir.
+  await page.goto(origin + '/ayarlar/isletme');
+  await page.getByLabel('Çiftlik adı').waitFor({ timeout: 15000 });
+  await page.getByLabel('Çiftlik adı').fill('Saha Çiftliği');
+  await page.getByRole('radio', { name: /^Mekanik ölçer/ }).check();
+  await button('Kaydet').click();
+  await button('Onayla ve kaydet').click();
+  await page.getByRole('heading', { name: 'Kaydedildi.' }).waitFor({ timeout: 10000 });
   // Faz 08: sağım ekranı — ses parçası → listede ölçüm; bilinmeyen ad seçtirilir.
   mkdirSync(`${OUT}../08/`, { recursive: true });
   await page.goto(origin + '/sagim');
@@ -300,6 +338,7 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   await button('3 ineğin sütünü kaydet').click();
   await page.getByText('Kaydedildi: 34,5 litre').waitFor({ timeout: 15000 });
   check('faz08: aynı sağım önceki kayıtla birleşir', true);
+
   await home();
 
   await button('Elle yaz').click();

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MilkingSlot } from '@suru/domain';
 import { useOnline } from '../data/useOnline';
 import { interpretClip, type HerdAnimal } from '../voice/interpret';
-import { collect, EMPTY_COLLECTED, MILKING_NOTES, type Collected } from './collect';
+import { MILKING_NOTES } from '@suru/ai';
+import { collect, EMPTY_COLLECTED, type Collected } from './collect';
 import { milkClips, milkSessions, type MilkClip, type MilkSession } from './store';
 
 type Start = Pick<MilkSession, 'date' | 'milking'>;

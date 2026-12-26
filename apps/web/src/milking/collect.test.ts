@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { VoiceAction, VoiceItem } from '@suru/ai';
-import { assignUnmatched, collect, dropEntry, EMPTY_COLLECTED, MILKING_NOTES } from './collect';
+import { assignUnmatched, collect, dropEntry, EMPTY_COLLECTED } from './collect';
+import { MILKING_NOTES } from '@suru/ai';
 
 const record = (
   measurements: { animalId: string; liters: number }[],

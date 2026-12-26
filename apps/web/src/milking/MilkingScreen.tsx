@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   allowedMilkings,
-  defaultSettings,
   findMilkRecord,
   planMilkSession,
   suggestMilking,
@@ -27,12 +26,13 @@ import { animalLabel } from '../today/taskText';
 import { useRecorder } from '../voice/useRecorder';
 import { assignUnmatched, dropEntry } from './collect';
 import { MilkingReview } from './MilkingReview';
+import { TankEntry } from './TankEntry';
 import { useMilkingSession } from './useMilkingSession';
 
 const litres = (value: number) => t('milking.litres', { n: value.toLocaleString('tr-TR') });
 
 /** Sağım modu: her ifade ayrı parça; ölçümler listede birikir. Kayıt onaydan sonra (5. adım). */
-export function MilkingScreen() {
+export function MilkingScreen({ settings }: { settings: Settings }) {
   const tenantId = useAuth((s) => s.activeTenantId);
   const userId = useAuth((s) => s.user?.uid);
   const records = useRecords();
@@ -45,8 +45,6 @@ export function MilkingScreen() {
     [summary, today],
   );
   const herd = useMemo(() => (summary ? [...animals.values()] : undefined), [summary, animals]);
-  const [settings, setSettings] = useState<Settings>(defaultSettings);
-  useEffect(() => void records?.settings().then(setSettings, console.error), [records]);
   const session = useMilkingSession(tenantId ?? undefined, userId, herd, {
     date: today,
     milking: suggestMilking(now.slice(11, 16), settings.milkingTimes),
@@ -293,6 +291,8 @@ export function MilkingScreen() {
           </BigButton>
         </>
       )}
+      {/* Ölçüm sürerken tank girişi gösterilmez: iki onay birbirine karışmasın. */}
+      {!session.active && <TankEntry milkingsPerDay={settings.milkingsPerDay} />}
     </div>
   );
 }
