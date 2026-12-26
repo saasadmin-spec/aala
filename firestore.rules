@@ -143,6 +143,26 @@ service cloud.firestore {
         allow write: if canManage(t);
       }
 
+      // Fiyat geçmişi: değiştirilmez, silinmez; yalnızca iptal edilir.
+      match /prices/{id} {
+        allow read: if canReadFinance(t);
+        allow create: if canManage(t)
+          && request.resource.data.keys().hasOnly(
+               ['kind', 'item', 'unit', 'unitPrice', 'validFrom', 'createdBy', 'createdAt'])
+          && request.resource.data.kind in ['milk_sale', 'feed_purchase']
+          && request.resource.data.unit in ['l', 'kg', 'ton']
+          && request.resource.data.unitPrice is number
+          && request.resource.data.unitPrice > 0
+          && request.resource.data.validFrom is string
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update: if canManage(t)
+          && !('voidedAt' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['voidedAt', 'voidedBy'])
+          && request.resource.data.voidedBy == request.auth.uid;
+        allow delete: if false;
+      }
+
       match /feedItems/{id} {
         allow read: if isMember(t);
         allow write: if role(t) in ['owner', 'manager', 'worker'];

@@ -449,6 +449,29 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   await page.reload();
   await pct.waitFor({ timeout: 15000 });
   check('parametre: kaydedilen değer yeniden açılışta durur', (await pct.inputValue()) === '2,5');
+  await page.goto(origin + '/ayarlar/fiyatlar');
+  await page.getByText('Henüz fiyat girilmedi.').waitFor({ timeout: 15000 });
+  await page.getByLabel('Birim fiyat (TL)').fill('21,5');
+  await button('Fiyatı kontrol et').click();
+  await button('Onayla ve kaydet').click();
+  await page.getByLabel('Ne fiyatı').selectOption({ label: 'Yem alışı' });
+  await page.getByLabel('Yemin adı').fill('TMR');
+  await page.getByLabel('Birim', { exact: true }).selectOption({ label: 'ton' });
+  await page.getByLabel('Birim fiyat (TL)').fill('12500');
+  await button('Fiyatı kontrol et').click();
+  await button('Onayla ve kaydet').click();
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await page.getByText('TMR: 12.500 TL/ton').waitFor({ timeout: 15000 });
+  check(
+    'fiyat: süt ve yem fiyatı geçmişte durur',
+    (await page.getByText('21,5 TL/litre').count()) === 1,
+  );
+  await shot('../08/mobil-12-fiyatlar');
+  await button('İptal et').first().click();
+  await button('Evet, bu fiyatı iptal et').click();
+  await page.getByText('İptal edildi').waitFor({ timeout: 10000 });
+  check('fiyat: yanlış giriş iptal edilir, silinmez', true);
   await home();
 
   await button('Elle yaz').click();

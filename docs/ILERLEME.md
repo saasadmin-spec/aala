@@ -26,6 +26,13 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 
 ## Oturum kayıtları
 
+### 2026-12-26 — Parametre ve fiyat ekranları (K032)
+- Yapılan: Ayarlar > Parametreler (ölçer payı, yoğunluk, sütten kesme, ağız sütü, düve yaşı, üreme günleri; yalnızca sahip; kayıttan sonra açık görevler yeniden hesaplanır). Ayarlar > Fiyatlar (süt satış ve yem alış fiyatları, geçerlilik tarihiyle; silinmez, iptal edilir; işçi ve veteriner göremez).
+- Testler: birim 593, kurallar 153, E2E 117/117 (`docs/screenshots/08/mobil-10..12`).
+- **Dağıtım bekliyor:** `firestore.rules` (yeni `prices`). Dağıtılmadan canlıda Fiyatlar ekranı okuyamaz ve kaydedemez.
+- Firestore: parametre ekranı 1 okuma; kayıtta 1 yazma + görev yenileme (aktif hayvan sayısı kadar okuma). Fiyat ekranı en çok 40 okuma; kayıt ve iptal 1 yazma.
+- Açık: fiyatlar henüz hiçbir hesapta kullanılmıyor (Faz 12). Biyolojik varsayılanlar veteriner onayı bekliyor (TODO(uzman)).
+
 ### 2026-12-26 — Mekanik ölçer: kg okuma, litre kayıt (K031)
 - PR 25 (sağım bazında süt, günde tek tank kaydı) birleştirildi ve yayında.
 - Yapılan: mekanik ölçerli işletmede inek ölçümünde söylenen sayı kg sayılır; okunan kg ve hesaplanan litre birlikte saklanır ve ekranda "14 kg → 13,18 L" görünür. Tank litredir.

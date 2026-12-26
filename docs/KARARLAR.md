@@ -222,3 +222,9 @@ Tarih: 2026-12-26 / Durum: kabul (ürün sahibi)
 - Yalnızca `profile.milkMeasurement = mechanical_meter` olan işletmede. Elektronik ölçerin birimi sorulmadı: TODO(uzman).
 - Dönüşüm kaydetmeden hemen önce yapılır; yapay zekâ birim çevirmez. Tank kantarı litredir, dönüştürülmez.
 
+## K032 — Parametre ekranı ve fiyat geçmişi
+Tarih: 2026-12-26 / Durum: kabul (ürün sahibi planı onayladı)
+- Parametreler mevcut `tenant.settings` alanlarıdır; aralıklar `SETTING_RANGES` ile aynıdır. Sağım saatleri burada yoktur (profil cevaplarından yazılır).
+- Fiyatlar `tenants/{t}/prices/{id}`: `kind`, `item?`, `unit`, `unitPrice` (TL), `validFrom`. Güncellenmez ve silinmez; yalnızca `voidedAt` ile iptal. Okuma `finance.read`, yazma `finance.write`.
+- Bir günün fiyatı: iptal edilmemiş, o güne kadar başlamış en son kayıt (`priceOn`). Faz 12 `transactions` ve yem hesapları bunu okuyacak.
+
