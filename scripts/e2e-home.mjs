@@ -429,6 +429,28 @@ export async function homeChecks({ browser, origin, check, signIn }) {
 
   await home();
 
+  // Parametreler: aralık dışı kaydedilemez; onaylanan değer kalır ve dönüşümde kullanılır.
+  await page.goto(origin + '/ayarlar/parametreler');
+  const pct = page.getByLabel('Süt ölçeri fazla gösterme payı (%)');
+  await pct.waitFor({ timeout: 15000 });
+  await page.getByLabel('Sütten kesme yaşı (gün)').fill('10');
+  check(
+    'parametre: aralık dışı değer kaydedilemez',
+    await button('Değişiklikleri kontrol et').isDisabled(),
+  );
+  await page.getByLabel('Sütten kesme yaşı (gün)').fill('75');
+  await pct.fill('2,5');
+  await shot('../08/mobil-10-parametreler');
+  await button('Değişiklikleri kontrol et').click();
+  await shot('../08/mobil-11-parametre-onay');
+  await button('Onayla ve kaydet').click();
+  await page.getByText('Kaydedildi.').waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await pct.waitFor({ timeout: 15000 });
+  check('parametre: kaydedilen değer yeniden açılışta durur', (await pct.inputValue()) === '2,5');
+  await home();
+
   await button('Elle yaz').click();
   await page.getByLabel('Hayvan').selectOption({ label: 'Sarıkız (0101)' });
   await shot('mobil-4-kayit');

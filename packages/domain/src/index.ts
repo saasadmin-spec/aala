@@ -45,3 +45,4 @@ export * from './record/rawInput';
 export * from './photo/earTag';
 export * from './photo/bulkAnimals';
 export * from './photo/draft';
+export * from './settings/parameters';
