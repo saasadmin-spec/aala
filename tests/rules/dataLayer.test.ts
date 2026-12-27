@@ -152,6 +152,36 @@ describe('çevrimdışı kayıt ve senkron', () => {
 });
 
 // SDK, onayı kaybolan batch'i aynen yineler; aynı planı ikinci kez yazmak bunu taklit eder (K028).
+describe('ekipman (Faz 11)', () => {
+  it('yönetici plan ekler; işçinin "Yapıldı"sı bakım kaydı yazar ve sonraki görevi açar', async () => {
+    const boss = env
+      .authenticatedContext('u9', { t: { [T]: 'manager' } })
+      .firestore() as unknown as Firestore;
+    const manage = service(boss, 'u9');
+    const saved = await manage.saveEquipment(undefined, {
+      id: 'eq1',
+      type: 'mixer_wagon',
+      name: 'Karma',
+      aliases: [],
+      active: true,
+      maintenancePlans: [
+        { id: 'oil', title: 'Yağlama', intervalDays: 30, lastDoneDate: addDays(TODAY, -10) },
+      ],
+    });
+    await saved.server;
+    const [first] = saved.record.tasks;
+
+    const db = client('u1');
+    const done = await service(db, 'u1').actOnTask(first!.id, { type: 'done' });
+    await done.server;
+
+    const open = Object.values((await summaryOf(db)).tasks).filter((t) => t.equipmentId === 'eq1');
+    expect(open).toMatchObject([{ dueDate: addDays(TODAY, 30) }]);
+    const stored = (await getDoc(doc(db, `tenants/${T}/equipment/eq1`))).data();
+    expect(Object.values(stored!.recent)).toMatchObject([{ type: 'maintenance_done' }]);
+  });
+});
+
 describe('yinelenen batch', () => {
   const clock = { settings: defaultSettings, today: TODAY, now: NOW.toISOString(), userId: 'u1' };
   const milk = (id: string, createdBy = 'u1'): DomainEvent =>

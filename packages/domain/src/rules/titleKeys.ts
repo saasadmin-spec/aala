@@ -22,5 +22,6 @@ export const TASK_TITLE_KEYS = [
   'task.heifer02',
   'task.bull01',
   'task.eq01',
+  'task.eq02',
   'task.eq03',
 ] as const;

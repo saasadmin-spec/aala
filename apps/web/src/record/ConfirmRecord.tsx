@@ -31,6 +31,12 @@ interface Props {
   drafts: EventDraft[];
   animals: ReadonlyMap<string, AnimalView | Summary['animals'][string]>;
   today: ISODate;
+  /** Ekipman kayıtlarında makine ve bakım adları. */
+  equipment?: readonly {
+    id: string;
+    name: string;
+    plans: readonly { id: string; title: string }[];
+  }[];
   choices?: ConfirmChoice[];
   /** Fotoğraftan net okunamayan satırlar. */
   lowConfidence?: (draft: EventDraft) => boolean;
@@ -108,7 +114,23 @@ export function ConfirmRecord(props: Props) {
               const a = animals.get(id);
               return a ? [a.name ?? a.tag ?? t('animal.untagged')] : [];
             });
-            const detail = draftDetail(applyMeter(d, meter), animals, today);
+            const machine = props.equipment?.find(
+              (e) => e.id === (d as { equipmentId?: string }).equipmentId,
+            );
+            const planId = (d.payload as { planId?: string }).planId;
+            // Hangi bakımın yazılacağı görünmeli: plana bağlı değilse onarımdır.
+            const plan =
+              d.type === 'maintenance_done'
+                ? (machine?.plans.find((p) => p.id === planId)?.title ??
+                  t('equipment.event.repair'))
+                : undefined;
+            // Açıklama duyulan cümlenin ya da bakım adının tekrarıysa yinelenmez.
+            const { description, ...others } = d.payload as { description?: string };
+            const repeats = description === props.heard || description === plan;
+            const shown = repeats ? ({ ...d, payload: others } as EventDraft) : d;
+            const detail = [plan, draftDetail(applyMeter(shown, meter), animals, today)]
+              .filter(Boolean)
+              .join(' · ');
             return {
               id: String(i),
               ...(props.lowConfidence?.(d) && { lowConfidence: true }),
@@ -116,7 +138,11 @@ export function ConfirmRecord(props: Props) {
               ...(d.animalIds?.length && {
                 tag: { shortTag: animal?.tag ?? '—', stage: animal?.stage ?? 'suckling_calf' },
               }),
-              sentence: names.length > 0 ? `${names.join(', ')}: ${sentence(d)}` : sentence(d),
+              sentence: machine
+                ? `${machine.name}: ${sentence(d)}`
+                : names.length > 0
+                  ? `${names.join(', ')}: ${sentence(d)}`
+                  : sentence(d),
               dateLabel: dateLabel(d.date, today),
             };
           })}

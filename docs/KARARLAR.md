@@ -244,3 +244,14 @@ Tarih: 2026-12-27 / Durum: kabul (ürün sahibi planı onayladı)
 - Gebe kalınan tohumlama: pozitif muayeneden önceki son tohumlama. Sonucu belli olmayan tohumlama gebe kalma oranına girmez. n < 5 gri gösterilir.
 - Sürü süt eğilimi aylık sayaçlardan okunur; kurallar gereği yalnızca sahip ve yönetici görür.
 - Referans aralıkları docs/06'dan, yalnızca bilgi amaçlı. TODO(uzman): onay; "uygun dönem" tanımı.
+
+## K035 — Ekipman bakımı
+Tarih: 2026-12-27 / Durum: kabul (ürün sahibi planı onayladı)
+- Ekipman dokümanı hayvanlardaki gibi `recent` ve `tasks` haritaları taşır: kayıt sırasında olay sorgusu yoktur, çevrimdışı yazmalar birleşir.
+- Ekipman görevleri 30 günlük ufka bağlı değildir ve günlük bakımda ekipman okunmaz; görevler yalnızca kayıt ve plan değişikliğinde hesaplanır.
+- R-EQ-02: günlük kullanım, son okumadan önceki 90 gün içindeki ilk okumayla hesaplanır; veri yetmiyorsa görev üretilmez. Görev "tahmini" yazar.
+- Ekipman görevinde "Yapıldı" bakım kaydı yazar (arıza görevinde onarım). Döngü anahtarı bakım kaydının kimliğini taşır.
+- Bakım aralıkları için hazır sayı yok; yalnızca bakım adı önerilir. TODO(uzman): üretici kılavuzları.
+- Yetki: ekipman ve plan sahip/yönetici; işçi yalnızca `recent`, `tasks`, `hourMeter`; veteriner yalnızca `tasks`.
+- Sesle: model makine ve bakım adını serbest metin verir (`equipmentRef`, `planRef`), istemci eşler; belirsizse sorar. Ekipman listesi sese gönderilmez, yalnızca ekipman kaydı çıktığında okunur (planlanan özet alanı yerine: şema değişikliği gerekmedi).
+- Ertelendi: bakım maliyeti (Faz 12), arıza için anında bildirim, fotoğraftaki plaka taslağından ekipman oluşturma, `contentLibrary` şablonları.

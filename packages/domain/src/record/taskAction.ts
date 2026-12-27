@@ -32,6 +32,12 @@ export function planTaskAction(
       path: `animals/${task.animalId}`,
       fields: [{ field: ['tasks', task.id], value: toAnimalTask(next) }],
     });
+  if (task.equipmentId !== undefined)
+    ops.push({
+      op: 'update',
+      path: `equipment/${task.equipmentId}`,
+      fields: [{ field: ['tasks', task.id], value: toAnimalTask(next) }],
+    });
   ops.push(
     summaryOp(
       [

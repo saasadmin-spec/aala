@@ -12,6 +12,7 @@ import {
   type ISODate,
 } from '@suru/domain';
 import { reportById, resolveRange, type ReportId, type ReportParams } from '@suru/reports';
+import { isRepair, matchEquipment, matchPlan, type KnownEquipment } from './equipment';
 import { TOOL_SCHEMAS, type ModelEvent, type ToolCall } from './tools';
 import type { z } from 'zod';
 
@@ -31,6 +32,8 @@ export interface UnknownRef {
   candidates: string[];
   /** Sağım ölçümünde bu hayvan için söylenen litre. */
   liters?: number | undefined;
+  /** Yoksa hayvan. `plan`: hangi bakımın yapıldığı belli değil. */
+  kind?: 'equipment' | 'plan';
 }
 
 export interface VoiceItem {
@@ -44,7 +47,14 @@ export interface VoiceItem {
 }
 
 export type VoiceAction =
-  | { kind: 'record'; transcript: string; items: VoiceItem[]; unsupported: EventType[] }
+  | {
+      kind: 'record';
+      transcript: string;
+      items: VoiceItem[];
+      unsupported: EventType[];
+      /** Ekipman kaydı varsa: kart adları ve bakım planlarını buradan gösterir. */
+      equipment?: readonly KnownEquipment[];
+    }
   | { kind: 'clarify'; transcript: string; question: string; options: string[] }
   | { kind: 'show_animal'; transcript: string; animalIds: string[] }
   | { kind: 'complete_task'; transcript: string; taskRef: string }
@@ -55,9 +65,13 @@ export type VoiceAction =
   | { kind: 'not_yet'; transcript: string; feature: 'advisor' }
   | { kind: 'not_understood' };
 
-/** Ekipman, stok ve tarla kayıtları için sesli eşleme henüz yok. */
-const SUPPORTED = new Set<EventType>(EVENT_TYPES.livestock.filter((t) => t !== 'purchase'));
-export const isSupportedEvent = (type: EventType): boolean => SUPPORTED.has(type);
+/** Stok ve tarla kayıtları için sesli eşleme henüz yok. */
+const LIVESTOCK = new Set<EventType>(EVENT_TYPES.livestock.filter((t) => t !== 'purchase'));
+const EQUIPMENT = new Set<string>(EVENT_TYPES.equipment);
+const SUPPORTED = new Set<EventType>([...LIVESTOCK, ...EVENT_TYPES.equipment]);
+/** Fotoğraf (defter) yolu yalnızca hayvan kayıtlarını okur. */
+export const isSupportedEvent = (type: EventType): boolean => LIVESTOCK.has(type);
+export const isEquipmentEvent = (type: string): boolean => EQUIPMENT.has(type);
 
 export function animalIndex(animals: readonly KnownAnimal[]): AliasIndex {
   const idx = buildAliasIndex(
@@ -131,9 +145,83 @@ export function toItem(
   return { draft, unknown, invalid: invalidFields(draft, unknown) };
 }
 
+/** Ekipman kaydı: makine ve bakım adı istemcide deterministik eşlenir; belirsizse sorulur. */
+function toEquipmentItem(
+  event: z.infer<typeof ModelEvent>,
+  list: readonly KnownEquipment[],
+  transcript: string,
+): VoiceItem {
+  const type = event.type as EventType;
+  const said = event.equipmentRef?.trim() || transcript;
+  const hits = matchEquipment(said, list);
+  const equipmentId = hits.length === 1 ? hits[0] : undefined;
+  const payload = payloadFor(type, event.payload);
+  if (type === 'maintenance_done' || type === 'breakdown')
+    payload.description ??= event.payload.notes ?? event.payload.planRef ?? transcript;
+  const draft = {
+    type,
+    date: event.date,
+    ...(event.time && { time: event.time }),
+    ...(equipmentId && { equipmentId }),
+    source: 'voice',
+    payload,
+  } as VoiceDraft;
+  const item: VoiceItem = {
+    draft,
+    unknown: equipmentId ? [] : [{ kind: 'equipment', ref: said, candidates: hits }],
+    invalid: [],
+  };
+  if (equipmentId) return withPlan(item, event.payload.planRef, list);
+  // Makine seçilince bakım adı yeniden sorulur.
+  return { ...item, invalid: invalidFields(draft, item.unknown) };
+}
+
+/** Makinesi belli kayda bakım planını bağlar; hangisi olduğu belli değilse sorulmasını ister. */
+function withPlan(
+  item: VoiceItem,
+  planRef: string | undefined,
+  list: readonly KnownEquipment[],
+): VoiceItem {
+  const draft = item.draft as VoiceDraft & { equipmentId?: string };
+  const equipment = list.find((e) => e.id === draft.equipmentId);
+  let next = draft as VoiceDraft;
+  let unknown: UnknownRef[] = [];
+  if (draft.type === 'maintenance_done' && equipment && !(planRef && isRepair(planRef))) {
+    const planId = planRef ? matchPlan(planRef, equipment) : undefined;
+    if (planId)
+      next = { ...draft, payload: { ...(draft.payload as object), planId } } as VoiceDraft;
+    else if (equipment.plans.length > 0)
+      unknown = [
+        { kind: 'plan', ref: planRef ?? '', candidates: equipment.plans.map((p) => p.id) },
+      ];
+  }
+  return { ...item, draft: next, unknown, invalid: invalidFields(next, unknown) };
+}
+
+/** Kullanıcının seçtiği makine ya da bakım (saf). Bakımda boş kimlik "onarım" demektir. */
+export function assignEquipment(
+  item: VoiceItem,
+  id: string,
+  list: readonly KnownEquipment[],
+): VoiceItem {
+  const [first] = item.unknown;
+  if (first?.kind === 'equipment') {
+    const draft = { ...item.draft, equipmentId: id } as VoiceDraft;
+    const { description } = draft.payload as { description?: string };
+    return withPlan({ ...item, draft, unknown: [] }, description, list);
+  }
+  if (first?.kind !== 'plan') return item;
+  const draft = (
+    id ? { ...item.draft, payload: { ...(item.draft.payload as object), planId: id } } : item.draft
+  ) as VoiceDraft;
+  return { ...item, draft, unknown: [], invalid: invalidFields(draft, []) };
+}
+
 function invalidFields(draft: VoiceDraft, unknown: readonly UnknownRef[]): string[] {
+  const pick = unknown.some((u) => u.kind === 'equipment');
   const check = DomainEventSchema.safeParse({
     ...draft,
+    ...(pick && { equipmentId: '?' }),
     // Eşlenmemiş hayvan ayrıca bildirilir; burada yalnızca diğer alanlar sınanır.
     ...(unknown.length > 0 && !draft.animalIds && { animalIds: ['?'] }),
     id: 'x',
@@ -170,7 +258,12 @@ export function withDate<T extends VoiceItem>(item: T, date: ISODate): T {
   return { ...item, draft, invalid: invalidFields(draft, item.unknown) };
 }
 
-function toAction(call: ToolCall, idx: AliasIndex, today: ISODate): VoiceAction {
+function toAction(
+  call: ToolCall,
+  idx: AliasIndex,
+  today: ISODate,
+  equipment: readonly KnownEquipment[],
+): VoiceAction {
   const parsed = TOOL_SCHEMAS[call.tool].safeParse(call.args);
   if (!parsed.success) return { kind: 'not_understood' };
   const args = parsed.data as never;
@@ -183,11 +276,14 @@ function toAction(call: ToolCall, idx: AliasIndex, today: ISODate): VoiceAction 
         .map((e) => ({ ...e, date: e.date || today }))
         // Doğum ve yavru atma tek hayvanlıdır: birden fazla söylendiyse ayrı satır olur.
         .flatMap((e) =>
-          (e.type === 'calving' || e.type === 'abortion') && e.animalRefs.length > 1
-            ? e.animalRefs.map((ref) => toItem(e, [ref], idx))
-            : [toItem(e, e.animalRefs, idx)],
+          isEquipmentEvent(e.type)
+            ? [toEquipmentItem(e, equipment, transcript)]
+            : (e.type === 'calving' || e.type === 'abortion') && e.animalRefs.length > 1
+              ? e.animalRefs.map((ref) => toItem(e, [ref], idx))
+              : [toItem(e, e.animalRefs, idx)],
         );
-      return { kind: 'record', transcript, items, unsupported };
+      const hasEquipment = items.some((i) => isEquipmentEvent(i.draft.type));
+      return { kind: 'record', transcript, items, unsupported, ...(hasEquipment && { equipment }) };
     }
     case 'clarify': {
       const a = args as z.infer<typeof TOOL_SCHEMAS.clarify>;
@@ -338,8 +434,9 @@ export function toActions(
   calls: readonly ToolCall[],
   animals: readonly KnownAnimal[],
   today: ISODate,
+  equipment: readonly KnownEquipment[] = [],
 ): VoiceAction[] {
   if (calls.length === 0) return [{ kind: 'not_understood' }];
   const idx = animalIndex(animals);
-  return calls.map((call) => toAction(call, idx, today));
+  return calls.map((call) => toAction(call, idx, today, equipment));
 }

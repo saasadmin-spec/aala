@@ -11,10 +11,12 @@ interface Props {
   onDone: (task: TaskView) => void;
   onSnooze: (task: TaskView) => void;
   onOpenAnimal: (animalId: string) => void;
+  onOpenEquipment: (equipmentId: string) => void;
 }
 
 /** Gecikmiş → bugün → 7 gün içinde. Ekipman görevleri de aynı listededir. */
-export function TodayList({ view, today, onDone, onSnooze, onOpenAnimal }: Props) {
+export function TodayList(props: Props) {
+  const { view, today, onDone, onSnooze, onOpenAnimal, onOpenEquipment } = props;
   const tasks = [...view.openTasks, ...view.equipmentDue].sort((a, b) =>
     a.dueDate.localeCompare(b.dueDate),
   );
@@ -37,6 +39,7 @@ export function TodayList({ view, today, onDone, onSnooze, onOpenAnimal }: Props
               {items.map((task) => {
                 const animal = task.animalId ? animals.get(task.animalId) : undefined;
                 const { day, month } = dateParts(task.dueDate);
+                const { equipmentId } = task;
                 return (
                   <TaskCard
                     key={task.id}
@@ -50,6 +53,10 @@ export function TodayList({ view, today, onDone, onSnooze, onOpenAnimal }: Props
                     {...(animal && {
                       animalLabel: animalLabel(animal),
                       onOpen: () => onOpenAnimal(animal.id),
+                    })}
+                    {...(equipmentId !== undefined && {
+                      animalLabel: String(task.params.equipment),
+                      onOpen: () => onOpenEquipment(equipmentId),
                     })}
                   />
                 );

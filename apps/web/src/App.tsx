@@ -18,6 +18,8 @@ import { SettingsHome } from './settings/SettingsHome';
 import { NotificationsScreen } from './settings/NotificationsScreen';
 import { PricesScreen } from './settings/PricesScreen';
 import { ParametersScreen } from './settings/ParametersScreen';
+import { EquipmentDetail } from './equipment/EquipmentDetail';
+import { EquipmentScreen } from './equipment/EquipmentScreen';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
 import { DesktopHome } from './shells/DesktopHome';
 import { DesktopShell } from './shells/DesktopShell';
@@ -55,6 +57,8 @@ export function App() {
             <Route path="/ayarlar/fiyatlar" element={<PricesScreen />} />
             <Route path="/ayarlar/bildirimler" element={<NotificationsScreen />} />
             <Route path="/ekranlar" element={<AllScreens />} />
+            <Route path="/ekipman" element={<EquipmentScreen />} />
+            <Route path="/ekipman/:id" element={<EquipmentDetail />} />
             <Route path="/raporlar" element={<ReportsScreen />} />
             <Route path="/raporlar/:id" element={<ReportScreen />} />
             <Route path="/hayvanlar" element={<AnimalListScreen />} />

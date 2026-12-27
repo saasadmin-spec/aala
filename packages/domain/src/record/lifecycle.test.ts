@@ -116,7 +116,7 @@ describe('görev işlemleri', () => {
       { type: 'snooze', until: addDays(T0, 3) },
       by,
     );
-    expect(ops.map((o) => o.path)).toEqual(['tasks/t1', 'summary/current']);
+    expect(ops.map((o) => o.path)).toEqual(['tasks/t1', 'equipment/q1', 'summary/current']);
     expect(fieldsOf(opAt(ops, 'summary/current'))['tasks.t1']).toMatchObject({
       value: { snoozedUntil: addDays(T0, 3) },
     });

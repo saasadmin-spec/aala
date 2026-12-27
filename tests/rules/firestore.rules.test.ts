@@ -239,6 +239,23 @@ describe('üyeler', () => {
   });
 });
 
+describe('ekipman güncelleme', () => {
+  const ref = (role: Role) => doc(as(role), `tenants/${A}/equipment/x1`);
+  it('işçi yalnızca kayıt alanlarını yazar; planı ve adı yönetim değiştirir', async () => {
+    await assertSucceeds(updateDoc(ref('worker'), { 'recent.e1': 1, 'tasks.t1': 1, hourMeter: 2 }));
+    await assertFails(updateDoc(ref('worker'), { maintenancePlans: [] }));
+    await assertFails(updateDoc(ref('worker'), { name: 'başka', 'tasks.t1': 2 }));
+    await assertSucceeds(updateDoc(ref('manager'), { maintenancePlans: [], name: 'yeni' }));
+  });
+  it('veteriner yalnızca görev alanını yazar; danışman ve dışarıdaki hiçbir şeyi', async () => {
+    await assertSucceeds(updateDoc(ref('vet'), { 'tasks.t1': 1 }));
+    await assertFails(updateDoc(ref('vet'), { hourMeter: 2 }));
+    await assertFails(updateDoc(ref('advisor'), { 'tasks.t1': 3 }));
+    const outsider = doc(as('owner', B), `tenants/${A}/equipment/x1`);
+    await assertFails(updateDoc(outsider, { 'tasks.t1': 3 }));
+  });
+});
+
 describe('davetler', () => {
   beforeEach(() =>
     env.withSecurityRulesDisabled((ctx) =>

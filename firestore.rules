@@ -69,6 +69,10 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/tenants/$(t)/events/$(eventId)).data.type == 'calving';
     }
 
+    function changesOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
     // ── Kullanıcı profili ────────────────────────────────────────────────────
     // Oluşturma/silme yalnızca sunucudan (ownedTenantCount kota sayacını korur).
     // Bildirim tercihi: saat dilimi ve en çok 10 cihaz.
@@ -142,10 +146,13 @@ service cloud.firestore {
         allow write: if canWriteEvents(t);
       }
 
+      // Kayıtlar yalnızca görev ve okuma alanlarını yazar; ekipman ve bakım planı yönetime aittir.
       match /equipment/{id} {
         allow read: if isMember(t);
         allow create, delete: if canManage(t);
-        allow update: if canWriteEvents(t);
+        allow update: if canManage(t)
+          || (role(t) == 'worker' && changesOnly(['recent', 'tasks', 'hourMeter']))
+          || (role(t) == 'vet' && changesOnly(['tasks']));
       }
 
       match /transactions/{id} {

@@ -1,0 +1,178 @@
+[
+  {
+    "text": "Karma makinesinin saati bin iki yüz elli",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "hour_meter",
+            "equipmentRef": "karma makine",
+            "date": "{today}",
+            "payload": {
+              "hours": 1250
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Traktörün saati üç bin dört yüz",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "hour_meter",
+            "equipmentRef": "traktör",
+            "date": "{today}",
+            "payload": {
+              "hours": 3400
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Sağım ünitesi arızalandı, vakum yapmıyor",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "breakdown",
+            "equipmentRef": "sağım",
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Süt tankı soğutmuyor",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "breakdown",
+            "equipmentRef": "süt tank",
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Dün jeneratör çalışmadı",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "breakdown",
+            "equipmentRef": "jeneratör",
+            "date": "{today-1}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Karma makinesini yağladık",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "maintenance_done",
+            "equipmentRef": "karma makine",
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Sağım makinesinin memelik lastiklerini değiştirdik",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "maintenance_done",
+            "equipmentRef": "sağım",
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Süt tankının kondenserini temizledim",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "maintenance_done",
+            "equipmentRef": "süt tank",
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Dün traktör tamir oldu",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "maintenance_done",
+            "equipmentRef": "traktör",
+            "date": "{today-1}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Mikserin bıçaklarına baktık",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_events",
+        "events": [
+          {
+            "type": "maintenance_done",
+            "equipmentRef": "mikser",
+            "date": "{today}"
+          }
+        ]
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  }
+]

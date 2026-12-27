@@ -74,10 +74,10 @@ describe('toActions', () => {
     expect(sick.draft.payload).toEqual({ complaint: 'topallık', byVet: false });
   });
   it('eksik alan ve desteklenmeyen tür', () => {
-    const r = record(event('weight', ['101']), event('breakdown', [], { description: 'x' }));
+    const r = record(event('weight', ['101']), event('feed_stock_count', [], { item: 'x' }));
     expect(r.items).toHaveLength(1);
     expect(r.items[0]!.invalid).toEqual(['payload.kg']);
-    expect(r.unsupported).toEqual(['breakdown']);
+    expect(r.unsupported).toEqual(['feed_stock_count']);
   });
   it('diğer araçlar ve bozuk çıktı', () => {
     const run = (tool: never, args: object) =>

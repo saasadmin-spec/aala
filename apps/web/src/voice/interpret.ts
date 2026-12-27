@@ -1,7 +1,9 @@
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import {
   AUDIO_TYPES,
+  isEquipmentEvent,
   toActions,
+  type KnownEquipment,
   type InterpretRequest,
   type InterpretResponse,
   type ToolCall,
@@ -40,6 +42,8 @@ export async function interpretClip(
   animals: readonly HerdAnimal[],
   recordedOn: ISODate,
   notes: readonly string[] = [],
+  /** Yalnızca ekipman kaydı çıktığında okunur; sese gönderilmez. */
+  loadEquipment: () => Promise<KnownEquipment[]> = () => Promise.resolve([]),
 ): Promise<{ actions: VoiceAction[]; toolCalls: ToolCall[] }> {
   const mimeType = clip.type.split(';')[0] as (typeof AUDIO_TYPES)[number];
   if (!AUDIO_TYPES.includes(mimeType)) throw new Error(`Ses biçimi desteklenmiyor: ${clip.type}`);
@@ -57,5 +61,13 @@ export async function interpretClip(
     ...(notes.length > 0 && { notes: notes.map((n) => n.slice(0, 300)).slice(0, 10) }),
   });
   const toolCalls = data.toolCalls as ToolCall[];
-  return { actions: toActions(toolCalls, animals, recordedOn), toolCalls };
+  const needed = toolCalls.some(
+    (c) =>
+      c.tool === 'record_events' &&
+      (c.args.events as { type?: string }[] | undefined)?.some((e) =>
+        isEquipmentEvent(e.type ?? ''),
+      ),
+  );
+  const equipment = needed ? await loadEquipment() : [];
+  return { actions: toActions(toolCalls, animals, recordedOn, equipment), toolCalls };
 }
