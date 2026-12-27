@@ -46,7 +46,10 @@ function numbersOf(calls: Loose[]): number[] {
     else if (Array.isArray(v)) v.forEach(walk);
     else if (v !== null && typeof v === 'object') Object.values(v as Loose).forEach(walk);
   };
-  for (const c of calls) for (const e of eventsOf(c)) walk(e.payload);
+  for (const c of calls) {
+    for (const e of eventsOf(c)) walk(e.payload);
+    if (c.tool === 'record_transaction') walk([c.amount, c.liters, c.quantity]);
+  }
   return out.sort((a, b) => a - b);
 }
 
@@ -81,9 +84,11 @@ export function scoreCase(
       .flatMap((c) =>
         c.tool === 'record_events'
           ? eventsOf(c).map((e) => `record:${String(e.type)}`)
-          : byReport && c.tool === 'show_report'
-            ? [`show_report:${String(c.reportId)}`]
-            : [String(c.tool)],
+          : c.tool === 'record_transaction'
+            ? [`transaction:${String(c.direction)}:${String(c.category)}`]
+            : byReport && c.tool === 'show_report'
+              ? [`show_report:${String(c.reportId)}`]
+              : [String(c.tool)],
       )
       .sort();
   const tool = same(toolKey(exp), toolKey(act));

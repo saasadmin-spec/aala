@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildAliasIndex } from '@suru/domain';
 import { renderContext, resolvePlaceholders, weekdayTr } from './context';
+import { toActions } from './actions';
 import { scoreCase, type ExpectedCall } from './score';
 import { TOOL_NAMES, TOOL_SCHEMAS, functionDeclarations, type ToolCall } from './tools';
 
@@ -50,8 +51,8 @@ describe('yer tutucular ve bağlam', () => {
 });
 
 describe('araç şemaları', () => {
-  it('8 araç var ve hepsinde transcript zorunlu (K011)', () => {
-    expect(TOOL_NAMES).toHaveLength(8);
+  it('9 araç var ve hepsinde transcript zorunlu (K011)', () => {
+    expect(TOOL_NAMES).toHaveLength(9);
     for (const n of TOOL_NAMES) {
       expect(TOOL_SCHEMAS[n].safeParse({}).success).toBe(false);
       expect(Object.keys(TOOL_SCHEMAS[n].shape)).toContain('transcript');
@@ -68,7 +69,7 @@ describe('araç şemaları', () => {
     const json = JSON.stringify(functionDeclarations());
     for (const k of ['$schema', 'additionalProperties', 'pattern'])
       expect(json).not.toContain(`"${k}"`);
-    expect(functionDeclarations()).toHaveLength(8);
+    expect(functionDeclarations()).toHaveLength(9);
   });
 });
 
@@ -161,6 +162,32 @@ describe('scoreCase', () => {
       animals: false,
       date: false,
       numbers: null,
+    });
+  });
+});
+
+describe('record_transaction', () => {
+  it('gider öneriye döner; tarih yoksa bugün', () => {
+    const [action] = toActions(
+      [
+        {
+          tool: 'record_transaction',
+          args: {
+            transcript: 'mazot',
+            direction: 'expense',
+            category: 'energy',
+            amount: 3500,
+            date: '',
+          },
+        },
+      ],
+      [],
+      '2026-12-27',
+    );
+    expect(action).toEqual({
+      kind: 'transaction',
+      transcript: 'mazot',
+      entry: { direction: 'expense', category: 'energy', amount: 3500, date: '2026-12-27' },
     });
   });
 });

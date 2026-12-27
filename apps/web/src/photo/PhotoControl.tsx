@@ -4,6 +4,7 @@ import { animalIndex, PHOTO_KINDS, type PhotoCall, type PhotoKind, type VoiceIte
 import {
   can,
   checkEarTag,
+  invoiceToFields,
   type AnimalView,
   type BulkRow,
   type EventType,
@@ -11,6 +12,7 @@ import {
   type PhotoDraft,
 } from '@suru/domain';
 import { useAuth } from '../auth';
+import { TransactionSheet } from '../finance/TransactionSheet';
 import { BigButton } from '../components/BigButton';
 import { Sheet } from '../components/Sheet';
 import type { EventDraft, VoiceSource } from '../data/records';
@@ -259,7 +261,22 @@ export function PhotoControl(props: Props) {
           {kinds(view)}
         </Sheet>
       )}
-      {view?.kind === 'draft' && (
+      {view?.kind === 'draft' && view.draft.kind === 'invoice' && (
+        <TransactionSheet
+          propose={(feeds) =>
+            invoiceToFields(
+              view.draft as Extract<PhotoDraft, { kind: 'invoice' }>,
+              feeds,
+              view.capture.recordedOn,
+            )
+          }
+          source="photo"
+          trace={source(view.toolCalls).trace}
+          check={view.lowConfidence}
+          onClose={finish}
+        />
+      )}
+      {view?.kind === 'draft' && view.draft.kind === 'equipment' && (
         <Sheet title={t(`photo.title.${view.draft.kind}`)} onClose={finish}>
           <DraftCard
             draft={view.draft}

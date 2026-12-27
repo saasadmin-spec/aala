@@ -20,6 +20,8 @@ import { PricesScreen } from './settings/PricesScreen';
 import { ParametersScreen } from './settings/ParametersScreen';
 import { EquipmentDetail } from './equipment/EquipmentDetail';
 import { EquipmentScreen } from './equipment/EquipmentScreen';
+import { FeedScreen } from './feed/FeedScreen';
+import { FinanceScreen } from './finance/FinanceScreen';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
 import { DesktopHome } from './shells/DesktopHome';
 import { DesktopShell } from './shells/DesktopShell';
@@ -59,6 +61,8 @@ export function App() {
             <Route path="/ekranlar" element={<AllScreens />} />
             <Route path="/ekipman" element={<EquipmentScreen />} />
             <Route path="/ekipman/:id" element={<EquipmentDetail />} />
+            <Route path="/finans" element={<FinanceScreen />} />
+            <Route path="/yem" element={<FeedScreen />} />
             <Route path="/raporlar" element={<ReportsScreen />} />
             <Route path="/raporlar/:id" element={<ReportScreen />} />
             <Route path="/hayvanlar" element={<AnimalListScreen />} />

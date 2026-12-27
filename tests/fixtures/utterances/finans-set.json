@@ -1,0 +1,108 @@
+[
+  {
+    "text": "Mazot aldık, üç bin beş yüz lira",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_transaction",
+        "direction": "expense",
+        "category": "energy",
+        "amount": 3500
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Veterinere iki bin lira verdik",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_transaction",
+        "direction": "expense",
+        "category": "veterinary",
+        "amount": 2000
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Beş ton TEMER aldık, elli bin lira",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_transaction",
+        "direction": "expense",
+        "category": "feed",
+        "amount": 50000,
+        "quantity": 5
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Elektrik faturası dört bin iki yüz",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_transaction",
+        "direction": "expense",
+        "category": "energy",
+        "amount": 4200
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Mandıradan altmış bin lira yattı, üç bin litre",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_transaction",
+        "direction": "income",
+        "category": "milk_sales",
+        "amount": 60000,
+        "liters": 3000
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Destekleme ödemesi geldi on iki bin lira",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_transaction",
+        "direction": "income",
+        "category": "subsidy",
+        "amount": 12000
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Sağımcıya on beş bin lira maaş verdik",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_transaction",
+        "direction": "expense",
+        "category": "labor",
+        "amount": 15000
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Tohumlama için sekiz yüz lira ödedik",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_transaction",
+        "direction": "expense",
+        "category": "insemination",
+        "amount": 800
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  }
+]

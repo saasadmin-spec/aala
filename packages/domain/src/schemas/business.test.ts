@@ -64,9 +64,7 @@ describe('FeedItem', () => {
       id: 'f1',
       name: 'TMR',
       kind: 'tmr',
-      unit: 'ton',
       origin: 'purchased',
-      stockQuantity: 4,
     };
     expect(FeedItemSchema.safeParse(f).success).toBe(true);
     expect(FeedItemSchema.safeParse({ ...f, dryMatterPct: 101 }).success).toBe(false);

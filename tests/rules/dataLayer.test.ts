@@ -24,6 +24,10 @@ import {
   todayIstanbul,
   viewSummary,
   planRecord,
+  emptyTransaction,
+  planTransaction,
+  planVoidTransaction,
+  toTransaction,
   type AnimalIdentity,
   type DomainEvent,
   type RecentEvent,
@@ -320,5 +324,42 @@ describe('günlük bütçe (20 baş)', () => {
     );
     expect(reads + appOpenReads).toBeLessThan(400);
     expect(writes).toBeLessThan(80);
+  });
+});
+
+describe('gelir/gider batch’i (Faz 12)', () => {
+  it('yem alımı ve iptali kurallardan tek batch olarak geçer', async () => {
+    const db = env
+      .authenticatedContext('patron', { t: { [T]: 'owner' } })
+      .firestore() as unknown as Firestore;
+    await setDoc(doc(db, `tenants/${T}/feedItems/tmr`), { purchases: {} });
+    const input = toTransaction(
+      {
+        ...emptyTransaction(TODAY),
+        category: 'feed',
+        amount: '10000',
+        feedItemId: 'tmr',
+        feedKg: '1000',
+      },
+      { id: 'gider1', createdBy: 'patron', createdAt: `${TODAY}T10:00:00+03:00`, source: 'manual' },
+    )!;
+    const { transaction, ops } = planTransaction(input, {
+      feed: { id: 'tmr', name: 'TMR' },
+      eventId: 'alim1',
+      priceId: 'fiyat1',
+    });
+    await applyOps(db, T, ops);
+    const month = `tenants/${T}/financeStats/${TODAY.slice(0, 7)}`;
+    expect((await getDoc(doc(db, month))).data()).toMatchObject({ expense: 10000 });
+    await applyOps(
+      db,
+      T,
+      planVoidTransaction(transaction, {
+        voidedBy: 'patron',
+        voidedAt: `${TODAY}T11:00:00+03:00`,
+      }),
+    );
+    expect((await getDoc(doc(db, month))).data()).toMatchObject({ expense: 0 });
+    expect((await getDoc(doc(db, `tenants/${T}/feedItems/tmr`))).data()?.purchases).toEqual({});
   });
 });

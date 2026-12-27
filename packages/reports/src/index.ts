@@ -17,6 +17,9 @@ export const REPORT_IDS = [
   'herd_milk_trend',
   'kpi_milk',
   'kpi_repro',
+  'milk_cost',
+  'finance_summary',
+  'calf_compare',
 ] as const;
 export type ReportId = (typeof REPORT_IDS)[number];
 
@@ -39,7 +42,7 @@ export interface ReportDef {
   description: string;
   params: readonly ReportParam[];
   /** Raporun okuduğu veri; maliyeti belirler. */
-  data: 'summary' | 'animals' | 'events' | 'stats';
+  data: 'summary' | 'animals' | 'events' | 'stats' | 'finance';
 }
 
 export const REPORTS: readonly ReportDef[] = [
@@ -97,6 +100,24 @@ export const REPORTS: readonly ReportDef[] = [
     params: [],
     data: 'events',
   },
+  {
+    id: 'milk_cost',
+    description: 'Süt maliyeti: litre başına yem maliyeti, yem maliyeti üzerindeki gelir (IOFC).',
+    params: ['from', 'to'],
+    data: 'finance',
+  },
+  {
+    id: 'finance_summary',
+    description: 'Gelir gider tablosu, nakit akışı ve gider dağılımı ("bu yıl ne harcadık").',
+    params: ['from', 'to'],
+    data: 'finance',
+  },
+  {
+    id: 'calf_compare',
+    description: 'Erkek buzağıyı besiye almak mı, şimdi satmak mı karşılaştırması.',
+    params: [],
+    data: 'finance',
+  },
 ];
 
 export const isReportId = (v: unknown): v is ReportId =>
@@ -104,7 +125,9 @@ export const isReportId = (v: unknown): v is ReportId =>
 
 export const reportById = (id: ReportId): ReportDef => REPORTS.find((r) => r.id === id)!;
 
-/** Aylık sayaçları yalnızca sahip ve yönetici okuyabilir (firestore.rules `stats`). */
+/** Aylık sayaçlar yalnızca sahip ve yöneticinin; finans verisi danışmana da açık (kurallarla aynı). */
 export const canSeeReport = (role: Role, def: ReportDef): boolean =>
-  def.data !== 'stats' || can(role, 'finance.read');
+  def.data === 'stats'
+    ? can(role, 'reports.read')
+    : def.data !== 'finance' || can(role, 'finance.read');
 export * from './select';

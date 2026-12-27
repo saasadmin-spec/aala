@@ -6,7 +6,9 @@ import { useAuth } from '../auth';
 import { useSummaryState } from '../data/SummaryProvider';
 import { t } from '../i18n/t';
 import type { TrKey } from '../i18n/tr';
+import { CalfCompare } from './CalfCompare';
 import { MilkCurve, MilkTrend, UpcomingCalvings } from './DataReports';
+import { FinanceSummary, MilkCostReport } from './FinanceReports';
 import { KpiReport } from './KpiReport';
 import { paramsFromSearch } from './reportLink';
 import { DryOffList, HeiferPipeline, HerdOverview, ReproCalendar } from './SummaryReports';
@@ -43,6 +45,12 @@ export function ReportScreen() {
         return <MilkCurve {...common} view={view} />;
       case 'herd_milk_trend':
         return <MilkTrend {...common} />;
+      case 'milk_cost':
+        return <MilkCostReport {...common} view={view} />;
+      case 'finance_summary':
+        return <FinanceSummary {...common} />;
+      case 'calf_compare':
+        return <CalfCompare />;
       case 'kpi_milk':
       case 'kpi_repro':
         return (

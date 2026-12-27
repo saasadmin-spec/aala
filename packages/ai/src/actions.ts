@@ -10,6 +10,7 @@ import {
   type DomainEvent,
   type EventType,
   type ISODate,
+  type SpokenTransaction,
 } from '@suru/domain';
 import { reportById, resolveRange, type ReportId, type ReportParams } from '@suru/reports';
 import { isRepair, matchEquipment, matchPlan, type KnownEquipment } from './equipment';
@@ -55,6 +56,7 @@ export type VoiceAction =
       /** Ekipman kaydı varsa: kart adları ve bakım planlarını buradan gösterir. */
       equipment?: readonly KnownEquipment[];
     }
+  | { kind: 'transaction'; transcript: string; entry: SpokenTransaction }
   | { kind: 'clarify'; transcript: string; question: string; options: string[] }
   | { kind: 'show_animal'; transcript: string; animalIds: string[] }
   | { kind: 'complete_task'; transcript: string; taskRef: string }
@@ -284,6 +286,10 @@ function toAction(
         );
       const hasEquipment = items.some((i) => isEquipmentEvent(i.draft.type));
       return { kind: 'record', transcript, items, unsupported, ...(hasEquipment && { equipment }) };
+    }
+    case 'record_transaction': {
+      const { transcript, ...entry } = args as z.infer<typeof TOOL_SCHEMAS.record_transaction>;
+      return { kind: 'transaction', transcript, entry: { ...entry, date: entry.date || today } };
     }
     case 'clarify': {
       const a = args as z.infer<typeof TOOL_SCHEMAS.clarify>;
