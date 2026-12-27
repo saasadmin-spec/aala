@@ -31,6 +31,9 @@ export const tr = {
   'login.email.confirm': 'Bağlantıyı istediğiniz e-posta adresini yazın.',
   'login.email.complete': 'Girişi tamamla',
   'login.loading': 'Yükleniyor',
+  'crash.title': 'Bu ekran açılamadı',
+  'crash.hint': 'Kayıtlarınız silinmedi. Yenileyin; yine olmazsa aşağıdaki satırı bize gönderin.',
+  'crash.reload': 'Yenile',
   'auth.signOut': 'Çıkış yap',
 
   'onb.welcome.title': 'Çiftliğinizin adı nedir?',

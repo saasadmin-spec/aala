@@ -21,7 +21,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 10 Raporlar ve KPI | 🟨 | 9 rapor, KPI ekranları ve sesle rapor açma kodu bitti (K034). Metin eval ✅ 67/67 (cümleler uydurma). Dağıtıldı ve yayında (PR 28); sesle rapor açma ürün sahibince denendi, açıldı. Bekleyen: gerçek ifadeler, sahada kullanım |
 | 11 Ekipman bakımı | 🟨 | Kod bitti (K035), E2E 128/128. PR 29 birleştirildi ve dağıtıldı. Bekleyen: telefonda deneme, gerçek makinelerin planları, sesli ifade eval'i |
 | 12 Finans ve yem | 🟨 | Kod bitti (K036), E2E 133/133. PR 30 birleştirildi ve dağıtıldı. Bekleyen: son 3 ayın TMR faturalarıyla elle hesap karşılaştırması, sesle gider eval'i |
-| 13 Bitkisel üretim | 🟨 | Kod bitti (K037), E2E 143/143; PR, birleştirme ve dağıtım yok. Bekleyen: Esri anahtarı, pilot işletmenin bir sezonluk kaydı, şablonların uzman doğrulaması, sesli ifade eval'i |
+| 13 Bitkisel üretim | 🟨 | Kod bitti (K037), E2E 143/143. PR 31 birleştirildi ve dağıtıldı; Esri anahtarı canlıda. Bekleyen: uydu görüntüsünün ve tarla kaydının canlıda denenmesi, pilot işletmenin bir sezonluk kaydı, şablonların uzman doğrulaması, sesli ifade eval'i |
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
@@ -32,6 +32,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 - Firestore: tarla ekranı parsel + sezon + parselin olayları (≤200) + görevleri + kira + yem; tarla kaydı 2–3 yazma (giderle 4–5); rapor en çok 8 sezon için olay ve gider okur.
 - Açık: canlı eval çalıştırılmadı (`record_field_event`, `tarla-set.json` uydurma); Esri anahtarı yok, canlıda sokak haritası görünür; harita karoları testte taklit edildi, gerçek görüntü denenmedi.
 - Sırada: PR, birleştirme, `firebase deploy --only functions` (kurallar değişmedi), Vercel'e `VITE_ESRI_API_KEY`.
+- PR 31 birleştirildi, işlevler dağıtıldı (2026-12-27; kurallar değişmedi). Esri hesabı açıldı, kısıtlı anahtar Vercel'e eklenip web yeniden dağıtıldı (2026-12-28); canlı derleme Esri karolarını kullanıyor. Sırada: canlıda harita ve sesle tarla kaydı denemesi.
 
 ### 2026-12-27 — Faz 12 finans ve yem (K036)
 - Yapılan: `/finans` (gelir/gider, iptal, CSV), `/yem` (kalem, tüketim, sayım, stok), fatura fotoğrafı ve sesle gider onay kartı, süt maliyeti / gelir-gider / erkek buzağı raporları, kurallar, 8 uydurma örnek cümle (`finans-set.json`).

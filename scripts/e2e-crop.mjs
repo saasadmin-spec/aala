@@ -128,4 +128,19 @@ export async function cropChecks({ page, origin, check }) {
   );
   check('faz13: yatay taşma yok', !overflow);
   check('faz13: sayfa hatası yok', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+  // Harita dosyası indirilemezse ekran boş kalmamalı.
+  await page.route('**/ParcelMap.tsx*', (route) => route.abort());
+  await page.goto(`${origin}/tarla`);
+  await button('Tarla ekle').click();
+  await see('Bu ekran açılamadı');
+  check(
+    'hata ekranı: eksik dosyada boş ekran yerine mesaj ve Yenile',
+    await button('Yenile').isVisible(),
+  );
+  await shot('mobil-5-hata-ekrani');
+  await page.unroute('**/ParcelMap.tsx*');
+  await button('Yenile').click();
+  await button('Tarla ekle').waitFor({ timeout: 15000 });
+  check('hata ekranı: yenileyince ekran geri gelir', true);
 }
