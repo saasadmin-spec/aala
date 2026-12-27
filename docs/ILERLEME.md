@@ -19,19 +19,27 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 08 Sağım modu | 🟨 | Düğmeyle konuşan sağım ekranı, onay listesi, çevrimdışı kuyruk ve tank girişi bitti (K030). Bekleyen: ahır dinleme denemesi ve elsiz dinleme (4. adım), sahada 8 ineklik oturum |
 | 09 Bildirimler | 🟨 | Kod bitti ve dağıtıldı (PR 27, K033). Bekleyen: iPhone ve Android'de gerçek bildirim denemesi |
 | 10 Raporlar ve KPI | 🟨 | 9 rapor, KPI ekranları ve sesle rapor açma kodu bitti (K034). Metin eval ✅ 67/67 (cümleler uydurma). Dağıtıldı ve yayında (PR 28); sesle rapor açma ürün sahibince denendi, açıldı. Bekleyen: gerçek ifadeler, sahada kullanım |
-| 11 Ekipman bakımı | 🟨 | Kod bitti (K035), E2E 128/128; henüz PR, birleştirme ve dağıtım yok. Bekleyen: gerçek makinelerin planları, sesli ifade eval'i |
-| 12 Finans ve yem | ⬜ | |
+| 11 Ekipman bakımı | 🟨 | Kod bitti (K035), E2E 128/128. PR 29 birleştirildi ve dağıtıldı. Bekleyen: telefonda deneme, gerçek makinelerin planları, sesli ifade eval'i |
+| 12 Finans ve yem | 🟨 | Kod bitti (K036), E2E 133/133; PR, birleştirme ve dağıtım yok. Bekleyen: son 3 ayın TMR faturalarıyla elle hesap karşılaştırması, sesle gider eval'i |
 | 13 Bitkisel üretim | ⬜ | |
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-27 — Faz 12 finans ve yem (K036)
+- Yapılan: `/finans` (gelir/gider, iptal, CSV), `/yem` (kalem, tüketim, sayım, stok), fatura fotoğrafı ve sesle gider onay kartı, süt maliyeti / gelir-gider / erkek buzağı raporları, kurallar, 8 uydurma örnek cümle (`finans-set.json`).
+- Testler: tip, lint, birim, kurallar 162, E2E 133/133 (`docs/screenshots/12`).
+- Firestore: gider 2 yazma (sesle 3); yem faturası 5–6 yazma; finans ekranı 1 + en çok 30 okuma ve yem listesi; maliyet raporu yem + en çok 100 fiyat + dönem gün sayısı kadar tank kaydı.
+- Günlük tüketime başlangıç tarihi eklendi (geçmiş aylar hesaplanabilsin). İlk faturadan önceki günler için Ayarlar > Fiyatlar'dan eski tarihli yem fiyatı girmek gerekir.
+- Açık: canlı eval çalıştırılmadı (yeni araç ve sistem talimatı satırı; diğer ifadeler de yeniden ölçülmeli); kabul ölçütü gerçek faturalarla denenmedi. Eski fatura taslakları `drafts`'ta kaldı, gidere dönüştürülmedi.
+- Sırada: PR, birleştirme, `firebase deploy --only functions,firestore:rules`.
 
 ### 2026-12-27 — Faz 11 ekipman bakımı (K035)
 - Yapılan: R-EQ-02 saat tahmini, ekipman kayıt planlayıcısı, `/ekipman` ekranları, görevlerden "Yapıldı" ile bakım kaydı, sesle bakım/arıza/saat (onay kartıyla), kural sıkılaştırma, 10 uydurma örnek cümle (`ekipman-set.json`).
 - Testler: tip, lint, birim 685, kurallar 158, E2E 128/128 (`docs/screenshots/11`).
 - Firestore: bakım kaydı 1–2 okuma ve 4–6 yazma; ekipman ekranı 3–5 okuma.
 - Açık: canlı eval çalıştırılmadı (`equipmentRef` puanlaması yeni); ürün sahibinin sağım ünitesi, süt tankı ve karma makinesi planları girilmedi; TODO(uzman) bakım aralıkları.
-- Sırada: PR, birleştirme, `firebase deploy --only functions,firestore:rules`.
+- PR 29 birleştirildi; işlevler ve Firestore kuralları dağıtıldı (2026-12-27). Sırada: telefonda deneme.
 
 ### 2026-12-27 — Faz 10 raporlar ve KPI (K034)
 - Yapılan: `packages/domain/src/kpi` (üreme ve süt), `packages/reports` kataloğu, `/raporlar` ekranları, Recharts grafikleri (ayrı parça), `show_report` sesle rapor açma, 20 uydurma örnek cümle.

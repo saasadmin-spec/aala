@@ -46,3 +46,13 @@ describe('aralık', () => {
     expect(resolveRange({ range: 'geçen yaz' }, today)).toBeUndefined();
   });
 });
+
+describe('finans raporları', () => {
+  it('yalnızca finans yetkisi olan roller görür', () => {
+    for (const id of ['milk_cost', 'finance_summary', 'calf_compare'] as const) {
+      expect(canSeeReport('advisor', reportById(id))).toBe(true);
+      expect(canSeeReport('worker', reportById(id))).toBe(false);
+      expect(canSeeReport('vet', reportById(id))).toBe(false);
+    }
+  });
+});

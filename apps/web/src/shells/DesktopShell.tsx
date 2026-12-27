@@ -1,12 +1,11 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { t } from '../i18n/t';
 import { TenantSwitcher } from '../tenants/TenantSwitcher';
-import { SCREENS } from './AllScreens';
-
-const LINKS = [{ to: '/', key: 'shell.desktop.nav.today' as const }, ...SCREENS];
+import { useScreens } from './AllScreens';
 
 /** Masaüstü: sol menü + içerik. */
 export function DesktopShell() {
+  const links = [{ to: '/', key: 'shell.desktop.nav.today' as const }, ...useScreens()];
   return (
     <div className="flex h-full">
       <nav
@@ -16,7 +15,7 @@ export function DesktopShell() {
         <p className="t-title">{t('app.name')}</p>
         <TenantSwitcher />
         <ul className="flex flex-col gap-1">
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <li key={l.to}>
               <NavLink
                 to={l.to}

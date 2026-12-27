@@ -16,9 +16,13 @@ const PAGE = 40;
 const prices = (db: Firestore, tenantId: string) => collection(db, `tenants/${tenantId}/prices`);
 
 /** En yeni geçerlilik tarihli 40 fiyat. Canlı dinleyici kurulmaz. */
-export async function readPrices(db: Firestore, tenantId: string): Promise<PriceRecord[]> {
+export async function readPrices(
+  db: Firestore,
+  tenantId: string,
+  size = PAGE,
+): Promise<PriceRecord[]> {
   const snap = await getDocs(
-    query(prices(db, tenantId), orderBy('validFrom', 'desc'), limit(PAGE)),
+    query(prices(db, tenantId), orderBy('validFrom', 'desc'), limit(size)),
   );
   if (!snap.metadata.fromCache) countReads(Math.max(1, snap.size), 'prices');
   return snap.docs.flatMap((d) => {

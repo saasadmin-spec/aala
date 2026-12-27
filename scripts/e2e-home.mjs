@@ -10,6 +10,7 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   mkdirSync(`${OUT}../07/`, { recursive: true });
   mkdirSync(`${OUT}../10/`, { recursive: true });
   mkdirSync(`${OUT}../11/`, { recursive: true });
+  mkdirSync(`${OUT}../12/`, { recursive: true });
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     colorScheme: 'light',
@@ -172,7 +173,7 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   // Taklit model türsüz istekte küpe döner; kullanıcı türü değiştirir, fotoğraf aynı kalır.
   await page.getByText('Küpe net okunamadı. Numarayı kontrol edin.').waitFor({ timeout: 20000 });
   await button('Fatura').click();
-  await page.getByText('Fatura taslağı').waitFor({ timeout: 20000 });
+  await page.getByRole('dialog').getByText('Gelir / gider onayı').waitFor({ timeout: 20000 });
   await button('Vazgeç').click();
   await waiting(1).waitFor({ state: 'detached', timeout: 5000 });
   check('faz07: çevrimdışı tek fotoğraf tanınarak okunur, vazgeçince silinir', true);
@@ -206,11 +207,15 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   await shot('../07/mobil-2-kayitli');
 
   await button('Fatura').click();
-  await page.getByText('Fatura taslağı').waitFor({ timeout: 20000 });
+  await page.getByRole('dialog').getByText('Gelir / gider onayı').waitFor({ timeout: 20000 });
   await shot('../07/mobil-3-fatura');
-  await button('Taslağı sakla').click();
-  await page.getByText('Taslak saklandı').waitFor({ timeout: 15000 });
-  check('faz07: fatura taslağı saklanır', true);
+  await page.getByText('Tutar ve tarih gerekli.').waitFor({ timeout: 15000 });
+  check('faz12: tarihsiz fatura onaylanamaz', await button('Onayla').isDisabled());
+  await page.getByRole('dialog').getByLabel('Tarih', { exact: true }).fill(daysAgo(40));
+  await shot('../12/mobil-1-fatura');
+  await button('Onayla').click();
+  await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 15000 });
+  check('faz12: fatura onaylanınca gider olur', true);
 
   await shoot();
   await button('Sağlık').click();
@@ -667,6 +672,115 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   await button('Hayvanı kaydet').click();
   await page.getByText('Deneme eklendi').waitFor({ timeout: 15000 });
   check('faz05: elle hayvan ekleme', true);
+
+  // Faz 12: yem, gider, sesle gider ve litre başına yem maliyeti.
+  await page.goto(origin + '/yem');
+  await button('Yem ekle').click();
+  await page.getByLabel('Yemin adı').fill('TMR');
+  await button('Kaydet').click();
+  await button('Günlük tüketim').click();
+  await page.getByLabel('Hangi tarihten itibaren').fill(daysAgo(90));
+  await page.getByLabel('Sağmal (kg/gün)').fill('100');
+  await button('Kaydet').click();
+  await page.getByText('Sağmal 100 kg').first().waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+
+  await page.goto(origin + '/finans');
+  await button('Gelir veya gider ekle').click();
+  await page.getByLabel('Kategori').selectOption({ label: 'Yem' });
+  await page.getByLabel('Hangi yem').selectOption({ label: 'TMR' });
+  await page.getByLabel('Tutar (TL)').fill('10.000');
+  await page.getByLabel('Miktar (kg)').fill('1000');
+  await button('Kaydı kontrol et').click();
+  await button('Onayla').click();
+  await page.getByText('Gider · Yem · 10.000,00 TL').waitFor({ timeout: 15000 });
+  await page.goto(origin + '/yem');
+  await page.getByText('Stok: 900 kg · yaklaşık 9 gün yeter').waitFor({ timeout: 15000 });
+  check('faz12: yem faturası stoğa girer, günlük tüketim düşer', true);
+  await shot('../12/mobil-2-yem');
+
+  const say = async (transcript, toolCalls) => {
+    await home();
+    await page.route('**/interpretVoice', (route) =>
+      route.fulfill({
+        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+        json: { result: { toolCalls } },
+      }),
+    );
+    await button('Konuşmak için dokunun').click();
+    await page.getByText('Bitirmek için dokunun').waitFor();
+    await page.waitForTimeout(500);
+    await button('Dinliyorum').click();
+    await page.getByRole('dialog').getByText(transcript).waitFor({ timeout: 20000 });
+  };
+  await say('mazot aldık üç bin beş yüz', [
+    {
+      tool: 'record_transaction',
+      args: {
+        transcript: 'mazot aldık üç bin beş yüz',
+        direction: 'expense',
+        category: 'energy',
+        amount: 3500,
+        date: daysAgo(0),
+      },
+    },
+  ]);
+  await page.getByText('Gider · Enerji ve yakıt · 3.500,00 TL').waitFor({ timeout: 15000 });
+  await shot('../12/mobil-3-sesle-gider');
+  await button('Onayla').click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  await page.waitForTimeout(1500);
+  await page.unroute('**/interpretVoice');
+  await say('tanka iki yüz litre', [
+    {
+      tool: 'record_events',
+      args: {
+        transcript: 'tanka iki yüz litre',
+        events: [
+          { type: 'herd_milk_total', animalRefs: [], date: daysAgo(0), payload: { liters: 200 } },
+        ],
+      },
+    },
+  ]);
+  await button('Onayla').click();
+  await page.getByText('Kaydedildi').waitFor();
+  await page.unroute('**/interpretVoice');
+
+  await page.goto(origin + '/finans');
+  await page.getByText('Gider · Enerji ve yakıt · 3.500,00 TL').waitFor({ timeout: 15000 });
+  await shot('../12/mobil-4-finans');
+  const download = page.waitForEvent('download');
+  await button('Bu ayı indir (CSV)').click();
+  check('faz12: CSV indirilir', (await download).suggestedFilename().endsWith('.csv'));
+
+  await page.goto(origin + '/raporlar/milk_cost');
+  const perLiter = page
+    .locator('div', { has: page.getByText('Litre başına yem (sağmal)', { exact: true }) })
+    .last();
+  await perLiter.getByText('5,00 TL').waitFor({ timeout: 20000 });
+  check('faz12: 100 kg × 10 TL / 200 L = 5,00 TL/L (elle hesapla aynı)', true);
+  await shot('../12/mobil-5-sut-maliyeti');
+  await page.goto(origin + '/raporlar/finance_summary');
+  await page.getByText('Gider dağılımı').waitFor({ timeout: 20000 });
+  await shot('../12/mobil-6-gelir-gider');
+  await page.goto(origin + '/raporlar/calf_compare');
+  for (const [label, value] of [
+    ['Bugün satılırsa (TL)', '15.000'],
+    ['Besi süresi (gün)', '300'],
+    ['Günlük yem gideri (TL)', '100'],
+    ['Dönemde diğer giderler (TL)', '5.000'],
+    ['Satışta beklenen canlı ağırlık (kg)', '400'],
+    ['Canlı kg satış fiyatı (TL)', '150'],
+  ])
+    await page.getByLabel(label).fill(value);
+  await page.getByText('Besi, bugün satışa göre 10.000 TL fazla bırakıyor.').waitFor();
+  check('faz12: buzağı karşılaştırması', true);
+  await shot('../12/mobil-7-buzagi');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(origin + '/finans');
+  await page.getByText('Gider · Enerji ve yakıt · 3.500,00 TL').waitFor({ timeout: 15000 });
+  await shot('../12/masaustu-1-finans');
+  await page.setViewportSize({ width: 390, height: 844 });
 
   const wide = async (name) => {
     await page.setViewportSize({ width: 1440, height: 900 });

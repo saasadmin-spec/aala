@@ -45,6 +45,7 @@ const COLLECTIONS = [
   'tasks',
   'equipment',
   'transactions',
+  'financeStats',
   'feedItems',
   'prices',
   'protocols',
@@ -102,6 +103,19 @@ const ev = (type: string, extra: Record<string, unknown> = {}, id = 'e1') => ({
   ...extra,
 });
 
+const tx = (extra: Record<string, unknown> = {}) => ({
+  id: 't1',
+  date: '2026-12-09',
+  direction: 'expense',
+  category: 'energy',
+  amount: 100,
+  currency: 'TRY',
+  source: 'manual',
+  createdBy: 'u1',
+  createdAt: NOW,
+  ...extra,
+});
+
 // ── Rol matrisi: her (rol × işlem) hücresi `PERMISSIONS` ile eşleşir ─────────────────────
 const PROBES: Record<Action, (db: ReturnType<typeof as>) => Promise<unknown>> = {
   'tenant.read': (db) => getDoc(doc(db, `tenants/${A}`)),
@@ -114,7 +128,7 @@ const PROBES: Record<Action, (db: ReturnType<typeof as>) => Promise<unknown>> = 
   'equipment.createDelete': (db) => setDoc(doc(db, `tenants/${A}/equipment/q1`), { name: 'x' }),
   'parcel.write': (db) => setDoc(doc(db, `tenants/${A}/parcels/p1`), { name: 'x' }),
   'finance.read': (db) => getDoc(doc(db, `tenants/${A}/transactions/x1`)),
-  'finance.write': (db) => setDoc(doc(db, `tenants/${A}/transactions/t1`), { amount: 1 }),
+  'finance.write': (db) => setDoc(doc(db, `tenants/${A}/transactions/t1`), tx()),
   'feed.write': (db) => setDoc(doc(db, `tenants/${A}/feedItems/f1`), { name: 'x' }),
   'protocol.write': (db) => setDoc(doc(db, `tenants/${A}/protocols/p1`), { name: 'x' }),
   'reports.read': (db) => getDoc(doc(db, `tenants/${A}/stats/x1`)),
@@ -613,5 +627,30 @@ describe('bildirim tercihi', () => {
     await assertFails(updateDoc(ref('u1'), { lastDigestOn: '2026-12-09' }));
     const many = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`d${i}`, {}]));
     await assertFails(updateDoc(ref('u1'), { push: { devices: many } }));
+  });
+});
+
+describe('gelir/gider ve finans özeti', () => {
+  const ref = (role: Role) => doc(as(role), `tenants/${A}/transactions/t1`);
+  it('geçerli kayıt yazılır; bozuk ya da başkası adına kayıt yazılamaz', async () => {
+    await assertFails(setDoc(ref('owner'), tx({ amount: 0 })));
+    await assertFails(setDoc(ref('owner'), tx({ createdBy: 'baska' })));
+    await assertFails(setDoc(ref('owner'), tx({ gizli: 1 })));
+    await assertSucceeds(setDoc(ref('owner'), tx()));
+  });
+  it('tutar değiştirilemez ve silinemez; bir kez iptal edilir', async () => {
+    await assertSucceeds(setDoc(ref('manager'), tx()));
+    await assertFails(updateDoc(ref('manager'), { amount: 5 }));
+    await assertFails(deleteDoc(ref('manager')));
+    await assertSucceeds(updateDoc(ref('manager'), { voidedAt: NOW, voidedBy: 'u1' }));
+    await assertFails(updateDoc(ref('manager'), { voidedAt: NOW, voidedBy: 'u1' }));
+  });
+  it('financeStats: çalışan ve veteriner okuyamaz/yazamaz; danışman yalnızca okur', async () => {
+    const at = (role: Role) => doc(as(role), `tenants/${A}/financeStats/x1`);
+    for (const role of ['worker', 'vet'] as const) await assertFails(getDoc(at(role)));
+    await assertSucceeds(getDoc(at('advisor')));
+    await assertFails(setDoc(at('advisor'), { income: 1 }));
+    await assertFails(setDoc(at('worker'), { income: 1 }));
+    await assertSucceeds(setDoc(at('manager'), { income: increment(1) }, { merge: true }));
   });
 });

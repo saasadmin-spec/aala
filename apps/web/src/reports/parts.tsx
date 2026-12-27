@@ -46,8 +46,10 @@ export function ChartCard(props: {
   kind: 'line' | 'bar';
   points: ChartPoint[];
   unit: string;
+  /** Tablodaki değer sütununun adı; verilmezse litre. */
+  valueLabel?: string;
 }) {
-  const { title, points } = props;
+  const { title, points, valueLabel = t('report.liters') } = props;
   return (
     <section className="flex flex-col gap-2 rounded-row bg-surface p-3">
       {title && <h2 className="t-body">{title}</h2>}
@@ -62,7 +64,7 @@ export function ChartCard(props: {
           <thead>
             <tr>
               <th className="text-left">{t('report.date')}</th>
-              <th className="text-right">{t('report.liters')}</th>
+              <th className="text-right">{valueLabel}</th>
             </tr>
           </thead>
           <tbody>

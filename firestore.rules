@@ -155,9 +155,32 @@ service cloud.firestore {
           || (role(t) == 'vet' && changesOnly(['tasks']));
       }
 
+      // Gelir/gider: değiştirilmez, silinmez; yalnızca iptal edilir (K036).
       match /transactions/{id} {
         allow read: if canReadFinance(t);
-        allow write: if canManage(t);
+        allow create: if canManage(t)
+          && request.resource.data.id == id
+          && request.resource.data.keys().hasOnly(
+               ['id', 'date', 'direction', 'category', 'amount', 'currency', 'vatAmount', 'description',
+                'counterparty', 'eventId', 'feedItemId', 'parcelId', 'seasonId', 'equipmentId', 'liters',
+                'feedKg', 'priceId', 'source', 'createdBy', 'createdAt'])
+          && request.resource.data.direction in ['income', 'expense']
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0
+          && request.resource.data.date is string
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update: if canManage(t)
+          && !('voidedAt' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['voidedAt', 'voidedBy'])
+          && request.resource.data.voidedBy == request.auth.uid;
+        allow delete: if false;
+      }
+
+      // Aylık finans özeti: işlemle aynı batch'te artırılır.
+      match /financeStats/{id} {
+        allow read: if canReadFinance(t);
+        allow create, update: if canManage(t);
       }
 
       // Fiyat geçmişi: değiştirilmez, silinmez; yalnızca iptal edilir.

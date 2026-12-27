@@ -46,8 +46,8 @@ export const herdMixedSeasons: Season[] = [
 ];
 
 export const herdMixedFeedItems: FeedItem[] = [
-  { id: 'f-silaj', name: 'Mısır silajı (kendi üretim)', kind: 'roughage', unit: 'ton', origin: 'own', stockQuantity: 220, unitCost: 1400, dryMatterPct: 32 },
-  { id: 'f-tmr', name: 'TMR (hazır)', kind: 'tmr', unit: 'ton', origin: 'purchased', stockQuantity: 6, unitCost: 9800 },
+  { id: 'f-silaj', name: 'Mısır silajı (kendi üretim)', kind: 'roughage', origin: 'own', dryMatterPct: 32, active: true, rations: [], purchases: {} },
+  { id: 'f-tmr', name: 'TMR (hazır)', kind: 'tmr', origin: 'purchased', active: true, rations: [], purchases: {} },
 ];
 
 const log = new EventLog();

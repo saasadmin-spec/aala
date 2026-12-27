@@ -8,10 +8,13 @@ import {
   type ISODate,
   type TaskView,
   assignMilking,
+  can,
   defaultSettings,
+  spokenToFields,
   timestampIstanbul,
 } from '@suru/domain';
 import { useAuth } from '../auth';
+import { TransactionSheet } from '../finance/TransactionSheet';
 import { useRecords } from '../data/useRecords';
 import { BigButton } from '../components/BigButton';
 import { MicButton } from '../components/MicButton';
@@ -61,6 +64,11 @@ type View = Origin &
         revision: number;
         note?: string;
       }
+    | {
+        kind: 'transaction';
+        action: Extract<VoiceAction, { kind: 'transaction' }>;
+        toolCalls: ToolCall[];
+      }
     | { kind: 'question'; question: string; options: string[]; said: string }
     | { kind: 'undo' }
     | { kind: 'tasks'; tasks: TaskView[] }
@@ -106,6 +114,7 @@ export function VoiceControl(props: Props) {
   const [view, setView] = useState<View>();
   const herd = [...animals.values()];
   const userId = useAuth((s) => s.user?.uid);
+  const role = useAuth((s) => s.memberships.find((m) => m.tenantId === s.activeTenantId)?.role);
   const navigate = useNavigate();
   const queue = useVoiceQueue(tenantId ?? undefined, userId);
   const failed = useRef(new Set<string>());
@@ -114,6 +123,10 @@ export function VoiceControl(props: Props) {
     switch (action.kind) {
       case 'record':
         return { kind: 'review', action, toolCalls, items: action.items, revision: 0 };
+      case 'transaction':
+        return role && can(role, 'finance.write')
+          ? { kind: 'transaction', action, toolCalls }
+          : message('finance.notAllowed');
       case 'clarify':
         return {
           kind: 'question',
@@ -297,6 +310,15 @@ export function VoiceControl(props: Props) {
             props.onReject(trace(view));
             close();
           }}
+        />
+      )}
+      {view?.kind === 'transaction' && (
+        <TransactionSheet
+          propose={(feeds) => spokenToFields(view.action.entry, feeds, today)}
+          source="voice"
+          trace={{ transcript: view.action.transcript, toolCalls: view.toolCalls }}
+          heard={view.action.transcript}
+          onClose={close}
         />
       )}
       {view?.kind === 'question' && (

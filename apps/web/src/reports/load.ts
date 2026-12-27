@@ -123,3 +123,29 @@ export function saveKpi(db: Firestore, tenantId: string, kpi: NonNullable<Summar
     // Yazma yetkisi olmayan rol: değer yalnızca ekranda gösterilir.
   });
 }
+
+/** Dönemdeki tank kayıtları, gün → litre (iptaller dışarıda). */
+export async function readTankDays(
+  db: Firestore,
+  tenantId: string,
+  from: ISODate,
+  to: ISODate,
+): Promise<Record<string, number>> {
+  const snap = await read(
+    db,
+    `tenants/${tenantId}/events`,
+    where('type', '==', 'herd_milk_total'),
+    where('date', '>=', from),
+    where('date', '<=', to),
+    orderBy('date', 'desc'),
+    limit(EVENT_LIMIT),
+  );
+  const days: Record<string, number> = {};
+  for (const d of snap.docs) {
+    const event = DomainEventSchema.parse(d.data()) as DomainEvent;
+    if (event.voidedAt || event.type !== 'herd_milk_total') continue;
+    const { liters } = event.payload as { liters: number };
+    days[event.date] = (days[event.date] ?? 0) + liters;
+  }
+  return days;
+}

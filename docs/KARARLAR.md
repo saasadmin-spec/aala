@@ -255,3 +255,15 @@ Tarih: 2026-12-27 / Durum: kabul (ürün sahibi planı onayladı)
 - Yetki: ekipman ve plan sahip/yönetici; işçi yalnızca `recent`, `tasks`, `hourMeter`; veteriner yalnızca `tasks`.
 - Sesle: model makine ve bakım adını serbest metin verir (`equipmentRef`, `planRef`), istemci eşler; belirsizse sorar. Ekipman listesi sese gönderilmez, yalnızca ekipman kaydı çıktığında okunur (planlanan özet alanı yerine: şema değişikliği gerekmedi).
 - Ertelendi: bakım maliyeti (Faz 12), arıza için anında bildirim, fotoğraftaki plaka taslağından ekipman oluşturma, `contentLibrary` şablonları.
+
+## K036 — Finans ve yem (Faz 12)
+Tarih: 2026-12-27 / Durum: kabul (ürün sahibi planı onayladı)
+- Gelir/gider `transactions`; değiştirilmez ve silinmez, iptal edilir. Aylık toplam `financeStats/{YYYY-MM}` aynı batch'te artırılır (finans okuma yetkisi olmayanlar göremez; `stats`'ı çalışan da yazdığı için ayrı tutuldu).
+- Yem alımı tek batch: işlem + özet + `feed_purchase` olayı (tutarsız) + yem stoğu + TL/kg fiyat (`prices`). İptal hepsini geri alır.
+- `feedItems` fiyat tutmaz (çalışan da okur). Tüketim grup başına günlük toplam kg, geçerlilik tarihiyle; stok = son sayım + alımlar − sonraki günlerin tüketimi, saklanmaz.
+- Süt maliyeti: günlük tüketim × o günkü fiyat / tank litresi; yalnızca tank kaydı olan günler. Ana değer sağmal grubunun yemi, tüm sürü ayrıca gösterilir. Fiyat eksikse sayı gösterilmez. IOFC ve inek başı değerde bugünkü sağmal sayısı kullanılır.
+- Finans KPI'ları özete yazılmaz (özeti tüm üyeler okur); rapor açılınca hesaplanır.
+- Fatura fotoğrafı artık `drafts`'a değil, onay kartından doğrudan gidere yazılır. Sesle gider `record_transaction`; yalnızca sahip ve yönetici.
+- `herd_milk_trend` raporu artık yalnızca sahip ve yöneticiye listelenir (kurallarla uyum).
+- Ertelendi: buzağı kartında yapay zekâ açıklaması (yeni sunucu işlevi ve çağrı ücreti), düve yetiştirme maliyeti.
+

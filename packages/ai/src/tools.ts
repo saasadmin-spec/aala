@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EVENT_TYPES } from '@suru/domain';
+import { EVENT_TYPES, TRANSACTION_CATEGORIES } from '@suru/domain';
 import { RANGE_KEYS, REPORT_IDS, REPORTS } from '@suru/reports';
 
 /**
@@ -105,6 +105,19 @@ export const TOOL_SCHEMAS = {
       })
       .optional(),
   }),
+  record_transaction: z.object({
+    transcript: T,
+    direction: z.enum(['income', 'expense']),
+    category: z.enum(TRANSACTION_CATEGORIES),
+    amount: z.number().optional().describe('TL, yalnızca söylenen toplam tutar. Çarpma yapma.'),
+    date: Date10,
+    counterparty: z.string().optional(),
+    description: z.string().optional(),
+    liters: z.number().optional().describe('süt satışında ödenen litre'),
+    item: z.string().optional().describe('yem alımında yemin adı'),
+    quantity: z.number().optional(),
+    unit: z.enum(['kg', 'ton']).optional(),
+  }),
   show_animal: z.object({ transcript: T, animalRef: z.string() }),
   ask_advisor: z.object({
     transcript: T,
@@ -130,6 +143,8 @@ export const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
     'Bir rapor aç veya bir soruyu raporla yanıtla (ör. bu ay kaç inek doğuracak). reportId:',
     ...REPORTS.map((r) => `${r.id}: ${r.description}`),
   ].join('\n'),
+  record_transaction:
+    'Para hareketi kaydet: gider ("mazot aldık 3.500 lira") ya da gelir (mandıra süt ödemesi, hayvan satışı).',
   show_animal: 'Bir hayvanın kartını aç.',
   ask_advisor:
     'Sağlık, besleme vb. danışma sorusu. İlaç dozu, teşhis veya arınma süresi söyleme; yalnızca soruyu ilet.',

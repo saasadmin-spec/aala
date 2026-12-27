@@ -86,6 +86,12 @@ export const TransactionSchema = z
     parcelId: NonEmptyString.optional(),
     seasonId: NonEmptyString.optional(),
     equipmentId: NonEmptyString.optional(),
+    /** Süt satışında mandıranın ödediği litre. */
+    liters: PositiveNumber.optional(),
+    /** Yem alımında miktar (kg); stok ve birim fiyat bundan yazılır. */
+    feedKg: PositiveNumber.optional(),
+    /** Bu kayıtla birlikte yazılan yem fiyatı; iptalde o da iptal edilir. */
+    priceId: NonEmptyString.optional(),
     source: z.enum(['voice', 'photo', 'manual', 'import']),
     createdBy: NonEmptyString,
     createdAt: TimestampSchema,
@@ -99,17 +105,37 @@ export const TransactionSchema = z
   });
 export type Transaction = z.infer<typeof TransactionSchema>;
 
+export const FEED_KINDS = ['tmr', 'roughage', 'concentrate', 'other'] as const;
+/** Tüketim bu gruplar için günlük TOPLAM kg olarak girilir. */
+export const FEED_GROUPS = ['lactating', 'dry', 'heifer', 'calf', 'fattening'] as const;
+export type FeedGroup = (typeof FEED_GROUPS)[number];
+
+/** Fiyat burada tutulmaz: bu dokümanı finans yetkisi olmayan çalışan da okur. */
 export const FeedItemSchema = z
   .object({
     id: NonEmptyString,
     name: NonEmptyString,
-    kind: z.enum(['tmr', 'roughage', 'concentrate', 'other']),
-    unit: z.enum(['ton', 'kg', 'bale']),
+    kind: z.enum(FEED_KINDS),
     origin: z.enum(['purchased', 'own']),
-    stockQuantity: NonNegativeNumber,
-    /** Birim maliyet (TRY/birim): satın alınanda fatura, kendi üretiminde sezon maliyetinden. */
-    unitCost: NonNegativeNumber.optional(),
     dryMatterPct: z.number().min(0).max(100).optional(),
+    active: z.boolean().default(true),
+    /** Günlük tüketim; `from` gününden bir sonraki kayda kadar geçerli. */
+    rations: z
+      .array(
+        z
+          .object({
+            from: ISODateSchema,
+            dailyKg: z.partialRecord(z.enum(FEED_GROUPS), NonNegativeNumber),
+          })
+          .strict(),
+      )
+      .default([]),
+    /** Son stok sayımı. */
+    count: z.object({ date: ISODateSchema, kg: NonNegativeNumber }).strict().optional(),
+    /** Alımlar (olay kimliği → miktar). */
+    purchases: z
+      .record(z.string(), z.object({ date: ISODateSchema, kg: PositiveNumber }).strict())
+      .default({}),
   })
   .strict();
 export type FeedItem = z.infer<typeof FeedItemSchema>;
