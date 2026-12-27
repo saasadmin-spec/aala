@@ -219,6 +219,8 @@ export const PAYLOADS = {
       product: NonEmptyString,
       quantity: PositiveNumber,
       unit: z.enum(['bale', 'ton', 'kg']),
+      /** Stoğa giren kg; balyada kullanıcının girdiği balya ağırlığından hesaplanır. */
+      kg: PositiveNumber.optional(),
       feedItemId: NonEmptyString.optional(),
     })
     .strict(),

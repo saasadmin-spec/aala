@@ -267,3 +267,13 @@ Tarih: 2026-12-27 / Durum: kabul (ürün sahibi planı onayladı)
 - `herd_milk_trend` raporu artık yalnızca sahip ve yöneticiye listelenir (kurallarla uyum).
 - Ertelendi: buzağı kartında yapay zekâ açıklaması (yeni sunucu işlevi ve çağrı ücreti), düve yetiştirme maliyeti.
 
+## K037 — Bitkisel üretim (Faz 13)
+Tarih: 2026-12-27 / Durum: kabul (ürün sahibi planı onayladı)
+- Harita: Leaflet + Esri World Imagery (ArcGIS Location Platform, `VITE_ESRI_API_KEY`); anahtar yoksa OpenStreetMap sokak haritası. TKGM servislerine bağlanılmaz (koşullar izinsiz erişimi yasaklıyor); kullanıcı indirdiği KML/GeoJSON'u yükleyebilir. Karolar çevrimdışı saklanmaz.
+- Sınır `{lat,lng}[]` olarak tutulur (Firestore iç içe dizi saklamaz). Alan yaklaşık hesaplanır, kullanıcı tapu alanını yazabilir.
+- Ürün takvimi şablonları genel kabuldür, **doğrulanmamıştır** (TODO(uzman)); sezona kopyalanır, düzenlenir; aynı ürünün sonraki sezonu düzenlenmiş takvimi alır. İlaç adı ve doz yoktur.
+- Görevler: R-CROP-01 (sezon adımı), R-CROP-02 (bekleme süresi dolumu; docs/05'teki R-CROP-PHI), R-LEASE-01. Kira görevinde tutar ve mal sahibi yoktur (bütün üyeler görür). Uyarı süresi yalnızca kullanıcının girdiği değerdir.
+- Maliyetin tek kaynağı `transactions` (`seasonId`); kira taksitleri parsele alan oranında paylaştırılır. Kg maliyeti sezon kapanınca hesaplanır ve yem fiyatı olarak yazılır; sonradan girilen gider fiyatı değiştirmez.
+- Çalışan tarla işi kaydeder; tutar, kira ve rapor yalnızca finans yetkisindedir.
+- Ertelendi: hava durumu, ÇKS içe aktarma, tenant'a özel şablon kütüphanesi.
+

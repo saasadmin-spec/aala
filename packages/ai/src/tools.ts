@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EVENT_TYPES, TRANSACTION_CATEGORIES } from '@suru/domain';
+import { EVENT_TYPES, TRANSACTION_CATEGORIES, FIELD_TYPES } from '@suru/domain';
 import { RANGE_KEYS, REPORT_IDS, REPORTS } from '@suru/reports';
 
 /**
@@ -118,6 +118,18 @@ export const TOOL_SCHEMAS = {
     quantity: z.number().optional(),
     unit: z.enum(['kg', 'ton']).optional(),
   }),
+  record_field_event: z.object({
+    transcript: T,
+    action: z.enum(FIELD_TYPES),
+    parcel: z.string().describe('tarlanın söylenen adı; söylenmediyse boş'),
+    date: Date10,
+    product: z.string().optional().describe('gübre/ilaç adı, hasat ürünü, hizmet'),
+    quantity: z.number().optional().describe('toplam miktar; çarpma yapma'),
+    unit: z.enum(['kg', 'bag', 'liter', 'bale', 'ton']).optional(),
+    baleKg: z.number().optional().describe('yalnızca söylendiyse bir balyanın kg ağırlığı'),
+    preHarvestDays: z.number().int().optional().describe('yalnızca söylenen bekleme süresi'),
+    cost: z.number().optional().describe('TL, yalnızca söylenen toplam tutar'),
+  }),
   show_animal: z.object({ transcript: T, animalRef: z.string() }),
   ask_advisor: z.object({
     transcript: T,
@@ -145,6 +157,8 @@ export const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
   ].join('\n'),
   record_transaction:
     'Para hareketi kaydet: gider ("mazot aldık 3.500 lira") ya da gelir (mandıra süt ödemesi, hayvan satışı).',
+  record_field_event:
+    'Tarla işi kaydet: toprak işleme, ekim, gübreleme, ilaçlama, sulama, biçim, hasat, hizmet alımı.',
   show_animal: 'Bir hayvanın kartını aç.',
   ask_advisor:
     'Sağlık, besleme vb. danışma sorusu. İlaç dozu, teşhis veya arınma süresi söyleme; yalnızca soruyu ilet.',

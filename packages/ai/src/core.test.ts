@@ -52,7 +52,7 @@ describe('yer tutucular ve bağlam', () => {
 
 describe('araç şemaları', () => {
   it('9 araç var ve hepsinde transcript zorunlu (K011)', () => {
-    expect(TOOL_NAMES).toHaveLength(9);
+    expect(TOOL_NAMES).toHaveLength(10);
     for (const n of TOOL_NAMES) {
       expect(TOOL_SCHEMAS[n].safeParse({}).success).toBe(false);
       expect(Object.keys(TOOL_SCHEMAS[n].shape)).toContain('transcript');
@@ -69,7 +69,7 @@ describe('araç şemaları', () => {
     const json = JSON.stringify(functionDeclarations());
     for (const k of ['$schema', 'additionalProperties', 'pattern'])
       expect(json).not.toContain(`"${k}"`);
-    expect(functionDeclarations()).toHaveLength(9);
+    expect(functionDeclarations()).toHaveLength(10);
   });
 });
 
@@ -188,6 +188,26 @@ describe('record_transaction', () => {
       kind: 'transaction',
       transcript: 'mazot',
       entry: { direction: 'expense', category: 'energy', amount: 3500, date: '2026-12-27' },
+    });
+  });
+});
+
+describe('record_field_event', () => {
+  it('tarla işi öneriye döner', () => {
+    const [action] = toActions(
+      [
+        {
+          tool: 'record_field_event',
+          args: { transcript: 'biçtik', action: 'mowing', parcel: 'Kuzey', date: '' },
+        },
+      ],
+      [],
+      '2026-05-10',
+    );
+    expect(action).toEqual({
+      kind: 'field',
+      transcript: 'biçtik',
+      entry: { action: 'mowing', parcel: 'Kuzey', date: '2026-05-10' },
     });
   });
 });

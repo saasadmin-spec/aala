@@ -791,6 +791,13 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   await page.getByRole('link', { name: 'Hayvanlar' }).click();
   await shot('masaustu-2-liste');
 
+  check(
+    'faz13: modül kapalıyken Tarlalar yok',
+    (await page.getByRole('link', { name: 'Tarlalar' }).count()) === 0,
+  );
+  await page.goto(origin + '/tarla');
+  await page.waitForURL(origin + '/', { timeout: 15000 });
+  check('faz13: modül kapalıyken /tarla ana ekrana döner', true);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
   );

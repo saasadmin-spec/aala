@@ -10,6 +10,7 @@ import {
   type DomainEvent,
   type EventType,
   type ISODate,
+  type SpokenFieldWork,
   type SpokenTransaction,
 } from '@suru/domain';
 import { reportById, resolveRange, type ReportId, type ReportParams } from '@suru/reports';
@@ -57,6 +58,7 @@ export type VoiceAction =
       equipment?: readonly KnownEquipment[];
     }
   | { kind: 'transaction'; transcript: string; entry: SpokenTransaction }
+  | { kind: 'field'; transcript: string; entry: SpokenFieldWork }
   | { kind: 'clarify'; transcript: string; question: string; options: string[] }
   | { kind: 'show_animal'; transcript: string; animalIds: string[] }
   | { kind: 'complete_task'; transcript: string; taskRef: string }
@@ -290,6 +292,10 @@ function toAction(
     case 'record_transaction': {
       const { transcript, ...entry } = args as z.infer<typeof TOOL_SCHEMAS.record_transaction>;
       return { kind: 'transaction', transcript, entry: { ...entry, date: entry.date || today } };
+    }
+    case 'record_field_event': {
+      const { transcript, ...entry } = args as z.infer<typeof TOOL_SCHEMAS.record_field_event>;
+      return { kind: 'field', transcript, entry: { ...entry, date: entry.date || today } };
     }
     case 'clarify': {
       const a = args as z.infer<typeof TOOL_SCHEMAS.clarify>;

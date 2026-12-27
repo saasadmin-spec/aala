@@ -141,12 +141,11 @@ export const FeedItemSchema = z
 export type FeedItem = z.infer<typeof FeedItemSchema>;
 
 // ── Bitkisel üretim (crop) ─────────────────────────────────────────────────
-const PolygonSchema = z
-  .object({
-    type: z.literal('Polygon'),
-    coordinates: z.array(z.array(z.tuple([z.number(), z.number()])).min(4)).min(1),
-  })
+/** Firestore iç içe dizi saklamaz; sınır köşe noktaları listesidir. */
+const PointSchema = z
+  .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
   .strict();
+export type GeoPoint = z.infer<typeof PointSchema>;
 
 export const ParcelSchema = z
   .object({
@@ -165,7 +164,7 @@ export const ParcelSchema = z
       })
       .strict()
       .optional(),
-    boundary: PolygonSchema.optional(),
+    boundary: z.array(PointSchema).min(3).max(500).optional(),
     /** Hava durumu ızgarası. */
     gridId: NonEmptyString.optional(),
     active: z.boolean(),
@@ -200,6 +199,16 @@ export const LeaseSchema = z
   });
 export type Lease = z.infer<typeof LeaseSchema>;
 
+export const SEASON_STEP_TYPES = [
+  'tillage',
+  'sowing',
+  'fertilizing',
+  'spraying',
+  'irrigation',
+  'mowing',
+  'harvest',
+] as const;
+
 export const SeasonSchema = z
   .object({
     id: NonEmptyString,
@@ -210,6 +219,20 @@ export const SeasonSchema = z
     sowingDate: ISODateSchema.optional(),
     areaDecare: PositiveNumber,
     status: z.enum(['planned', 'active', 'harvested', 'closed']),
+    /** Ürün şablonundan kopyalanan, kullanıcının düzenlediği işlem takvimi (ekimden gün sayısı). */
+    plan: z
+      .array(
+        z
+          .object({
+            id: NonEmptyString,
+            type: z.enum(SEASON_STEP_TYPES),
+            day: z.number().int().min(0).max(730),
+            title: NonEmptyString,
+          })
+          .strict(),
+      )
+      .max(30)
+      .optional(),
   })
   .strict();
 export type Season = z.infer<typeof SeasonSchema>;

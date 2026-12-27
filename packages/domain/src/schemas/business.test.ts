@@ -72,12 +72,6 @@ describe('FeedItem', () => {
 });
 
 describe('crop', () => {
-  const ring = [
-    [29, 40],
-    [29.1, 40],
-    [29.1, 40.1],
-    [29, 40],
-  ];
   const parcel = {
     id: 'p1',
     name: 'Dere kenarı',
@@ -88,10 +82,15 @@ describe('crop', () => {
   };
   it('parsel ve sınır poligonu', () => {
     expect(ParcelSchema.safeParse(parcel).success).toBe(true);
-    expect(
-      ParcelSchema.safeParse({ ...parcel, boundary: { type: 'Polygon', coordinates: [ring] } })
-        .success,
-    ).toBe(true);
+    const boundary = [
+      { lat: 40, lng: 29 },
+      { lat: 40, lng: 29.1 },
+      { lat: 40.1, lng: 29.1 },
+    ];
+    expect(ParcelSchema.safeParse({ ...parcel, boundary }).success).toBe(true);
+    expect(ParcelSchema.safeParse({ ...parcel, boundary: boundary.slice(0, 2) }).success).toBe(
+      false,
+    );
     expect(ParcelSchema.safeParse({ ...parcel, areaDecare: 0 }).success).toBe(false);
   });
   it('kira: bitiş başlangıçtan önce olamaz, en az bir parsel', () => {

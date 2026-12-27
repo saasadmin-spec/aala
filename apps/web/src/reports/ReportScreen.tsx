@@ -4,10 +4,12 @@ import { todayIstanbul, viewSummary } from '@suru/domain';
 import { canSeeReport, isReportId, reportById, type ReportId } from '@suru/reports';
 import { useAuth } from '../auth';
 import { useSummaryState } from '../data/SummaryProvider';
+import { useModules } from '../data/useModules';
 import { t } from '../i18n/t';
 import type { TrKey } from '../i18n/tr';
 import { CalfCompare } from './CalfCompare';
 import { MilkCurve, MilkTrend, UpcomingCalvings } from './DataReports';
+import { FieldCosts } from './FieldCosts';
 import { FinanceSummary, MilkCostReport } from './FinanceReports';
 import { KpiReport } from './KpiReport';
 import { paramsFromSearch } from './reportLink';
@@ -19,6 +21,7 @@ export function ReportScreen() {
   const tenantId = useAuth((s) => s.activeTenantId);
   const role = useAuth((s) => s.memberships.find((m) => m.tenantId === s.activeTenantId)?.role);
   const state = useSummaryState();
+  const modules = useModules();
   const today = todayIstanbul(new Date());
   const view = useMemo(
     () => (state.status === 'ready' ? viewSummary(state.summary, today) : undefined),
@@ -26,6 +29,8 @@ export function ReportScreen() {
   );
   if (!isReportId(id) || !tenantId || !role || !canSeeReport(role, reportById(id)))
     return <Navigate to="/raporlar" replace />;
+  const needs = reportById(id).module;
+  if (needs && modules && !modules[needs]) return <Navigate to="/raporlar" replace />;
   const params = paramsFromSearch(search);
   const common = { tenantId, today, params };
   const body = (report: ReportId) => {
@@ -51,6 +56,8 @@ export function ReportScreen() {
         return <FinanceSummary {...common} />;
       case 'calf_compare':
         return <CalfCompare />;
+      case 'field_costs':
+        return <FieldCosts tenantId={tenantId} />;
       case 'kpi_milk':
       case 'kpi_repro':
         return (

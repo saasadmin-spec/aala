@@ -15,6 +15,7 @@ import {
 } from '@suru/domain';
 import { useAuth } from '../auth';
 import { TransactionSheet } from '../finance/TransactionSheet';
+import { FieldSheet } from '../crop/FieldSheet';
 import { useRecords } from '../data/useRecords';
 import { BigButton } from '../components/BigButton';
 import { MicButton } from '../components/MicButton';
@@ -67,6 +68,11 @@ type View = Origin &
     | {
         kind: 'transaction';
         action: Extract<VoiceAction, { kind: 'transaction' }>;
+        toolCalls: ToolCall[];
+      }
+    | {
+        kind: 'field';
+        action: Extract<VoiceAction, { kind: 'field' }>;
         toolCalls: ToolCall[];
       }
     | { kind: 'question'; question: string; options: string[]; said: string }
@@ -127,6 +133,10 @@ export function VoiceControl(props: Props) {
         return role && can(role, 'finance.write')
           ? { kind: 'transaction', action, toolCalls }
           : message('finance.notAllowed');
+      case 'field':
+        return role && can(role, 'event.write') && role !== 'vet'
+          ? { kind: 'field', action, toolCalls }
+          : message('field.notAllowed');
       case 'clarify':
         return {
           kind: 'question',
@@ -318,6 +328,13 @@ export function VoiceControl(props: Props) {
           source="voice"
           trace={{ transcript: view.action.transcript, toolCalls: view.toolCalls }}
           heard={view.action.transcript}
+          onClose={close}
+        />
+      )}
+      {view?.kind === 'field' && (
+        <FieldSheet
+          entry={view.action.entry}
+          trace={{ transcript: view.action.transcript, toolCalls: view.toolCalls }}
           onClose={close}
         />
       )}

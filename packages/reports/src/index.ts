@@ -20,6 +20,7 @@ export const REPORT_IDS = [
   'milk_cost',
   'finance_summary',
   'calf_compare',
+  'field_costs',
 ] as const;
 export type ReportId = (typeof REPORT_IDS)[number];
 
@@ -43,6 +44,8 @@ export interface ReportDef {
   params: readonly ReportParam[];
   /** Raporun okuduğu veri; maliyeti belirler. */
   data: 'summary' | 'animals' | 'events' | 'stats' | 'finance';
+  /** Yalnızca bu modül açıkken listelenir. */
+  module?: 'crop';
 }
 
 export const REPORTS: readonly ReportDef[] = [
@@ -117,6 +120,13 @@ export const REPORTS: readonly ReportDef[] = [
     description: 'Erkek buzağıyı besiye almak mı, şimdi satmak mı karşılaştırması.',
     params: [],
     data: 'finance',
+  },
+  {
+    id: 'field_costs',
+    description: 'Tarla maliyeti ve verimi: parsel bazında gider, dekara verim, kg maliyeti.',
+    params: [],
+    data: 'finance',
+    module: 'crop',
   },
 ];
 
