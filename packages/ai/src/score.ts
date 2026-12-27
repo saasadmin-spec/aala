@@ -89,8 +89,17 @@ export function scoreCase(
   const tool = same(toolKey(exp), toolKey(act));
 
   const expRefs = refsOf(exp);
+  // Makine adı da hedef eşlemesidir: model ek almış söyleyiş verebilir, içerme aranır.
+  const fold = (v: unknown) => String(v ?? '').toLocaleLowerCase('tr-TR');
+  const expMachines = exp.flatMap(eventsOf).filter((e) => typeof e.equipmentRef === 'string');
+  const machinesOk = expMachines.every((e) =>
+    act.flatMap(eventsOf).some((a) => fold(a.equipmentRef).includes(fold(e.equipmentRef))),
+  );
   const animals =
-    expRefs.length === 0 ? null : same(resolveAll(expRefs, idx), resolveAll(refsOf(act), idx));
+    expRefs.length === 0 && expMachines.length === 0
+      ? null
+      : machinesOk &&
+        (expRefs.length === 0 || same(resolveAll(expRefs, idx), resolveAll(refsOf(act), idx)));
 
   const expEvents = exp.flatMap(eventsOf).filter((e) => typeof e.date === 'string');
   const actEvents = act.flatMap(eventsOf);

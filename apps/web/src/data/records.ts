@@ -1,6 +1,11 @@
 import { collection, doc, type Firestore } from 'firebase/firestore';
 import {
   affectedAnimalIds,
+  affectedEquipmentIds,
+  planEquipmentSave,
+  type Equipment,
+  type EquipmentRecord,
+  type Task,
   eventPhotoPath,
   planPhotoDraft,
   type PhotoDraft,
@@ -24,7 +29,14 @@ import {
   applyMeter,
 } from '@suru/domain';
 import { applyOps } from './applyOps';
-import { readAnimal, readDayEvents, readEvent, readTenantSettings, readTask } from './reads';
+import {
+  readAnimal,
+  readDayEvents,
+  readEquipment,
+  readEvent,
+  readTenantSettings,
+  readTask,
+} from './reads';
 
 /** Sesli kayıtta saklanan iz: kayıtlarla aynı batch'te bir `rawInputs` dokümanı. */
 export interface VoiceSource {
@@ -75,11 +87,44 @@ export function createRecordService(deps: RecordDeps) {
     return new Map(records.flatMap((r): [string, AnimalRecord][] => (r ? [[r.animal.id, r]] : [])));
   }
 
-  async function closeTask(taskId: string, action: TaskAction): Promise<{ server: Promise<void> }> {
+  async function readEquipmentMap(ids: string[]) {
+    const records = await Promise.all(ids.map((id) => readEquipment(db, tenantId, id)));
+    return new Map(
+      records.flatMap((r): [string, EquipmentRecord][] => (r ? [[r.equipment.id, r]] : [])),
+    );
+  }
+
+  async function mustReadTask(taskId: string) {
     const task = await readTask(db, tenantId, taskId);
     if (!task) throw new Error(`Görev bulunamadı: ${taskId}`);
+    return task;
+  }
+
+  async function writeTaskAction(task: Task, action: TaskAction) {
     const { now: at } = await clock();
     return { server: applyOps(db, tenantId, planTaskAction(task, action, { userId, now: at })) };
+  }
+
+  /**
+   * Ekipman görevinde "Yapıldı" bakım kaydıdır: sonraki görev ancak böyle üretilir.
+   * Arıza görevinde plan yoktur, kayıt onarım sayılır.
+   */
+  async function actOnTask(taskId: string, action: TaskAction): Promise<{ server: Promise<void> }> {
+    const task = await mustReadTask(taskId);
+    if (action.type !== 'done' || task.equipmentId === undefined)
+      return writeTaskAction(task, action);
+    const { planId, plan, equipment } = task.params;
+    const draft = {
+      type: 'maintenance_done',
+      date: (await clock()).today,
+      equipmentId: task.equipmentId,
+      source: 'manual',
+      payload: {
+        description: String(plan ?? equipment),
+        ...(planId !== undefined && { planId: String(planId) }),
+      },
+    } as EventDraft;
+    return commit([draft], [], [taskId]);
   }
 
   async function commit(
@@ -107,12 +152,18 @@ export function createRecordService(deps: RecordDeps) {
       await upload(first.photos[0]!, photo);
     }
     const animals = await readAnimals(affectedAnimalIds(events, voided));
-    const plan = planRecord({ ...time, userId, animals }, events, voided, completeTaskIds);
+    const equipment = await readEquipmentMap(affectedEquipmentIds(events, voided));
+    const context = { ...time, userId, animals, equipment };
+    const plan = planRecord(context, events, voided, completeTaskIds);
     const trace = voice && planRawInput(rawInputId!, voice.trace, voice, { ...time, userId });
     const server = applyOps(db, tenantId, trace ? [...plan.ops, trace] : plan.ops);
     // Hayvan yerelde yoksa görev plan içinde kapanamaz; ayrıca kapatılır.
     const rest = plan.missing.length
-      ? await Promise.all(completeTaskIds.map((id) => closeTask(id, { type: 'done' })))
+      ? await Promise.all(
+          completeTaskIds.map(async (id) =>
+            writeTaskAction(await mustReadTask(id), { type: 'done' }),
+          ),
+        )
       : [];
     return {
       eventIds: events.map((e) => e.id),
@@ -220,7 +271,14 @@ export function createRecordService(deps: RecordDeps) {
       );
       return { events, milkWithdrawal };
     },
-    actOnTask: closeTask,
+    actOnTask,
+    /** Ekipman ekleme/düzenleme (bakım planı dahil): doküman, görevler ve özet tek batch'te. */
+    async saveEquipment(previous: EquipmentRecord | undefined, equipment: Equipment) {
+      const time = await clock();
+      const { ops, next } = planEquipmentSave(previous, equipment, time);
+      return { record: next, server: applyOps(db, tenantId, ops) };
+    },
+    newEquipmentId: () => doc(collection(db, `tenants/${tenantId}/equipment`)).id,
     /** Verilen hayvanların tam küpeleri → kimlik (özet yalnızca son 4 haneyi tutar). */
     async earTags(animalIds: string[]): Promise<Record<string, string>> {
       const found = await readAnimals(animalIds);

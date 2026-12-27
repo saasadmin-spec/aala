@@ -2,16 +2,20 @@ import { toRecentEvents } from '../rules/timeline';
 import type { Warning } from '../rules/types';
 import { RECENT_EVENT_TYPES } from '../schemas/animal';
 import type { AnimalRecord } from '../schemas/animalDoc';
+import type { EquipmentRecord } from '../schemas/equipmentDoc';
 import { DomainEventSchema, type DomainEvent, type EventOf } from '../schemas/events';
 import { calfIdsOf, calvesOf, createAnimal } from './createAnimal';
 import { summaryOp, type FieldWrite, type WriteOp } from './ops';
 import { replanAnimal, type AnimalChange, type PlanClock } from './replanAnimal';
+import { replanEquipment, toEquipmentEvents } from './replanEquipment';
 import { statsIncrements, statsPath } from './stats';
 
 export interface RecordContext extends PlanClock {
   userId: string;
   /** Olayların dokunduğu hayvanlar; yerelde bulunamayan olmayabilir. */
   animals: ReadonlyMap<string, AnimalRecord>;
+  /** Ekipman kaydı varsa; okunamayan ekipmanın görevleri sonraki kayıtta hesaplanır. */
+  equipment?: ReadonlyMap<string, EquipmentRecord>;
 }
 
 export interface RecordPlan {
@@ -47,6 +51,13 @@ export function affectedAnimalIds(
       ...calvings(voided).flatMap(calfIdsOf),
     ]),
   ];
+}
+
+export function affectedEquipmentIds(
+  events: readonly DomainEvent[],
+  voided: readonly DomainEvent[] = [],
+): string[] {
+  return [...new Set([...events, ...voided].flatMap((e) => e.equipmentId ?? []))];
 }
 
 export function animalChange(
@@ -160,6 +171,27 @@ export function planRecord(
     ops.push(...plan.ops);
     summary.push(...plan.summary);
     warnings.push(...plan.warnings.map((w) => ({ ...w, animalId: id })));
+  }
+
+  for (const id of affectedEquipmentIds(events, voided)) {
+    const add = toEquipmentEvents(id, events);
+    const removeIds = voided.filter((e) => e.equipmentId === id).map((e) => e.id);
+    const record = context.equipment?.get(id);
+    if (!record) {
+      const fields: FieldWrite[] = [
+        ...removeIds.map((eventId) => ({ field: ['recent', eventId], remove: true as const })),
+        ...add.map(({ id: eventId, ...rest }) => ({ field: ['recent', eventId], value: rest })),
+      ];
+      if (fields.length > 0) ops.push({ op: 'update', path: `equipment/${id}`, fields });
+      continue;
+    }
+    const plan = replanEquipment(
+      record,
+      { add, removeIds, completeTaskIds, userId: context.userId },
+      context,
+    );
+    ops.push(...plan.ops);
+    summary.push(...plan.summary);
   }
 
   for (const calving of calvings(events)) {

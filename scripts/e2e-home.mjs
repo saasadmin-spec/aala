@@ -9,6 +9,7 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   mkdirSync(`${OUT}../06/`, { recursive: true });
   mkdirSync(`${OUT}../07/`, { recursive: true });
   mkdirSync(`${OUT}../10/`, { recursive: true });
+  mkdirSync(`${OUT}../11/`, { recursive: true });
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     colorScheme: 'light',
@@ -34,6 +35,7 @@ export async function homeChecks({ browser, origin, check, signIn }) {
     }
     await page.emulateMedia({ colorScheme: 'light' });
   };
+  const daysAgo = (n) => new Date(Date.now() - n * 86400000).toLocaleDateString('sv-SE');
   const button = (name) => page.getByRole('button', { name, exact: true });
   const cards = () => page.locator('[data-card="task"]');
   const home = async () => {
@@ -534,6 +536,106 @@ export async function homeChecks({ browser, origin, check, signIn }) {
   await page.getByRole('link', { name: /Sürü özeti/ }).waitFor({ timeout: 15000 });
   await shot('../10/masaustu-1-liste');
   await page.setViewportSize({ width: 390, height: 844 });
+  await home();
+
+  // Faz 11: ekipman ve bakım.
+  await page.goto(origin + '/ekipman');
+  await button('Ekipman ekle').click();
+  await page.getByLabel('Tür').selectOption({ label: 'Yem karma makinesi' });
+  await button('Kaydet').click();
+  await page.getByText(/Bakım planı yok/).waitFor({ timeout: 15000 });
+  await button('Bakım ekle').click();
+  await button('Yağlama').click();
+  await page.getByLabel('Kaç günde bir').fill('7');
+  await page.getByLabel('En son ne zaman yapıldı').fill(daysAgo(10));
+  await shot('../11/mobil-1-plan-formu');
+  await button('Kaydet').click();
+  await page.getByText('7 günde bir').waitFor({ timeout: 15000 });
+  await home();
+  const service = cards().filter({ hasText: 'Yem karma makinesi' });
+  await service.waitFor({ timeout: 15000 });
+  check('ekipman: geciken bakım ana ekrana düşer', (await service.count()) === 1);
+  await service.getByRole('button', { name: 'Yapıldı' }).click();
+  await page.getByText('Yağlama').first().waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await page.goto(origin + '/ekipman');
+  await page.getByRole('link', { name: /Yem karma makinesi/ }).click();
+  await page.getByText('Yağlama yapıldı').waitFor({ timeout: 15000 });
+  check(
+    'ekipman: "Yapıldı" bakım kaydı yazar ve sonraki görevi açar',
+    (await page.getByText(/^Yağlama: /).count()) === 1,
+  );
+  await button('Arıza bildir').click();
+  await page.getByLabel('Arıza nedir').fill('Kayış koptu');
+  await button('Kaydet').click();
+  await page.getByText(/^Açık arıza: /).waitFor({ timeout: 15000 });
+  await button('Saat gir').click();
+  await page.getByLabel('Sayaçtaki saat').fill('1.250');
+  await button('Kaydet').click();
+  await page.getByText(/Sayaç: 1\.250 saat/).waitFor({ timeout: 15000 });
+  check('ekipman: arıza görevi ve sayaç görünür', true);
+  await shot('../11/mobil-2-detay');
+  await button('Bakım yapıldı').click();
+  await page.getByLabel('Hangi bakım').selectOption({ label: 'Onarım' });
+  await shot('../11/mobil-3-kayit-formu');
+  await button('Kaydet').click();
+  await page.getByText(/^Açık arıza: /).waitFor({ state: 'detached', timeout: 15000 });
+  check('ekipman: onarım kaydı arızayı kapatır', true);
+  await page.goto(origin + '/ekipman');
+  await page.getByRole('link', { name: /Yem karma makinesi/ }).waitFor({ timeout: 15000 });
+  await shot('../11/mobil-4-liste');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('link', { name: /Yem karma makinesi/ }).click();
+  await page.getByRole('heading', { name: 'Geçmiş' }).waitFor({ timeout: 15000 });
+  await shot('../11/masaustu-1-detay');
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Sesle bakım: model yanıtı taklit edilir; makine ve bakım eşlemesi istemcidedir.
+  await home();
+  await page.route('**/interpretVoice', (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      json: {
+        result: {
+          toolCalls: [
+            {
+              tool: 'record_events',
+              args: {
+                transcript: 'karma makinesinin bakımını yaptık',
+                events: [
+                  {
+                    type: 'maintenance_done',
+                    equipmentRef: 'karma makinesinin',
+                    animalRefs: [],
+                    date: daysAgo(0),
+                    payload: {},
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    }),
+  );
+  await button('Konuşmak için dokunun').click();
+  await page.getByText('Bitirmek için dokunun').waitFor();
+  await page.waitForTimeout(500);
+  await button('Dinliyorum').click();
+  await page.getByText('Hangi bakım yapıldı?').waitFor({ timeout: 20000 });
+  await shot('../11/mobil-5-hangi-bakim');
+  await page.getByRole('dialog').getByRole('button', { name: 'Yağlama', exact: true }).click();
+  await page.getByText('Yem karma makinesi: Bakım yapıldı').waitFor({ timeout: 10000 });
+  await shot('../11/mobil-6-onay');
+  await button('Onayla').click();
+  await page.getByText('Kaydedildi').waitFor();
+  check('ekipman: sesle bakım, onay kartından geçerek yazılır', true);
+  await page.unroute('**/interpretVoice');
+  await page.goto(origin + '/ekipman');
+  await page.getByRole('link', { name: /Yem karma makinesi/ }).click();
+  await page.getByRole('heading', { name: 'Geçmiş' }).waitFor({ timeout: 15000 });
+  // Sonraki kontroller hayvan görev kartlarını sayar: ekipman kullanımdan kalkar.
+  await button('Kullanımdan kaldır').click();
+  await button('Yeniden kullanıma al').waitFor({ timeout: 15000 });
   await home();
 
   await button('Elle yaz').click();

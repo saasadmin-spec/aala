@@ -18,19 +18,26 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 07 Fotoğraf girişi | 🟨 | Dağıtıldı ve yayında (PR 20), E2E 94/94 (K029). Bekleyen: telefonda deneme, gerçek fotoğraflarla `eval:photo`, 20 hayvan / 10 dk saha testi |
 | 08 Sağım modu | 🟨 | Düğmeyle konuşan sağım ekranı, onay listesi, çevrimdışı kuyruk ve tank girişi bitti (K030). Bekleyen: ahır dinleme denemesi ve elsiz dinleme (4. adım), sahada 8 ineklik oturum |
 | 09 Bildirimler | 🟨 | Kod bitti ve dağıtıldı (PR 27, K033). Bekleyen: iPhone ve Android'de gerçek bildirim denemesi |
-| 10 Raporlar ve KPI | 🟨 | 9 rapor, KPI ekranları ve sesle rapor açma kodu bitti (K034). Metin eval ✅ 67/67 (cümleler uydurma). Bekleyen: functions dağıtımı, sahada deneme |
-| 11 Ekipman bakımı | ⬜ | |
+| 10 Raporlar ve KPI | 🟨 | 9 rapor, KPI ekranları ve sesle rapor açma kodu bitti (K034). Metin eval ✅ 67/67 (cümleler uydurma). Dağıtıldı ve yayında (PR 28); sesle rapor açma ürün sahibince denendi, açıldı. Bekleyen: gerçek ifadeler, sahada kullanım |
+| 11 Ekipman bakımı | 🟨 | Kod bitti (K035), E2E 128/128; henüz PR, birleştirme ve dağıtım yok. Bekleyen: gerçek makinelerin planları, sesli ifade eval'i |
 | 12 Finans ve yem | ⬜ | |
 | 13 Bitkisel üretim | ⬜ | |
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
 
+### 2026-12-27 — Faz 11 ekipman bakımı (K035)
+- Yapılan: R-EQ-02 saat tahmini, ekipman kayıt planlayıcısı, `/ekipman` ekranları, görevlerden "Yapıldı" ile bakım kaydı, sesle bakım/arıza/saat (onay kartıyla), kural sıkılaştırma, 10 uydurma örnek cümle (`ekipman-set.json`).
+- Testler: tip, lint, birim 685, kurallar 158, E2E 128/128 (`docs/screenshots/11`).
+- Firestore: bakım kaydı 1–2 okuma ve 4–6 yazma; ekipman ekranı 3–5 okuma.
+- Açık: canlı eval çalıştırılmadı (`equipmentRef` puanlaması yeni); ürün sahibinin sağım ünitesi, süt tankı ve karma makinesi planları girilmedi; TODO(uzman) bakım aralıkları.
+- Sırada: PR, birleştirme, `firebase deploy --only functions,firestore:rules`.
+
 ### 2026-12-27 — Faz 10 raporlar ve KPI (K034)
 - Yapılan: `packages/domain/src/kpi` (üreme ve süt), `packages/reports` kataloğu, `/raporlar` ekranları, Recharts grafikleri (ayrı parça), `show_report` sesle rapor açma, 20 uydurma örnek cümle.
 - Testler: tip, lint, birim, E2E 123/123 (`docs/screenshots/10`).
 - Canlı metin eval'i: 67 ifade × 1 tur; araç, hayvan, tarih, sayı %100 (rapor hayvanı ve dönemi dahil; rapor cümleleri uydurma).
-- Sırada: `firebase deploy --only functions` (onay ister); o zamana kadar canlıdaki işlev eski araç tanımını kullanır, sesle rapor açma güvenilir çalışmaz.
+- PR 28 birleştirildi ve işlevler dağıtıldı (2026-12-27); sesle rapor açma telefonda çalıştı.
 - Ertelendi: yem maliyeti, IOFC, gider dağılımı (Faz 12); ekipman raporu (Faz 11); danışman yorum kutusu; düzenlenebilir masaüstü ızgarası; aylık sayaçların geriye dönük hesabı; 305 gün tahmini; kızgınlık tespit ve 21 günlük gebelik oranı (TODO(uzman)).
 
 ### 2026-12-26 — Faz 09 bildirimler (K033)

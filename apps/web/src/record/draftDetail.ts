@@ -27,6 +27,8 @@ type Payload = Partial<{
   cause: string;
   buyer: string;
   notes: string;
+  description: string;
+  hours: number;
 }>;
 
 /** Onay kartında gösterilen ayrıntı: yazılacak her alan görünür olmalı. */
@@ -70,6 +72,8 @@ export function draftDetail(
     p.cause,
     p.buyer,
     p.notes,
+    p.description,
+    p.hours !== undefined && t('equipment.event.hours', { hours: num(p.hours) }),
   ]
     .filter(Boolean)
     .join(' · ');

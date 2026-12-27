@@ -118,6 +118,7 @@ export function TodayScreen() {
             onDone={(task) => void onDone(task)}
             onSnooze={setSnoozing}
             onOpenAnimal={(id) => navigate(`/hayvan/${id}`)}
+            onOpenEquipment={(id) => navigate(`/ekipman/${id}`)}
           />
         )}
       </div>

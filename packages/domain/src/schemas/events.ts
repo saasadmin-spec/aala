@@ -167,6 +167,8 @@ export const PAYLOADS = {
       transactionId: NonEmptyString.optional(),
       /** Hangi periyodik bakım planı yapıldı (R-EQ-01). */
       planId: NonEmptyString.optional(),
+      /** Bakım sırasındaki sayaç saati (R-EQ-02). */
+      hours: NonNegativeNumber.optional(),
     })
     .strict(),
   breakdown: z.object({ description: NonEmptyString }).strict(),

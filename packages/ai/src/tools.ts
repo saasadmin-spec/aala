@@ -60,7 +60,11 @@ const ModelPayload = z.object({
     .optional(),
   ease: z.enum(['unassisted', 'assisted', 'difficult']).optional(),
   description: z.string().optional(),
-  hours: z.number().optional(),
+  hours: z.number().optional().describe('hour_meter veya maintenance_done: sayaçtaki saat'),
+  planRef: z
+    .string()
+    .optional()
+    .describe('maintenance_done: bakımın söylenen adı ("yağlama"); onarımsa "onarım"'),
   item: z.string().optional(),
   quantity: z.number().optional(),
   unit: z.enum(['ton', 'kg', 'bale']).optional(),
@@ -72,6 +76,10 @@ export const ModelEvent = z.object({
   animalRefs: z
     .array(z.string())
     .describe('Hayvanlar, söylendiği gibi ("Sarıkız", "312"). ID uydurma.'),
+  equipmentRef: z
+    .string()
+    .optional()
+    .describe('maintenance_done, breakdown, hour_meter: makine, söylendiği gibi'),
   date: Date10,
   time: z.string().optional().describe('HH:mm, yalnızca söylendiyse'),
   payload: ModelPayload,

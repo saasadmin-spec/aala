@@ -3,6 +3,7 @@ export * from './context';
 export * from './provider';
 export * from './score';
 export * from './actions';
+export * from './equipment';
 export * from './api';
 export * from './milking';
 export * from './photo/tools';

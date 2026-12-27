@@ -10,6 +10,8 @@ import {
 } from 'firebase/firestore';
 import {
   animalFromDoc,
+  equipmentFromDoc,
+  type EquipmentRecord,
   resolveSettings,
   TaskSchema,
   type AnimalRecord,
@@ -46,6 +48,15 @@ export async function readAnimal(
   const data = await readDoc(db, `tenants/${tenantId}/animals/${animalId}`);
   if (!data) return undefined;
   return animalFromDoc(data);
+}
+
+export async function readEquipment(
+  db: Firestore,
+  tenantId: string,
+  equipmentId: string,
+): Promise<EquipmentRecord | undefined> {
+  const data = await readDoc(db, `tenants/${tenantId}/equipment/${equipmentId}`);
+  return data ? equipmentFromDoc(data) : undefined;
 }
 
 export async function readEvent(

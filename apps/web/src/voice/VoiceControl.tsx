@@ -21,6 +21,8 @@ import { t } from '../i18n/t';
 import type { TrKey } from '../i18n/tr';
 import { animalLabel, taskTitle } from '../today/taskText';
 import { interpretClip } from './interpret';
+import { readKnownEquipment } from '../data/equipment';
+import { db } from '../firebase/client';
 import { matchTasks } from './matchTasks';
 import { isStale, nextToProcess, type QueuedClip } from './queue';
 import { useRecorder } from './useRecorder';
@@ -166,6 +168,7 @@ export function VoiceControl(props: Props) {
         herd,
         recordedOn,
         notesFor(current, animals),
+        () => readKnownEquipment(db, tenantId),
       );
       let action = actions.find((a) => a.kind === 'record') ?? actions[0]!;
       // Sağımı söylenmeyen ölçüm, sesin KAYDEDİLDİĞİ saate göre sabah/akşam yazılır.

@@ -35,6 +35,8 @@ export const MaintenancePlanSchema = z
     message: 'Gün veya saat aralığı gerekli',
   });
 
+export type MaintenancePlan = z.infer<typeof MaintenancePlanSchema>;
+
 export const EquipmentSchema = z
   .object({
     id: NonEmptyString,
