@@ -143,4 +143,25 @@ export async function cropChecks({ page, origin, check }) {
   await button('Yenile').click();
   await button('Tarla ekle').waitFor({ timeout: 15000 });
   check('hata ekranı: yenileyince ekran geri gelir', true);
+
+  await button('Tarla ekle').click();
+  const file = page.locator('input[type=file]');
+  check(
+    'faz13: dosya seçici uzantı kısıtlamaz (iOS)',
+    (await file.getAttribute('accept')) === null,
+  );
+  await file.setInputFiles({
+    name: 'Adsız KML dosyası.kml',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(
+      '<kml><Placemark><Polygon><outerBoundaryIs><LinearRing><coordinates>' +
+        '35,39,0 35.002,39,0 35.002,39.002,0 35,39,0' +
+        '</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></kml>',
+    ),
+  });
+  await page.waitForTimeout(600);
+  check(
+    'faz13: KML dosyasından sınır ve alan gelir',
+    !!(await page.getByLabel('Alan (dekar)').inputValue()),
+  );
 }
