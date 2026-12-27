@@ -104,7 +104,8 @@ export function ParcelForm({ id, parcel, onSave, onCancel }: Props) {
         {t('parcel.map.upload')}
         <input
           type="file"
-          accept=".kml,.json,.geojson"
+          // `accept` yok: iOS .kml/.geojson uzantılarını tanımayıp dosyayı soluk gösteriyor.
+          // İçerik okunduktan sonra doğrulanır.
           className="sr-only"
           onChange={(e) => void upload(e.target.files?.[0])}
         />
