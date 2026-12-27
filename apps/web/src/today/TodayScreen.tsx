@@ -119,6 +119,7 @@ export function TodayScreen() {
             onSnooze={setSnoozing}
             onOpenAnimal={(id) => navigate(`/hayvan/${id}`)}
             onOpenEquipment={(id) => navigate(`/ekipman/${id}`)}
+            onOpenParcel={(id) => navigate(`/tarla/${id}`)}
           />
         )}
       </div>

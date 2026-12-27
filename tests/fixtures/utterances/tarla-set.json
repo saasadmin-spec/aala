@@ -1,0 +1,71 @@
+[
+  {
+    "text": "Kuzey tarladaki yoncayı bugün biçtik, yüz seksen balya çıktı",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_field_event",
+        "action": "harvest",
+        "quantity": 180
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Dere kenarına dün arpa ektik",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_field_event",
+        "action": "sowing"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Mısır tarlasına üre attık, on iki çuval",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_field_event",
+        "action": "fertilizing",
+        "quantity": 12
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Aşağı tarlayı bugün suladık",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_field_event",
+        "action": "irrigation"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Yukarı tarlayı dün sürdük",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_field_event",
+        "action": "tillage"
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  },
+  {
+    "text": "Buğdaya ot ilacı attık, bekleme süresi on dört gün",
+    "context": "herd-pilot",
+    "expected": [
+      {
+        "tool": "record_field_event",
+        "action": "spraying",
+        "preHarvestDays": 14
+      }
+    ],
+    "notes": "UYDURMA — TODO(uzman): gerçek ifadeyle değiştir."
+  }
+]

@@ -24,7 +24,15 @@ import {
   todayIstanbul,
   viewSummary,
   planRecord,
+  emptyFieldInput,
   emptyTransaction,
+  planFieldRecord,
+  planLeasePayment,
+  planLeaseSave,
+  planParcelSave,
+  planSeasonSave,
+  toFieldEvent,
+  type Task,
   planTransaction,
   planVoidTransaction,
   toTransaction,
@@ -361,5 +369,90 @@ describe('gelir/gider batch’i (Faz 12)', () => {
     );
     expect((await getDoc(doc(db, month))).data()).toMatchObject({ expense: 0 });
     expect((await getDoc(doc(db, `tenants/${T}/feedItems/tmr`))).data()?.purchases).toEqual({});
+  });
+});
+
+describe('tarla batch’leri (Faz 13)', () => {
+  const as = (uid: string, role: string) =>
+    env.authenticatedContext(uid, { t: { [T]: role } }).firestore() as unknown as Firestore;
+  const now = `${TODAY}T10:00:00+03:00`;
+  const parcel = {
+    id: 'tarla1',
+    name: 'Kuzey',
+    aliases: [],
+    areaDecare: 20,
+    ownership: 'leased' as const,
+    boundary: [
+      { lat: 39, lng: 32 },
+      { lat: 39, lng: 32.001 },
+      { lat: 39.001, lng: 32.001 },
+    ],
+    active: true,
+  };
+  const season = {
+    id: 'sezon1',
+    parcelId: 'tarla1',
+    year: Number(TODAY.slice(0, 4)),
+    crop: 'silage_corn',
+    sowingDate: TODAY,
+    areaDecare: 20,
+    status: 'active' as const,
+    plan: [{ id: 's', type: 'irrigation' as const, day: 3, title: 'Sulama' }],
+  };
+
+  it('parsel, sezon, kira ve çalışanın tarla kaydı kurallardan geçer', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `tenants/${T}`), { settings: {}, modules: { crop: true } });
+      await setDoc(doc(db, `tenants/${T}/summary/current`), { version: 0, animals: {}, tasks: {} });
+      await setDoc(doc(db, `tenants/${T}/feedItems/silaj`), { purchases: {} });
+    });
+    const owner = as('patron', 'owner');
+    await applyOps(owner, T, planParcelSave([], parcel, now).ops);
+    await applyOps(owner, T, planSeasonSave(season, 'Kuzey', [], TODAY, now).ops);
+    const lease = {
+      id: 'kira1',
+      parcelIds: ['tarla1'],
+      lessor: 'Deneme',
+      startDate: TODAY,
+      endDate: TODAY,
+      amount: 1000,
+      currency: 'TRY' as const,
+      unit: 'total' as const,
+      payments: [{ dueDate: TODAY, amount: 1000 }],
+    };
+    await applyOps(owner, T, planLeaseSave(lease, 'Kuzey', [], now).ops);
+    const tasks = async () =>
+      (await getDocs(collection(owner, `tenants/${T}/tasks`))).docs.map((d) => d.data() as Task);
+    const payment = toTransaction(
+      { ...emptyTransaction(TODAY), category: 'rent', amount: '1000' },
+      { id: 'odeme1', createdBy: 'patron', createdAt: now, source: 'manual' },
+    )!;
+    const open = (await tasks()).filter((t) => t.leaseId === 'kira1');
+    await applyOps(owner, T, planLeasePayment(lease, 0, payment, 'Kuzey', open, now).ops);
+
+    const event = toFieldEvent(
+      {
+        ...emptyFieldInput(TODAY),
+        type: 'harvest',
+        product: 'silaj',
+        quantity: '2',
+        unit: 'ton',
+        feedItemId: 'silaj',
+      },
+      {
+        eventId: 'hasat1',
+        parcelId: 'tarla1',
+        season,
+        source: 'manual',
+        createdBy: 'isci',
+        createdAt: now,
+      },
+    )!;
+    const worker = as('isci', 'worker');
+    await applyOps(worker, T, planFieldRecord({ event, parcel, season, tasks: await tasks() }));
+    expect((await getDoc(doc(owner, `tenants/${T}/feedItems/silaj`))).data()?.purchases).toEqual({
+      hasat1: { date: TODAY, kg: 2000 },
+    });
   });
 });

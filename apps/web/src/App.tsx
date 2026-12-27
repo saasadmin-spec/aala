@@ -20,6 +20,8 @@ import { PricesScreen } from './settings/PricesScreen';
 import { ParametersScreen } from './settings/ParametersScreen';
 import { EquipmentDetail } from './equipment/EquipmentDetail';
 import { EquipmentScreen } from './equipment/EquipmentScreen';
+import { FieldsScreen } from './crop/FieldsScreen';
+import { ParcelScreen } from './crop/ParcelScreen';
 import { FeedScreen } from './feed/FeedScreen';
 import { FinanceScreen } from './finance/FinanceScreen';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
@@ -63,6 +65,8 @@ export function App() {
             <Route path="/ekipman/:id" element={<EquipmentDetail />} />
             <Route path="/finans" element={<FinanceScreen />} />
             <Route path="/yem" element={<FeedScreen />} />
+            <Route path="/tarla" element={<FieldsScreen />} />
+            <Route path="/tarla/:parcelId" element={<ParcelScreen />} />
             <Route path="/raporlar" element={<ReportsScreen />} />
             <Route path="/raporlar/:id" element={<ReportScreen />} />
             <Route path="/hayvanlar" element={<AnimalListScreen />} />

@@ -20,11 +20,18 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 | 09 Bildirimler | 🟨 | Kod bitti ve dağıtıldı (PR 27, K033). Bekleyen: iPhone ve Android'de gerçek bildirim denemesi |
 | 10 Raporlar ve KPI | 🟨 | 9 rapor, KPI ekranları ve sesle rapor açma kodu bitti (K034). Metin eval ✅ 67/67 (cümleler uydurma). Dağıtıldı ve yayında (PR 28); sesle rapor açma ürün sahibince denendi, açıldı. Bekleyen: gerçek ifadeler, sahada kullanım |
 | 11 Ekipman bakımı | 🟨 | Kod bitti (K035), E2E 128/128. PR 29 birleştirildi ve dağıtıldı. Bekleyen: telefonda deneme, gerçek makinelerin planları, sesli ifade eval'i |
-| 12 Finans ve yem | 🟨 | Kod bitti (K036), E2E 133/133; PR, birleştirme ve dağıtım yok. Bekleyen: son 3 ayın TMR faturalarıyla elle hesap karşılaştırması, sesle gider eval'i |
-| 13 Bitkisel üretim | ⬜ | |
+| 12 Finans ve yem | 🟨 | Kod bitti (K036), E2E 133/133. PR 30 birleştirildi ve dağıtıldı. Bekleyen: son 3 ayın TMR faturalarıyla elle hesap karşılaştırması, sesle gider eval'i |
+| 13 Bitkisel üretim | 🟨 | Kod bitti (K037), E2E 143/143; PR, birleştirme ve dağıtım yok. Bekleyen: Esri anahtarı, pilot işletmenin bir sezonluk kaydı, şablonların uzman doğrulaması, sesli ifade eval'i |
 | 14 Danışman ve protokoller | ⬜ | |
 
 ## Oturum kayıtları
+
+### 2026-12-27 — Faz 13 bitkisel üretim (K037)
+- Yapılan: `/tarla` (uydu/sokak haritası, GPS ve dosyadan sınır), kira ve ödeme, sezon ve düzenlenebilir takvim, tarla işi (elle ve sesle), bekleme süresi uyarısı, hasat → yem stoğu, sezon kapatma ve kg maliyeti, tarla maliyeti raporu; modül kapalıyken gizli.
+- Testler: tip, lint, birim, kurallar 163, E2E 143/143 (`docs/screenshots/13`).
+- Firestore: tarla ekranı parsel + sezon + parselin olayları (≤200) + görevleri + kira + yem; tarla kaydı 2–3 yazma (giderle 4–5); rapor en çok 8 sezon için olay ve gider okur.
+- Açık: canlı eval çalıştırılmadı (`record_field_event`, `tarla-set.json` uydurma); Esri anahtarı yok, canlıda sokak haritası görünür; harita karoları testte taklit edildi, gerçek görüntü denenmedi.
+- Sırada: PR, birleştirme, `firebase deploy --only functions` (kurallar değişmedi), Vercel'e `VITE_ESRI_API_KEY`.
 
 ### 2026-12-27 — Faz 12 finans ve yem (K036)
 - Yapılan: `/finans` (gelir/gider, iptal, CSV), `/yem` (kalem, tüketim, sayım, stok), fatura fotoğrafı ve sesle gider onay kartı, süt maliyeti / gelir-gider / erkek buzağı raporları, kurallar, 8 uydurma örnek cümle (`finans-set.json`).
@@ -32,7 +39,7 @@ Her oturum sonunda Claude Code bu dosyayı günceller (`/oturum-sonu`).
 - Firestore: gider 2 yazma (sesle 3); yem faturası 5–6 yazma; finans ekranı 1 + en çok 30 okuma ve yem listesi; maliyet raporu yem + en çok 100 fiyat + dönem gün sayısı kadar tank kaydı.
 - Günlük tüketime başlangıç tarihi eklendi (geçmiş aylar hesaplanabilsin). İlk faturadan önceki günler için Ayarlar > Fiyatlar'dan eski tarihli yem fiyatı girmek gerekir.
 - Açık: canlı eval çalıştırılmadı (yeni araç ve sistem talimatı satırı; diğer ifadeler de yeniden ölçülmeli); kabul ölçütü gerçek faturalarla denenmedi. Eski fatura taslakları `drafts`'ta kaldı, gidere dönüştürülmedi.
-- Sırada: PR, birleştirme, `firebase deploy --only functions,firestore:rules`.
+- PR 30 birleştirildi; işlevler ve Firestore kuralları dağıtıldı (2026-12-27). Sırada: canlıda deneme ve gerçek faturalarla karşılaştırma.
 
 ### 2026-12-27 — Faz 11 ekipman bakımı (K035)
 - Yapılan: R-EQ-02 saat tahmini, ekipman kayıt planlayıcısı, `/ekipman` ekranları, görevlerden "Yapıldı" ile bakım kaydı, sesle bakım/arıza/saat (onay kartıyla), kural sıkılaştırma, 10 uydurma örnek cümle (`ekipman-set.json`).

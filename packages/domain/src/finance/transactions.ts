@@ -34,6 +34,8 @@ export interface TransactionFields {
   liters: string;
   feedItemId: string;
   feedKg: string;
+  /** Tarla gideri hangi sezona aitse. */
+  seasonId?: string;
 }
 
 export const emptyTransaction = (today: ISODate): TransactionFields => ({
@@ -88,6 +90,7 @@ export function toTransaction(
     ...(liters && { liters }),
     ...(feed && fields.feedItemId && { feedItemId: fields.feedItemId }),
     ...(feedKg && { feedKg }),
+    ...(fields.direction === 'expense' && fields.seasonId && { seasonId: fields.seasonId }),
   });
   return parsed.success ? parsed.data : undefined;
 }

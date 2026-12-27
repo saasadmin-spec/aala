@@ -56,6 +56,9 @@ Yeni bir alan terimi gerektiğinde önce buraya bakın; yoksa ekleyin ve aynı P
 | Sulama | `irrigation` | |
 | Biçim | `mowing` | |
 | Hasat | `harvest` | |
+| Tarla (arayüzde parsel) | `parcel` | arayüz metni "Tarla" |
+| İşlem takvimi | `season.plan` | ekimden gün sayısı |
+| Hasat öncesi bekleme | `preHarvestIntervalDays` | kullanıcının girdiği gün |
 | Hizmet alımı (kiralık biçim vb.) | `service_purchase` | |
 | Dekar | `decare` | 1 da = 1000 m² |
 | Yem kalemi | `feedItem` | |

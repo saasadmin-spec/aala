@@ -8,4 +8,6 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_MESSAGING_SENDER_ID: string;
   readonly VITE_FIREBASE_APP_ID: string;
   readonly VITE_USE_EMULATORS?: string;
+  /** ArcGIS Location Platform anahtarı (uydu görüntüsü); yoksa sokak haritası. */
+  readonly VITE_ESRI_API_KEY?: string;
 }

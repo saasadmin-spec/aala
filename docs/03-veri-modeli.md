@@ -27,7 +27,7 @@ tenants/{t}/rawInputs/{inputId}             ses/foto girdisi, transkript, AI ç�
 tenants/{t}/usage/{YYYY-MM-DD}              AI ve Firestore kullanım sayaçları
 tenants/{t}/parcels/{parcelId}              (crop) parseller
 tenants/{t}/leases/{leaseId}                (crop) kira sözleşmeleri
-tenants/{t}/seasons/{seasonId}              (crop) parsel × yıl × ürün
+tenants/{t}/seasons/{seasonId}              (crop) parsel × yıl × ürün; işlem takvimi `plan` (K037)
 weather/{gridId}                            paylaşılan hava durumu (tenant dışı, salt okunur)
 contentLibrary/{docId}                      global protokol ve eğitim içerikleri (salt okunur)
 ```

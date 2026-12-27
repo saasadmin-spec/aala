@@ -111,3 +111,17 @@ body {
   animation: bar-wave 900ms ease-in-out infinite;
   transform-origin: center;
 }
+
+/* Parsel haritası: Leaflet'in varsayılan renkleri yerine token'lar. */
+.parcel-shape {
+  stroke: var(--tag);
+  stroke-width: 3;
+  fill: var(--tag);
+  fill-opacity: 0.25;
+}
+.parcel-corner {
+  stroke: var(--on-tag);
+  stroke-width: 2;
+  fill: var(--tag);
+  fill-opacity: 1;
+}

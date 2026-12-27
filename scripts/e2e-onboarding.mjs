@@ -5,6 +5,7 @@
 import { spawn, execSync } from 'node:child_process';
 import { mkdirSync, symlinkSync, existsSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { cropChecks } from './e2e-crop.mjs';
 import { homeChecks } from './e2e-home.mjs';
 
 const PORT = 5197;
@@ -375,6 +376,7 @@ try {
       tasks.some((x) => x.titleKey === 'setup.parcels.title'),
     );
     check('ses saklama seçimi kaydedildi', tenant?.consent?.audioStorage === true);
+    await cropChecks({ page, origin: ORIGIN, check });
     await ctx.close();
   }
 

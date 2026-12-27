@@ -84,6 +84,11 @@ Kaynak: Firebase "redirect best practices", seçenek 3. Alan adı değişirse 2�
 
 Bu değişkenler derleme anında gömülür: değiştirince **yeniden dağıtım** gerekir. `VITE_APP_CHECK_SITE_KEY` şimdilik gerekmez (App Check Faz 04 öncesi).
 
+### Uydu haritası anahtarı (Faz 13, isteğe bağlı)
+1. location.arcgis.com'da ArcGIS Location Platform hesabı açın (ücretsiz katman; aşımı ücretlidir, pay-as-you-go'yu açmadan önce okuyun).
+2. API anahtarı oluşturun: yalnızca **basemap** yetkisi; izinli adres (referrer) olarak uygulamanın adresi.
+3. Vercel'e `VITE_ESRI_API_KEY` olarak ekleyip yeniden dağıtın. Boşsa sokak haritası görünür.
+
 ## 6. Web dağıtımı
 Vercel `main` dalını yayınlar. Dev dalındaki kod `main`'e birleşince canlıya çıkar (PR → birleştir). Alternatif: dalın Vercel önizleme adresiyle denemek (alan adı 3. adımda yetkilendirilmiş olmalı).
 
